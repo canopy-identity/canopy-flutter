@@ -1,0 +1,32 @@
+name: canopy_flutter
+description: >-
+  The official Flutter SDK for Canopy, hierarchical identity and access
+  management for B2B SaaS, on iOS and Android.
+version: 0.1.0
+homepage: https://github.com/canopy-identity/canopy-flutter
+repository: https://github.com/canopy-identity/canopy-flutter
+issue_tracker: https://github.com/canopy-identity/canopy-flutter/issues
+
+# Flutter 3.50.1 (with Dart 3.14) is the only release this package is built
+# and tested with, in CI and before every release.
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.1"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.canopyio.flutter
+        pluginClass: CanopyFlutterPlugin
+      ios:
+        pluginClass: CanopyFlutterPlugin

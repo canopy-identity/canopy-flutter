@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "canopy-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/canopy-identity/canopy-ios",
+      "state" : {
+        "revision" : "bb859837d814ce9c571e6106c411043e7ebf174d",
+        "version" : "0.2.1"
+      }
+    }
+  ],
+  "version" : 2
+}
