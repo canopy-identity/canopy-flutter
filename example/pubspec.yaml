@@ -1,0 +1,18 @@
+name: canopy_flutter_example
+description: The example app for canopy_flutter, built for iOS and Android in CI.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.1"
+
+dependencies:
+  # The package in this repository, not the one on pub.dev, so the example
+  # always builds against the code beside it.
+  canopy_flutter:
+    path: ../
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

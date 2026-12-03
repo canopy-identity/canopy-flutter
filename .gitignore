@@ -1,0 +1,31 @@
+.DS_Store
+
+# Dart and Flutter
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+coverage/
+**/doc/api/
+
+# A package does not commit its pubspec.lock, so its tests resolve the newest
+# versions its constraints allow, as an app installing it would. The example
+# app is an application and commits its own (example/pubspec.lock), as Dart
+# recommends for applications.
+/pubspec.lock
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Android: the SDK and Flutter locations on this machine.
+local.properties
+
+# IntelliJ IDEA, Android Studio and Xcode
+.idea/
+*.iml
+*.ipr
+*.iws
+xcuserdata/
+
+# Local planning notes: the canopy repository ignores these by the same convention.
+PLAN.md
