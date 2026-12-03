@@ -9,6 +9,44 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- `CanopyClient`: sign people in through Canopy's hosted login and keep their
+  session, from Dart, on iOS and Android. The client is the Canopy SDK for the
+  platform underneath (`canopy-ios` 0.2.1, `canopy-android` 0.2.0), so the
+  session, its refresh and its storage (the Keychain, the Android Keystore)
+  are the native SDK's, and the refresh token and ID token never reach Dart.
+  - `restoreSession()` at launch, `signIn()` (with `prompt: CanopyPrompt.login`
+    to show the form even with a session in the browser, `organization:` to
+    sign in to a named organization, `loginHint:` and `uiLocales:`), and
+    `signOut()`.
+  - `snapshot`, `getSnapshot()` and the `changes` stream: the session's status
+    and its ID token claims, pushed from the native SDK as they change.
+  - `onSessionEnd`, called when Canopy refuses a refresh and the session ends
+    on its own.
+  - `getAccessToken()` for your own API calls, refreshed first when it is about
+    to expire, and `refresh()` to refresh now.
+  - `checkPermission()` at a node or anywhere in the Environment,
+    `checkPermissions()`, `getPermissionState()` for what is known now without
+    asking, and `listPermissions()`. Checks asked in the same frame cross to
+    the native SDK in one message and leave the device in one request.
+  - `listOrganizations()` and `getOrganizationsState()` for an organization
+    switcher.
+- Failures as one exception family, `CanopyException`:
+  `CanopyRefusedException` (Canopy's `code`, `status` and
+  `retryAfterSeconds`, and `needsSignIn`), `CanopyUnreachableException`,
+  `CanopyCancelledException` when the person closes the sign-in, and
+  `CanopyUnsupportedRedirectException`.
+- Widgets: `CanopyScope` hands the client down the tree; `CanopySignedIn` and
+  `CanopySignedOut` show their child for that session status;
+  `CanopyCan` shows its child when the person holds a permission. A rebuild
+  asks nothing; the gates ask again only when the session changes.
+- The example app signs a person in, shows their email, their organization,
+  one permission gate and their organizations, and signs them out. Point it at
+  your Environment with `--dart-define`.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

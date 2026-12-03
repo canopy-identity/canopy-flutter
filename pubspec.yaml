@@ -2,7 +2,7 @@ name: canopy_flutter
 description: >-
   The official Flutter SDK for Canopy, hierarchical identity and access
   management for B2B SaaS, on iOS and Android.
-version: 0.1.0
+version: 0.2.0
 homepage: https://github.com/canopy-identity/canopy-flutter
 repository: https://github.com/canopy-identity/canopy-flutter
 issue_tracker: https://github.com/canopy-identity/canopy-flutter/issues
@@ -18,9 +18,14 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  fake_async: ^1.3.3
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  # Generates the channel (pigeons/messages.dart). Exact, unlike the caret
+  # ranges above: the generated files name the version that wrote them, and CI
+  # fails when regenerating changes them.
+  pigeon: 30.0.4
 
 flutter:
   plugin:
