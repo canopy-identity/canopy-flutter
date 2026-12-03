@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+  # The release workflow runs these same checks on the tagged commit before it
+  # publishes anything, so the two cannot drift apart.
+  workflow_call:
+
+# Read-only: the jobs check out, build and test; they write nothing back.
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run already going for it. Runs on
+# main and development, and a release's run, always finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Format, analyze, test, publication
+    # Pinned rather than ubuntu-latest, so a new image never changes the
+    # toolchain under a pull request.
+    runs-on: ubuntu-26.04
+    # A clean run takes a few minutes. A hung runner otherwise holds the job
+    # for GitHub's default of six hours.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # Flutter, and the Dart it ships, pinned to one release so a new Flutter
+      # never changes the checks under a pull request. The same version in
+      # every job here and in CONTRIBUTING.md.
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Toolchain
+        run: flutter --version
+
+      # The example app commits its pubspec.lock; a lock that no longer
+      # matches its pubspec fails here rather than changing silently.
+      - name: Dependencies
+        run: |
+          flutter pub get --directory example --enforce-lockfile
+          flutter pub get
+
+      # Checked first because it is the cheap failure.
+      - name: Formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      # Covers the package and the example app. Fails on any issue reported,
+      # an info included (analysis_options.yaml says why).
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Unit tests
+        run: flutter test
+
+      # pub.dev refuses a package it would warn about only at publish time.
+      # Checked here, without credentials, so a change that would be refused
+      # fails on its pull request. Exits non-zero on any warning.
+      - name: The package is ready for pub.dev
+        run: dart pub publish --dry-run
+
+  android:
+    name: Example app for Android
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # The JDK Gradle runs on, the release canopy-android's CI uses. The
+      # Android Gradle plugin needs 17 or later; the code compiles to Java 17
+      # bytecode whatever JDK runs the build. The image carries the Android
+      # platform (android-37.0) the build compiles against.
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13+9"
+
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Toolchain
+        run: |
+          java -version
+          flutter --version
+
+      # Resolves com.canopy-io:canopy-android from Maven Central; the plugin
+      # names the SDK in its code, so a dependency that did not resolve fails
+      # the build.
+      - name: Build
+        working-directory: example
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug
+
+  ios:
+    name: Example app for the iOS simulator
+    # macOS 26 on Apple silicon, pinned rather than macos-latest.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # The image carries several Xcode releases; this pins the one the
+      # build uses rather than the image's default of the day.
+      - name: Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Toolchain
+        run: flutter --version
+
+      # Swift Package Manager resolves the Canopy SDK for iOS
+      # (github.com/canopy-identity/canopy-ios) at the version pinned in
+      # ios/canopy_flutter/Package.swift; the plugin names the SDK in its code,
+      # so a package that did not resolve fails the build. The resolved
+      # version is printed so the log shows what was built.
+      - name: Build
+        working-directory: example
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build ios --simulator --debug
+          cat ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
