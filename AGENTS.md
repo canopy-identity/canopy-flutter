@@ -14,6 +14,17 @@ Guidance for AI coding agents.
   `com.canopy-io:canopy-android` in `android/build.gradle.kts`, and the Swift
   package `canopy-ios` in `ios/canopy_flutter/Package.swift`. Never use a
   range, `latest` or `+`, and never raise either without asking.
+- Dart and the native sides talk through the Pigeon channel defined in
+  `pigeons/messages.dart`. Never edit a `*.g.dart`, `*.g.kt` or `*.g.swift`
+  file: change the definition and run `dart run tool/generate_messages.dart`.
+  CI fails when the committed files are stale.
+- The session and its tokens stay in the native SDK. Never send the refresh
+  token or the ID token to Dart, never log a token, and never add a cache,
+  timer or request on the Dart side: the native SDK is the only source of
+  answers.
+- Never add code to the package that exists only for tests, such as a way to
+  inject tokens. The Dart tests replace `CanopyPlatform.instance` with a fake;
+  the native tests reach the native SDK through its public API.
 - The iOS side is built through Swift Package Manager only. Do not add a
   CocoaPods spec: the Canopy SDK for iOS is not on CocoaPods.
 - Formatting is `dart format`; CI runs

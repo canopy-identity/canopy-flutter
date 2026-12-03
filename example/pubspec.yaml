@@ -1,5 +1,7 @@
 name: canopy_flutter_example
-description: The example app for canopy_flutter, built for iOS and Android in CI.
+description: >-
+  The example app for canopy_flutter: signs a person in, shows who they are,
+  one permission gate and their organizations. Built for iOS and Android in CI.
 publish_to: none
 
 environment:
@@ -16,3 +18,8 @@ dependencies:
 
 dev_dependencies:
   flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  # Runs integration_test/ on a simulator or an emulator.
+  integration_test:
+    sdk: flutter

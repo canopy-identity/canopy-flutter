@@ -42,11 +42,28 @@ android {
         getByName("main") {
             java.srcDirs("src/main/kotlin")
         }
+        getByName("test") {
+            java.srcDirs("src/test/kotlin")
+        }
     }
 
     defaultConfig {
         // The Canopy SDK for Android's own minimum.
         minSdk = 24
+    }
+
+    testOptions {
+        unitTests {
+            // The tests run on the JVM against android.jar's stubs; the
+            // little of the Android API the native SDK touches outside a
+            // device answers with defaults rather than throwing.
+            isReturnDefaultValues = true
+            all {
+                it.testLogging {
+                    events("passed", "skipped", "failed")
+                }
+            }
+        }
     }
 }
 
@@ -60,4 +77,9 @@ dependencies {
     // Exact, never a range: an app resolves the native SDK this plugin was
     // built and tested against. Raised on purpose, with a changelog entry.
     implementation("com.canopy-io:canopy-android:0.2.0")
+
+    // Tests only, never part of an app: the versions canopy-android's own
+    // tests use. Android ships org.json, the JVM that runs the tests does not.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20260814")
 }
