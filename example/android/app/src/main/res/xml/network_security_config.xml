@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Plain http only to localhost, so the example can be pointed at a Canopy
+    API running on the development machine (reached from the emulator through
+    adb reverse). Every other address needs https.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
