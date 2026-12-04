@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:canopy_flutter/canopy_flutter.dart';
 import 'package:canopy_flutter/src/platform.dart';
@@ -20,6 +21,23 @@ void main() {
     clientId: 'client-1',
     redirectUri: 'com.canopyio.flutter.example:/callback',
   );
+
+  // Xcode's test runner turns the device's accessibility on as a run starts,
+  // and the test framework fails a test during which that happens. A build
+  // for Xcode's runner says so (--dart-define=XCODE_TEST_RUNNER=true), and
+  // the first test then waits until it has happened.
+  setUpAll(() async {
+    if (!const bool.fromEnvironment('XCODE_TEST_RUNNER')) {
+      return;
+    }
+
+    final deadline = DateTime.now().add(const Duration(seconds: 30));
+
+    while (!PlatformDispatcher.instance.semanticsEnabled &&
+        DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  });
 
   /// An issuer nothing listens on: port 1 on the device's own loopback.
   String unreachable(String name) => 'https://localhost:1/environments/$name';

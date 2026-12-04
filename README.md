@@ -1,44 +1,28 @@
 # Canopy SDK for Flutter
 
-The official Flutter plugin for [Canopy](https://canopy-io.com), hierarchical identity and access management for B2B SaaS, on iOS and Android.
+Sign people in to a Flutter app on iOS and Android with [Canopy](https://canopy-io.com), through Canopy's hosted login in the system browser, over Canopy's native SDKs, and decide what each screen shows from the person's permissions.
 
-## Status
+## Which package
 
-In development, and not yet ready for production use. Versions stay below 1.0 while the SDK takes shape, and a minor version may change what callers write.
+- **A native iPhone app:** the [iOS SDK](https://github.com/canopy-identity/canopy-ios), the Swift package `Canopy`.
+- **A native Android app:** the [Android SDK](https://github.com/canopy-identity/canopy-android), `com.canopy-io:canopy-android`.
+- **A Flutter app:** this package, `canopy_flutter`, which is built on the iOS and Android SDKs.
+- **A web app:** [`@canopy-io/browser`](https://www.npmjs.com/package/@canopy-io/browser), whose README names the package for each kind of web app.
 
-## What it does
+## Install
 
-`CanopyClient` signs a person in to your app through Canopy's hosted login and holds their session. Underneath, it is Canopy's native SDK for the platform: [canopy-ios](https://github.com/canopy-identity/canopy-ios) on iOS and [canopy-android](https://central.sonatype.com/artifact/com.canopy-io/canopy-android) on Android. Everything below is what those SDKs do; the plugin carries it to Dart.
-
-- **Sign-in** opens the hosted pages in the system browser sheet on iOS and a Custom Tab on Android, as a public OAuth client with PKCE: no client secret ships in the app. The answer's `state` and the ID token's issuer, audience, nonce and expiry are checked before anything is kept.
-- **The session** is kept by the native SDK: in the Keychain on iOS, and on Android in a file in the app's private, no-backup storage, encrypted under a key held in the Android Keystore. The access token is refreshed when it is within 60 seconds of expiring, and the session ends on its own only when Canopy refuses a refresh; `onSessionEnd` tells you when it does.
-- **Tokens stay native.** Dart receives the access token only when you ask for it with `getAccessToken()`. The refresh token and the ID token never leave the native SDK; Dart sees the ID token's claims.
-- **Sign-out** forgets the session, revokes its refresh token, and ends the person's Canopy session in the browser, so the next sign-in asks for them again.
-- **Permission checks** answer whether the person holds a permission, at a node or anywhere, from the access token when it can say and otherwise from Canopy's API. The checks one frame asks for cross to the native SDK in one message, and the native SDK sends them in one request. The plugin keeps no cache and runs no timer of its own: what the native SDK holds is the answer. Checks decide what a screen shows; your API still authorizes every request.
-- **Organizations** lists the organizations the person belongs to, for a switcher; signing in again with one switches to it.
-
-## Requirements
-
-- Flutter 3.50.1 or later (Dart 3.14)
-- Android 7.0 (API level 24) or later, with the app compiled against API level 37 or later
-- iOS 15 or later, with Swift Package Manager turned on
-
-The plugin builds on Canopy's native SDKs, each pinned to one exact version: canopy-android 0.2.0 from Maven Central, and the Swift package canopy-ios 0.2.1. Installing the plugin adds those, and what they depend on, to your app. The Dart package itself depends on nothing beyond the Flutter SDK.
-
-## Installation
-
-Add it from pub.dev, naming an exact version, since a minor version may change what callers write while the SDK is below 1.0:
+Add it from pub.dev at an exact version, in your `pubspec.yaml`:
 
 ```yaml
 dependencies:
   canopy_flutter: 0.2.0
 ```
 
-Then make the two changes below.
+Flutter 3.50.1 or later (Dart 3.14); Android 7.0 (API level 24) or later, with the app compiled against API level 37 or later and built with Kotlin 2.3 or later; and iOS 15 or later, with Swift Package Manager turned on. The plugin pins each native SDK to one exact version, `canopy-android` 0.2.0 and `canopy-ios` 0.2.1, and installing it adds those to your app. The Dart package itself depends on nothing beyond the Flutter SDK.
 
 ### Android
 
-In `android/app/build.gradle.kts`, compile against API level 37 (the Android SDK's own requirement; it changes neither your `minSdk` nor your `targetSdk`), and set the `canopyRedirectScheme` manifest placeholder:
+In `android/app/build.gradle.kts`, compile against API level 37 (the Android SDK's own requirement; it changes neither your `minSdk` nor your `targetSdk`), and name the scheme of your redirect address in the `canopyRedirectScheme` manifest placeholder:
 
 ```kotlin
 android {
@@ -52,20 +36,32 @@ android {
 }
 ```
 
-The Android SDK's manifest, merged into your app's, declares the activity that receives every address on that scheme. Your build fails at manifest merging if the placeholder is not set. Choose a scheme that is yours alone, such as your application id, so no other app receives the answer. To redirect through an `https` App Link instead, follow [the Android SDK's README](https://github.com/canopy-identity/canopy-android#redirecting-through-an-app-link).
+The Android SDK's manifest, merged into your app's, declares the activity that receives every address on that scheme, and your build fails at manifest merging if the placeholder is not set. Choose a scheme that is yours alone, such as your application id, so no other app receives the answer. To redirect through an `https` App Link instead, follow [the Android SDK's README](https://github.com/canopy-identity/canopy-android#redirecting-through-an-app-link).
 
 ### iOS
 
-The iOS side is built only through Swift Package Manager: the Canopy SDK for iOS is a Swift package and is not published to CocoaPods, so the plugin has no CocoaPods spec.
+The plugin is built through Swift Package Manager only: the iOS SDK is a Swift package and is not published to CocoaPods.
 
-- Swift Package Manager is on by default since Flutter 3.44, so an app that has never turned it off needs nothing more. If you turned it off, turn it on again with `flutter config --enable-swift-package-manager`, and remove any `enable-swift-package-manager: false` under `flutter: config:` in your `pubspec.yaml`.
+- Swift Package Manager is on unless you turned it off. If you did, turn it on again with `flutter config --enable-swift-package-manager`, and remove any `enable-swift-package-manager: false` under `flutter: config:` in your `pubspec.yaml`.
 - Your app's minimum deployment target must be iOS 15.0 or later (**Minimum Deployments** on the Runner target in Xcode).
 
-A private-use scheme redirect needs no registration on iOS: the browser sheet receives the answer itself. The first build fetches `canopy-ios` from GitHub; Xcode records the resolved version in your workspace's `Package.resolved`.
+A private-use scheme needs no registration on iOS: the browser sheet receives the answer itself. The first build fetches `canopy-ios` from GitHub.
 
-## Usage
+## Hosted Login
 
-Register a public OAuth client in the Developer Console with your redirect address, then create one client for the app and hand it down the tree:
+The person signs in on Canopy's hosted pages in the system browser, the browser sheet on iOS and a Custom Tab on Android, and comes back to your app. The app is a **public** OAuth client: it has a client ID and nothing else to keep, PKCE binds each sign-in to the app that started it, and the answer's `state` and the ID token's issuer, audience, nonce and expiry are checked before anything is kept. The session stays with the native SDK: in the Keychain on iOS, and on Android in the app's private, no-backup storage, encrypted under a key held in the Android Keystore. Dart receives the access token only when you ask for it with `getAccessToken()`; the refresh token and the ID token never leave the native SDK, and Dart sees the ID token's claims.
+
+**Setup**
+
+1. In the Developer Console, open **Access Control → Integrations → OAuth Clients** and click **Register OAuth Client**. Set **Client Type** to **Public**, give the client a **Name**, add your redirect address under **Redirect URIs** with **Add URI**, and click **Register**. Copy the **Client ID** the dialog shows; a public client has no secret.
+2. Click the client's row to open its **OAuth Client Details** drawer, click **Edit client**, add your sign-out address under **Post-logout redirect URLs** with **Add URL**, and click **Save Changes**.
+3. The drawer's **Credentials** show the **Issuer** to configure the app with. The native SDK reads every other endpoint from its discovery document.
+
+Each address is matched exactly. Use a private-use scheme in reverse-domain form, such as `com.example.app:/callback` and `com.example.app:/signed-out`, whose scheme is the Android `canopyRedirectScheme` placeholder; the scheme takes letters, digits, `+`, `-` and `.` only, so leave an underscore out of it.
+
+**Example**
+
+Create one client for the life of the app and hand it down the tree in a `CanopyScope`:
 
 ```dart
 import 'package:canopy_flutter/canopy_flutter.dart';
@@ -75,8 +71,8 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
   final canopy = CanopyClient(
-    issuer: 'https://<your auth domain>/environments/<environment-id>',
-    clientId: '<client-id>',
+    issuer: 'https://auth.canopy-io.com/environments/<environment_id>',
+    clientId: '<public client_id>',
     redirectUri: 'com.example.app:/callback',
     postLogoutRedirectUri: 'com.example.app:/signed-out',
     onSessionEnd: (error) {
@@ -88,9 +84,7 @@ void main() {
 }
 ```
 
-Create it once, for the life of the app: each `CanopyClient` opens the native client for its configuration, and two Dart clients with the same configuration share one native client and one session.
-
-Then:
+Then, below the scope:
 
 ```dart
 final canopy = CanopyScope.of(context);
@@ -98,40 +92,106 @@ final canopy = CanopyScope.of(context);
 // At launch: read the session kept from the last run.
 await canopy.restoreSession();
 
-// Sign in. Throws CanopyCancelledException if the person closes the sheet.
+// From your sign-in button.
 try {
   await canopy.signIn();
 } on CanopyCancelledException {
-  // Show the sign-in button again.
+  // The person closed the browser: show the sign-in button again.
 }
 
-// Show the form even when the browser holds a session, or sign in to an
-// organization; signing in again with another organization switches to it.
-await canopy.signIn(prompt: CanopyPrompt.login);
-await canopy.signIn(organization: '<organization-id>');
-
-// Call your API with a current access token; null when nobody is signed in.
-final token = await canopy.getAccessToken();
-
-// Decide what to show.
-final canEdit = await canopy.checkPermission(
-  'projects.edit',
-  nodeId: '<node-id>',
-);
-
-// Re-render when the session or an answer changes. `snapshot` is the latest
-// the native SDK reported; `changes` yields each new one.
-canopy.changes.listen((snapshot) {
-  print(snapshot.status);
-  print(snapshot.claims?.email);
-});
-
+// From your sign-out button.
 await canopy.signOut();
 ```
 
-`getPermissionState` and `getOrganizationsState` answer at once from what the native SDK holds, without asking Canopy, for rendering between changes. `listOrganizations` asks for the organizations when none are held.
+Each `CanopyClient` opens the native client for its configuration, and two Dart clients with the same configuration share one native client and one session.
+
+## API
+
+**Client** (`CanopyClient`)
+
+- `issuer` is the Environment's issuer, or your custom auth domain once one is active. `clientId` is the public client's **Client ID**. `redirectUri` and `postLogoutRedirectUri` are addresses registered on the client; without a `postLogoutRedirectUri`, the person closes Canopy's signed-out page themselves.
+- `scopes` is `openid`, `profile` and `email` when left out, and each must be registered on the client. Ask for `permissions` too once the client holds it (it is added to a client's scopes through the API), so the access token can answer permission checks itself.
+- `onSessionEnd` is called once each time the session ends on its own: Canopy refused a refresh (the session's lifetime ran out or it was revoked) or answered one with tokens that fail their checks. A refresh that could not finish (no answer, a server fault, a rate limit) ends nothing.
+- `CanopyScope.of(context)` reads the client anywhere below the scope.
+
+**Session**
+
+- `restoreSession()` reads the session kept from the last run. Until it, or the first call that needs a token, has read the store, the session's status is `loading`.
+- `signIn()` opens the hosted sign-in. On iOS the system first asks the person to allow your app to use the sign-in host to sign in, naming both, and the browser sheet then opens over the app; on Android a Custom Tab opens over the app. Either closes by itself once the person has signed in. A sign-in replaces any session held.
+- `signOut()` forgets the session, revokes its refresh token, then opens Canopy's end-session page in the browser, so the next sign-in asks for the person again. It comes back to the app by itself on `postLogoutRedirectUri`. It reads the discovery document before it forgets the session: if Canopy cannot be reached before then, `signOut()` throws and the session stands. Once the session is forgotten it stays forgotten, even when a later step fails, and a sign-in or a refresh that finishes after a sign-out keeps nothing.
+- `getAccessToken()` returns a current access token for your own API, or `null` when nobody is signed in. It is refreshed when a call needs one that is about to expire, not on a timer. A refresh that could not finish throws its error and keeps the session, so the next call tries again. Never log the token. `refresh()` trades the refresh token for new tokens now.
+- `snapshot` is the latest session the native SDK reported, and `getSnapshot()` asks for it now: its `status` (`loading`, `signedIn` or `signedOut`), the ID token's `claims` while signed in, and the `error` that ended the last sign-in or the session. The `changes` stream carries the session each time it, a permission answer or the organizations change, so read what you render again when it emits.
+
+```dart
+canopy.changes.listen((snapshot) {
+  // snapshot.status is loading, signedIn or signedOut, and
+  // snapshot.claims?.email names the person who is signed in.
+});
+
+final token = await canopy.getAccessToken();
+```
+
+**Claims**
+
+- `getClaims()` reads the ID token's claims (`email`, `name`, `organizationId` and the rest), and `getAccessTokenClaims()` the access token's (`permissions`, `organizationId`, `organizationPermissions` and the rest), for display and gating only.
+
+**Organizations**
+
+- `listOrganizations()` returns the organizations the signed-in person belongs to, for an organization switcher: each `CanopyOrganization` carries its `id`, `name` and `slug` and the person's `roles` there. The native SDK reads it once and holds it like a check, until the token is refreshed, the organization changes or the person signs out. `getOrganizationsState()` says what is held without asking.
+- To switch, sign in again with the organization's id: the browser opens again, and the answer replaces the session with one acting in that organization.
+
+```dart
+final organizations = await canopy.listOrganizations();
+
+// Switch to the organization the person picked.
+await canopy.signIn(organization: organization.id);
+```
+
+**Sign-in options** (`signIn`)
+
+- `prompt: CanopyPrompt.login` shows the form even when the browser holds a Canopy session.
+- `prompt: CanopyPrompt.none` shows no sign-in page: it answers at once from the browser's Canopy session, or fails with an error whose `needsSignIn` is true, as it always does when an `organization` is given too.
+- `organization` signs straight into an organization, by its id. `loginHint` is an email address to put in the form. `uiLocales` is the languages to show the hosted pages in, most preferred first (`"es fr"`).
+
+```dart
+await canopy.signIn(prompt: CanopyPrompt.login);
+```
+
+## Permissions
+
+```dart
+final canEdit = await canopy.checkPermission(
+  'projects.edit',
+  nodeId: project.nodeId,
+);
+
+// What the native SDK holds now, without asking Canopy.
+final state = await canopy.getPermissionState(
+  'projects.edit',
+  nodeId: project.nodeId,
+);
+```
+
+- `checkPermission(permission, nodeId:)` answers whether the signed-in person holds a permission at a node, walking its ancestors, or anywhere in the Environment without a node. `checkPermissions(checks)` asks several at once and answers in their order. With nobody signed in the answer is `false`.
+- `getPermissionState(permission, nodeId:)` says what the native SDK holds without asking Canopy: `CanopyPermissionLoading`, `CanopyPermissionAllowed`, `CanopyPermissionDenied` or `CanopyPermissionFailed`. Show a gated control only when it is allowed.
+- `listPermissions()` lists every key the person holds anywhere.
+
+**How the checks are sent.** The plugin keeps no cache and runs no timer of its own: what the native SDK holds is the answer. The checks one frame asks for cross to the native SDK in one message, and the same check asked twice in it crosses once. The native SDK answers what it can from the access token at once, with no request: with the `permissions` scope the token carries what the person holds anywhere and, in a session inside an organization, what they hold at that organization. The rest go to Canopy's API, and the checks asked within 8 milliseconds of the first go together, up to 100 checks a request. Each answer is held until the access token is refreshed, the organization changes or the person signs out, a check already held is never sent again, and nothing is asked again on a timer. A failed check is held for 30 seconds, or longer when the answer's `Retry-After` asks for longer.
+
+**A lazy list asks for its rows in one call.** A `ListView.builder` builds its rows as they scroll into view, on different frames, so rows that each ask for themselves cross in separate messages and can send a request each. When the list's data arrives, ask for every row with one `checkPermissions` call. A `CanopyCan` in each row then finds its answer held by the native SDK, and nothing more goes to Canopy.
+
+```dart
+final answers = await canopy.checkPermissions([
+  for (final project in projects)
+    CanopyPermissionCheck('projects.edit', nodeId: project.nodeId),
+]);
+```
+
+These checks decide what a screen shows. Your API still verifies the access token and authorizes every request it receives.
 
 ## Widgets
+
+The widgets read the client from the `CanopyScope` above them:
 
 ```dart
 CanopySignedOut(child: SignInButton()),
@@ -145,41 +205,44 @@ CanopySignedIn(
 ),
 ```
 
-- `CanopyScope` hands the client to the widgets below it; `CanopyScope.of(context)` reads it.
-- `CanopySignedIn` and `CanopySignedOut` show their `child` while the session has that status, and their `fallback` (nothing, by default) otherwise, including while the session is still being read. They ask the native side nothing.
-- `CanopyCan` shows its `child` once the person is known to hold the permission, and its `fallback` before that and when they do not, or when the check failed. It asks when it is first built, when its permission or node changes, and when the session changes; a rebuild asks nothing. Every gate built in the same frame crosses to the native SDK in one message.
+- `CanopySignedIn` and `CanopySignedOut` show their `child` while the session has that status, and their `fallback` (nothing, unless you give one) otherwise, including while the session is still being read. They ask the native side nothing.
+- `CanopyCan` shows its `child` once the person is known to hold the permission, and its `fallback` before that, when they do not, and when the check failed. It asks when it is first built, when its permission or node changes, and each time the client's `changes` stream emits, and those asks are answered from what the native SDK holds. A rebuild asks nothing, and every gate built in the same frame crosses to the native SDK in one message.
 
 ## Errors
 
-Every failure is a `CanopyException`, carrying the same error codes as Canopy's other SDKs:
+Every failure is a `CanopyException`, carrying the same error codes as Canopy's other SDKs. Branch on `code`, never on a message.
 
-- `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. Branch on `code`: an OAuth `error` (`invalid_grant`, `login_required`), the API's `error.code` (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response. `needsSignIn` is true when the person has to sign in through the hosted pages.
+- `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response, and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently.
 - `CanopyUnreachableException`: no answer could be read. `url` names what was asked.
 - `CanopyCancelledException`: the person closed the sign-in without finishing. Nothing changed.
-- `CanopyUnsupportedRedirectException`: the redirect or post-logout address cannot receive an answer on this platform (an `http` address on Android, for example).
+- `CanopyUnsupportedRedirectException`: the redirect or sign-out address cannot receive an answer on this platform, such as an `http` address on Android.
 
-## The example app
+## Learn more
 
-[`example/`](example) signs a person in, shows their email and organization, one permission gate and their organizations, and signs them out. Point it at your Environment:
+- [Native & Mobile Apps](https://canopy-io.com/docs/authentication/native-apps#flutter)
+- [SDKs and Libraries](https://canopy-io.com/docs/sdks-and-libraries)
+- [Canopy SDK for iOS](https://github.com/canopy-identity/canopy-ios) and [Canopy SDK for Android](https://github.com/canopy-identity/canopy-android), the native SDKs underneath
 
-```bash
-cd example
-flutter run \
-  --dart-define=CANOPY_ISSUER=https://<your auth domain>/environments/<environment-id> \
-  --dart-define=CANOPY_CLIENT_ID=<client-id> \
-  --dart-define=CANOPY_PERMISSION=<a permission key>
-```
-
-Register `com.canopyio.flutter.example:/callback` as a redirect address and `com.canopyio.flutter.example:/signed-out` as a post-logout redirect address on the client, or pass your own with `CANOPY_REDIRECT_URI` and `CANOPY_POST_LOGOUT_REDIRECT_URI` (on Android, the scheme must match `canopyRedirectScheme` in `example/android/app/build.gradle.kts`). The example allows plain `http` to `localhost` only, so it can reach a Canopy API on the development machine; your app should not.
-
-## Developing
+## Contributing
 
 ```bash
 flutter test
 cd example && flutter test integration_test
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full set of checks, regenerating the channel code, and releasing.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the full set of checks, regenerating the channel code, and releasing.
+
+**The example app.** [`example/`](example) signs a person in, shows their email and organization, one permission gate and their organizations, and signs them out. Point it at your Environment:
+
+```bash
+cd example
+flutter run \
+  --dart-define=CANOPY_ISSUER=https://auth.canopy-io.com/environments/<environment_id> \
+  --dart-define=CANOPY_CLIENT_ID=<public client_id> \
+  --dart-define=CANOPY_PERMISSION=<a permission key>
+```
+
+Register `com.canopyio.flutter.example:/callback` as a redirect address and `com.canopyio.flutter.example:/signed-out` as a post-logout redirect address on the client, or pass your own with `CANOPY_REDIRECT_URI` and `CANOPY_POST_LOGOUT_REDIRECT_URI` (on Android, the scheme must match `canopyRedirectScheme` in `example/android/app/build.gradle.kts`).
 
 ## License
 
