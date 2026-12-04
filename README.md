@@ -2,10 +2,6 @@
 
 The official Flutter plugin for [Canopy](https://canopy-io.com), hierarchical identity and access management for B2B SaaS, on iOS and Android.
 
-## Status
-
-In development, and not yet ready for production use. Versions stay below 1.0 while the SDK takes shape, and a minor version may change what callers write.
-
 ## What it does
 
 `CanopyClient` signs a person in to your app through Canopy's hosted login and holds their session. Underneath, it is Canopy's native SDK for the platform: [canopy-ios](https://github.com/canopy-identity/canopy-ios) on iOS and [canopy-android](https://central.sonatype.com/artifact/com.canopy-io/canopy-android) on Android. Everything below is what those SDKs do; the plugin carries it to Dart.
@@ -27,7 +23,7 @@ The plugin builds on Canopy's native SDKs, each pinned to one exact version: can
 
 ## Installation
 
-Add it from pub.dev, naming an exact version, since a minor version may change what callers write while the SDK is below 1.0:
+Add it from pub.dev, naming an exact version:
 
 ```yaml
 dependencies:
