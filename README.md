@@ -219,8 +219,8 @@ Every failure is a `CanopyException`, carrying the same error codes as Canopy's 
 
 ## Learn more
 
-- [Native & Mobile Apps](https://canopy-io.com/docs/authentication/native-apps)
-- [Flutter SDK](https://canopy-io.com/docs/sdks-and-libraries/flutter)
+- [Native & Mobile Apps](https://canopy-io.com/docs/authentication/native-apps#flutter)
+- [SDKs and Libraries](https://canopy-io.com/docs/sdks-and-libraries)
 - [Canopy SDK for iOS](https://github.com/canopy-identity/canopy-ios) and [Canopy SDK for Android](https://github.com/canopy-identity/canopy-android), the native SDKs underneath
 
 ## Contributing
