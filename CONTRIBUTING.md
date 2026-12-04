@@ -1,8 +1,8 @@
 # Contributing
 
-Run every check before every push, not the pieces: CI runs the same steps in
-the same order (`.github/workflows/ci.yml`), and skipping one locally is how a
-pull request goes red on the first run.
+Run every check before every push, not the pieces: CI runs the same commands
+(`.github/workflows/ci.yml`), and skipping one locally is how a pull request
+goes red on the first run.
 
 ```bash
 flutter pub get --directory example --enforce-lockfile
@@ -15,7 +15,7 @@ flutter test
 dart pub publish --dry-run
 (cd example && flutter build apk --debug)
 (cd example/android && ./gradlew :canopy_flutter:testDebugUnitTest)
-(cd example && flutter build ios --simulator --debug)
+(cd example && flutter build ios --simulator --debug --config-only)
 (cd example/ios && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,id=<simulator id>' -parallel-testing-enabled NO -only-testing:RunnerTests)
 (cd example && flutter test integration_test -d <simulator id>)
 (cd example && flutter test integration_test -d <emulator id>)
@@ -23,7 +23,10 @@ dart pub publish --dry-run
 
 CI runs every line but the last: the integration tests on an Android emulator
 run locally only, since GitHub's runners would need an emulator action and
-hardware acceleration this workflow does not set up. The last two run the
+hardware acceleration this workflow does not set up. It runs the Android
+lines, the iOS native unit tests and the iOS integration tests as three jobs
+side by side, and skips those three for a pull request that changes only
+Markdown or the license. The last two lines run the
 integration tests on a booted iOS simulator
 (`xcrun simctl boot <simulator id>`) and a running Android emulator (`adb
 devices` names it); `flutter devices` lists both. They need no Canopy server.
@@ -33,7 +36,9 @@ Shut both down afterwards (`xcrun simctl shutdown <simulator id>`,
 Keep the order of the iOS lines. `flutter test integration_test` leaves the
 iOS project pointed at its test entry point, so an `xcodebuild test` run after
 it fails to compile (`build/test/listener_0.dart: No such file or directory`)
-until `flutter build ios --simulator --debug` has run again.
+until `flutter build ios --simulator --debug --config-only` has run again. That
+line writes the settings Xcode builds from without building; `xcodebuild test`
+is the build.
 
 The checks need Flutter 3.50.1 exactly, the release CI pins. The Android build
 needs a JDK 17 or later (`JAVA_HOME`; the one bundled with Android Studio

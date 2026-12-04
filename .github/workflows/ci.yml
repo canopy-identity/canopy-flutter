@@ -1,8 +1,11 @@
 name: CI
 
 on:
+  # A change reaches development and main only by pull request, and each pull
+  # request is checked below. The push run is for main alone, the branch a
+  # release is tagged on, so a commit is not checked twice on its way there.
   push:
-    branches: [main, development]
+    branches: [main]
   pull_request:
   # The release workflow runs these same checks on the tagged commit before it
   # publishes anything, so the two cannot drift apart.
@@ -13,12 +16,46 @@ permissions:
   contents: read
 
 # A new push to a pull request replaces the run already going for it. Runs on
-# main and development, and a release's run, always finish.
+# main, and a release's run, always finish.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A pull request that changes only Markdown or the license skips the three
+  # device jobs: none of them reads those files. Every other run, and every
+  # release, runs them all.
+  changes:
+    name: Changed files
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      devices: ${{ steps.changed.outputs.devices }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # The whole history, so the pull request's base commit is there to
+          # compare against.
+          fetch-depth: 0
+
+      - name: Changed files
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          devices=true
+
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            files="$(git diff --name-only "$BASE...HEAD")"
+            echo "$files"
+
+            if ! echo "$files" | grep -qvE '\.md$|^LICENSE$'; then
+              devices=false
+            fi
+          fi
+
+          echo "devices=$devices" >> "$GITHUB_OUTPUT"
+
   verify:
     name: Format, analyze, test, publication
     # Pinned rather than ubuntu-latest, so a new image never changes the
@@ -80,6 +117,8 @@ jobs:
 
   android:
     name: Example app for Android
+    needs: changes
+    if: needs.changes.outputs.devices == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -121,12 +160,15 @@ jobs:
         working-directory: example/android
         run: ./gradlew :canopy_flutter:testDebugUnitTest
 
-  ios:
-    name: Example app for the iOS simulator
+  # The two iOS jobs each build the example app once, on a runner of their own,
+  # rather than one job building it three times in a row.
+  ios-native:
+    name: iOS native unit tests
+    needs: changes
+    if: needs.changes.outputs.devices == 'true'
     # macOS 26 on Apple silicon, pinned rather than macos-latest.
     runs-on: macos-26
-    # The build, then the native and integration tests, each building again.
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -137,6 +179,17 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode_26.6.app
           xcodebuild -version
 
+      # The newest iPhone simulator the pinned Xcode carries. Started here and
+      # left to boot while the steps below run; the test step waits for it.
+      - name: Simulator
+        run: |
+          simulator=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS"))
+              | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "Simulator: $simulator"
+          xcrun simctl boot "$simulator"
+          echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
+
       - uses: subosito/flutter-action@v2.23.0
         with:
           channel: stable
@@ -146,20 +199,52 @@ jobs:
       - name: Toolchain
         run: flutter --version
 
-      # Swift Package Manager resolves the Canopy SDK for iOS
-      # (github.com/canopy-identity/canopy-ios) at the version pinned in
-      # ios/canopy_flutter/Package.swift; the plugin names the SDK in its code,
-      # so a package that did not resolve fails the build. The resolved
-      # version is printed so the log shows what was built.
-      - name: Build
+      # Writes the settings Xcode builds the example app from, without
+      # building it: the test step below is the build.
+      - name: Xcode project settings
         working-directory: example
         run: |
           flutter pub get --enforce-lockfile
-          flutter build ios --simulator --debug
-          cat ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          flutter build ios --simulator --debug --config-only
 
-      # The newest iPhone simulator the pinned Xcode carries, booted once for
-      # the two test steps below.
+      # The plugin's own unit tests (example/ios/RunnerTests): one frame's
+      # checks leave the device in one request, against the real Canopy SDK
+      # and a loopback server. Building them builds the example app, and
+      # Swift Package Manager resolves the Canopy SDK for iOS
+      # (github.com/canopy-identity/canopy-ios) at the version pinned in
+      # ios/canopy_flutter/Package.swift; the plugin names the SDK in its code,
+      # so a package that did not resolve fails the build. Not in parallel:
+      # parallel testing runs on a clone of the simulator, which has to boot
+      # first.
+      - name: Native unit tests
+        working-directory: example/ios
+        run: |
+          xcrun simctl bootstatus "$SIMULATOR" -b
+          xcodebuild test -workspace Runner.xcworkspace -scheme Runner \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -parallel-testing-enabled NO \
+            -only-testing:RunnerTests
+
+      # Printed so the log shows which version of the SDK was built.
+      - name: Resolved packages
+        working-directory: example
+        run: cat ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
+  ios-integration:
+    name: iOS integration tests
+    needs: changes
+    if: needs.changes.outputs.devices == 'true'
+    runs-on: macos-26
+    # Two attempts of ten minutes at most, and the setup before them.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.6.app
+          xcodebuild -version
+
       - name: Simulator
         run: |
           simulator=$(xcrun simctl list devices available --json \
@@ -167,24 +252,40 @@ jobs:
               | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           echo "Simulator: $simulator"
           xcrun simctl boot "$simulator"
-          xcrun simctl bootstatus "$simulator" -b
           echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
 
-      # The plugin's own unit tests (example/ios/RunnerTests): one frame's
-      # checks leave the device in one request, against the real Canopy SDK
-      # and a loopback server. Not in parallel: parallel testing runs on a
-      # clone and shuts the booted simulator down, which the next step needs.
-      - name: Native unit tests
-        working-directory: example/ios
-        run: >-
-          xcodebuild test -workspace Runner.xcworkspace -scheme Runner
-          -destination "platform=iOS Simulator,id=$SIMULATOR"
-          -parallel-testing-enabled NO
-          -only-testing:RunnerTests
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Toolchain
+        run: flutter --version
 
       # The plugin on the simulator against the native SDK, with no Canopy
       # server (example/integration_test). The Android emulator run is local
-      # only (CONTRIBUTING.md).
+      # only (CONTRIBUTING.md). A runner's simulator sometimes never starts
+      # the app once it is built, and the command then waits for good, so the
+      # step is stopped after ten minutes and tried once more below.
       - name: Integration tests
+        id: integration
+        continue-on-error: true
+        timeout-minutes: 10
         working-directory: example
-        run: flutter test integration_test -d "$SIMULATOR"
+        run: |
+          flutter pub get --enforce-lockfile
+          xcrun simctl bootstatus "$SIMULATOR" -b
+          flutter test integration_test -d "$SIMULATOR"
+
+      # The one retry, on a simulator started afresh. A failure here fails
+      # the job.
+      - name: Integration tests, second attempt
+        if: steps.integration.outcome != 'success'
+        timeout-minutes: 10
+        working-directory: example
+        run: |
+          xcrun simctl shutdown "$SIMULATOR" || true
+          xcrun simctl boot "$SIMULATOR"
+          xcrun simctl bootstatus "$SIMULATOR" -b
+          flutter test integration_test -d "$SIMULATOR"
