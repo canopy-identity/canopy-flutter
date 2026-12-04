@@ -189,11 +189,13 @@ jobs:
           xcrun simctl boot "$simulator"
           echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
 
+      # No cache on this runner: restoring the 2 GB toolchain cache took
+      # longer here than downloading the release does.
       - uses: subosito/flutter-action@v2.23.0
         with:
           channel: stable
           flutter-version: 3.50.1
-          cache: true
+          cache: false
 
       - name: Toolchain
         run: flutter --version
