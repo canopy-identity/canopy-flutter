@@ -15,7 +15,7 @@ Add it from pub.dev at an exact version, in your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  canopy_flutter: 0.2.0
+  canopy_flutter: 0.2.1
 ```
 
 Flutter 3.50.1 or later (Dart 3.14); Android 7.0 (API level 24) or later, with the app compiled against API level 37 or later and built with Kotlin 2.3 or later; and iOS 15 or later, with Swift Package Manager turned on. The plugin pins each native SDK to one exact version, `canopy-android` 0.2.0 and `canopy-ios` 0.2.1, and installing it adds those to your app. The Dart package itself depends on nothing beyond the Flutter SDK.
