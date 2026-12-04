@@ -1,8 +1,8 @@
 # Contributing
 
-Run every check before every push, not the pieces: CI runs the same steps in
-the same order (`.github/workflows/ci.yml`), and skipping one locally is how a
-pull request goes red on the first run.
+Run every check before every push, not the pieces: CI runs the same commands
+(`.github/workflows/ci.yml`), and skipping one locally is how a pull request
+goes red on the first run.
 
 ```bash
 flutter pub get --directory example --enforce-lockfile
@@ -15,25 +15,32 @@ flutter test
 dart pub publish --dry-run
 (cd example && flutter build apk --debug)
 (cd example/android && ./gradlew :canopy_flutter:testDebugUnitTest)
-(cd example && flutter build ios --simulator --debug)
+(cd example && flutter build ios --simulator --debug --config-only -t integration_test/plugin_test.dart --dart-define=XCODE_TEST_RUNNER=true)
 (cd example/ios && xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,id=<simulator id>' -parallel-testing-enabled NO -only-testing:RunnerTests)
-(cd example && flutter test integration_test -d <simulator id>)
 (cd example && flutter test integration_test -d <emulator id>)
 ```
 
 CI runs every line but the last: the integration tests on an Android emulator
 run locally only, since GitHub's runners would need an emulator action and
-hardware acceleration this workflow does not set up. The last two run the
-integration tests on a booted iOS simulator
-(`xcrun simctl boot <simulator id>`) and a running Android emulator (`adb
-devices` names it); `flutter devices` lists both. They need no Canopy server.
-Shut both down afterwards (`xcrun simctl shutdown <simulator id>`,
-`adb emu kill`) and stop Gradle (`./gradlew --stop` in `example/android`).
+hardware acceleration this workflow does not set up. It runs the Android
+lines and the iOS lines as two jobs side by side, and skips both for a pull
+request that changes only Markdown or the license. The iOS lines need a
+booted iOS simulator (`xcrun simctl boot <simulator id>`) and the last line a
+running Android emulator (`adb devices` names it); `flutter devices` lists
+both. Neither needs a Canopy server. Shut both down afterwards
+(`xcrun simctl shutdown <simulator id>`, `adb emu kill`) and stop Gradle
+(`./gradlew --stop` in `example/android`).
 
-Keep the order of the iOS lines. `flutter test integration_test` leaves the
-iOS project pointed at its test entry point, so an `xcodebuild test` run after
-it fails to compile (`build/test/listener_0.dart: No such file or directory`)
-until `flutter build ios --simulator --debug` has run again.
+The two iOS lines are one build. The first writes the settings Xcode builds
+the example app from, with the integration tests as the app's entry point,
+and builds nothing. `xcodebuild test` then builds the app once and runs both
+the native unit tests and the integration tests: Xcode starts the app, the
+integration tests run inside it, and `example/ios/RunnerTests/IntegrationTests.m`
+reports each one as a test of its own. `--dart-define=XCODE_TEST_RUNNER=true`
+tells the integration tests they run that way: Xcode's test runner turns the
+simulator's accessibility on as a run starts, and the first test waits for
+that. Any later `flutter run` or `flutter build` in `example` points the app
+back at `lib/main.dart`.
 
 The checks need Flutter 3.50.1 exactly, the release CI pins. The Android build
 needs a JDK 17 or later (`JAVA_HOME`; the one bundled with Android Studio
@@ -67,7 +74,8 @@ about uncommitted changes to tracked files, so run it on a clean tree.
   in the native SDK's own storage format, which is not a published contract:
   when a native SDK changes it, these tests fail first, and are updated with
   the pin.
-- `example/integration_test/` runs the plugin on a device, against the native
+- `example/integration_test/` runs the plugin on a device (through Xcode's
+  test runner on iOS, `flutter test` on Android), against the native
   SDK, with no Canopy server: the plugin registers, a session restores as
   signed out, a check while signed out, an issuer that cannot be reached and
   one that refuses, and the change stream.

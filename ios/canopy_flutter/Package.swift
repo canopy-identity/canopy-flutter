@@ -4,7 +4,7 @@ import PackageDescription
 
 // The iOS side of the plugin, built through Swift Package Manager only: the
 // Canopy SDK for iOS is a Swift package and has no CocoaPods spec, so the
-// plugin has none either (README.md, "Requirements").
+// plugin has none either (README.md, "Install").
 let package = Package(
   name: "canopy_flutter",
   platforms: [
