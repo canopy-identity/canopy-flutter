@@ -22,9 +22,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # A pull request that changes only Markdown or the license skips the three
-  # device jobs: none of them reads those files. Every other run, and every
-  # release, runs them all.
+  # A pull request that changes only Markdown or the license skips the two
+  # device jobs: neither reads those files. Every other run, and every
+  # release, runs both.
   changes:
     name: Changed files
     runs-on: ubuntu-26.04
@@ -160,15 +160,14 @@ jobs:
         working-directory: example/android
         run: ./gradlew :canopy_flutter:testDebugUnitTest
 
-  # The two iOS jobs each build the example app once, on a runner of their own,
-  # rather than one job building it three times in a row.
-  ios-native:
-    name: iOS native unit tests
+  ios:
+    name: Example app for the iOS simulator
     needs: changes
     if: needs.changes.outputs.devices == 'true'
     # macOS 26 on Apple silicon, pinned rather than macos-latest.
     runs-on: macos-26
-    timeout-minutes: 20
+    # One build of the example app, then its tests.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -200,23 +199,34 @@ jobs:
         run: flutter --version
 
       # Writes the settings Xcode builds the example app from, without
-      # building it: the test step below is the build.
+      # building it: the test step below is the build. The app's entry point
+      # is the integration tests (example/integration_test), which Xcode's
+      # test runner then runs inside the app.
       - name: Xcode project settings
         working-directory: example
         run: |
           flutter pub get --enforce-lockfile
-          flutter build ios --simulator --debug --config-only
+          flutter build ios --simulator --debug --config-only \
+            -t integration_test/plugin_test.dart \
+            --dart-define=XCODE_TEST_RUNNER=true
 
-      # The plugin's own unit tests (example/ios/RunnerTests): one frame's
-      # checks leave the device in one request, against the real Canopy SDK
-      # and a loopback server. Building them builds the example app, and
-      # Swift Package Manager resolves the Canopy SDK for iOS
-      # (github.com/canopy-identity/canopy-ios) at the version pinned in
-      # ios/canopy_flutter/Package.swift; the plugin names the SDK in its code,
-      # so a package that did not resolve fails the build. Not in parallel:
-      # parallel testing runs on a clone of the simulator, which has to boot
-      # first.
-      - name: Native unit tests
+      # One build of the example app and both sets of tests, run by Xcode's
+      # test runner (example/ios/RunnerTests). The native unit tests: one
+      # frame's checks leave the device in one request, against the real
+      # Canopy SDK and a loopback server. The integration tests: the plugin on
+      # the simulator against the native SDK, with no Canopy server; the
+      # Android emulator run is local only (CONTRIBUTING.md). Xcode starts the
+      # app and reads the results, so the run does not wait on a tool outside
+      # the simulator reaching the app.
+      #
+      # Building the tests builds the app, and Swift Package Manager resolves
+      # the Canopy SDK for iOS (github.com/canopy-identity/canopy-ios) at the
+      # version pinned in ios/canopy_flutter/Package.swift; the plugin names
+      # the SDK in its code, so a package that did not resolve fails the
+      # build. Not in parallel: parallel testing runs on a clone of the
+      # simulator, which has to boot first.
+      - name: Native unit tests and integration tests
+        timeout-minutes: 15
         working-directory: example/ios
         run: |
           xcrun simctl bootstatus "$SIMULATOR" -b
@@ -229,63 +239,3 @@ jobs:
       - name: Resolved packages
         working-directory: example
         run: cat ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
-
-  ios-integration:
-    name: iOS integration tests
-    needs: changes
-    if: needs.changes.outputs.devices == 'true'
-    runs-on: macos-26
-    # Two attempts of ten minutes at most, and the setup before them.
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: Xcode
-        run: |
-          sudo xcode-select --switch /Applications/Xcode_26.6.app
-          xcodebuild -version
-
-      - name: Simulator
-        run: |
-          simulator=$(xcrun simctl list devices available --json \
-            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS"))
-              | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
-          echo "Simulator: $simulator"
-          xcrun simctl boot "$simulator"
-          echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
-
-      - uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          flutter-version: 3.50.1
-          cache: true
-
-      - name: Toolchain
-        run: flutter --version
-
-      # The plugin on the simulator against the native SDK, with no Canopy
-      # server (example/integration_test). The Android emulator run is local
-      # only (CONTRIBUTING.md). A runner's simulator sometimes never starts
-      # the app once it is built, and the command then waits for good, so the
-      # step is stopped after ten minutes and tried once more below.
-      - name: Integration tests
-        id: integration
-        continue-on-error: true
-        timeout-minutes: 10
-        working-directory: example
-        run: |
-          flutter pub get --enforce-lockfile
-          xcrun simctl bootstatus "$SIMULATOR" -b
-          flutter test integration_test -d "$SIMULATOR"
-
-      # The one retry, on a simulator started afresh. A failure here fails
-      # the job.
-      - name: Integration tests, second attempt
-        if: steps.integration.outcome != 'success'
-        timeout-minutes: 10
-        working-directory: example
-        run: |
-          xcrun simctl shutdown "$SIMULATOR" || true
-          xcrun simctl boot "$SIMULATOR"
-          xcrun simctl bootstatus "$SIMULATOR" -b
-          flutter test integration_test -d "$SIMULATOR"
