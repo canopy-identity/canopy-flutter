@@ -9,6 +9,16 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-04
+
+### Fixed
+
+- On iOS, a refusal's `description` reads as Canopy wrote it. The iOS side now
+  builds on `canopy-ios` 0.2.2, which decodes the sign-in answer's form
+  encoding: the text kept a `+` for every space ("Scope+not+allowed"). Android
+  was not affected and stays on `canopy-android` 0.2.0. Nothing you write
+  changes.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added
