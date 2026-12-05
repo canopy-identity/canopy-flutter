@@ -15,18 +15,18 @@ Add it from pub.dev at an exact version, in your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  canopy_flutter: 0.2.1
+  canopy_flutter: 0.2.2
 ```
 
-Flutter 3.50.1 or later (Dart 3.14); Android 7.0 (API level 24) or later, with the app compiled against API level 37 or later and built with Kotlin 2.3 or later; and iOS 15 or later, with Swift Package Manager turned on. The plugin pins each native SDK to one exact version, `canopy-android` 0.2.0 and `canopy-ios` 0.2.1, and installing it adds those to your app. The Dart package itself depends on nothing beyond the Flutter SDK.
+Flutter 3.50.1 or later (Dart 3.14); Android 7.0 (API level 24) or later, with the app compiled against API level 36 or later and built with Kotlin 2.3 or later; and iOS 15 or later, with Swift Package Manager turned on. The plugin pins each native SDK to one exact version, `canopy-android` 0.2.1 and `canopy-ios` 0.3.0, and installing it adds those to your app. The Dart package itself depends on nothing beyond the Flutter SDK.
 
 ### Android
 
-In `android/app/build.gradle.kts`, compile against API level 37 (the Android SDK's own requirement; it changes neither your `minSdk` nor your `targetSdk`), and name the scheme of your redirect address in the `canopyRedirectScheme` manifest placeholder:
+In `android/app/build.gradle.kts`, compile against API level 36 or later (the Android SDK's own requirement; it changes neither your `minSdk` nor your `targetSdk`), and name the scheme of your redirect address in the `canopyRedirectScheme` manifest placeholder:
 
 ```kotlin
 android {
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         // The scheme of the redirect address you register: com.example.app
@@ -45,7 +45,7 @@ The plugin is built through Swift Package Manager only: the iOS SDK is a Swift p
 - Swift Package Manager is on unless you turned it off. If you did, turn it on again with `flutter config --enable-swift-package-manager`, and remove any `enable-swift-package-manager: false` under `flutter: config:` in your `pubspec.yaml`.
 - Your app's minimum deployment target must be iOS 15.0 or later (**Minimum Deployments** on the Runner target in Xcode).
 
-A private-use scheme needs no registration on iOS: the browser sheet receives the answer itself. The first build fetches `canopy-ios` from GitHub.
+A private-use scheme needs no registration on iOS: the browser sheet receives the answer itself. An `https` address on a domain associated with your app works too, on iOS 17.4 and later. The first build fetches `canopy-ios` from GitHub.
 
 ## Hosted Login
 

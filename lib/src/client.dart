@@ -27,8 +27,10 @@ class CanopyClient {
   ///   domain. Endpoints are read from its discovery document.
   /// - [clientId]: the public OAuth client's `client_id`. It has no secret.
   /// - [redirectUri]: registered on the client, exactly: a private-use scheme
-  ///   address such as `com.example.app:/callback` (the README says how each
-  ///   platform receives it).
+  ///   address such as `com.example.app:/callback`, or an `https` address your
+  ///   app is verified for: an App Link on Android, and on iOS 17.4 or later
+  ///   a domain associated with the app (the README says how each platform
+  ///   receives it).
   /// - [scopes]: each must be registered on the client.
   /// - [postLogoutRedirectUri]: registered on the client as a post-logout
   ///   redirect URL. Where [signOut] returns from; without one the person

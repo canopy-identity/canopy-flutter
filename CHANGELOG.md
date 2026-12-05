@@ -9,6 +9,18 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-05
+
+### Changed
+
+- An app compiled against API level 36 can install the plugin on Android. The
+  Android side now builds on `canopy-android` 0.2.1, which asks for API level
+  36 where 0.2.0 asked for 37, and the plugin itself compiles against 36. An
+  app already compiling against 37 builds as before.
+- The iOS side now builds on `canopy-ios` 0.3.0, which renamed the option
+  behind `CanopyPrompt.none`. Nothing you write changes: `CanopyPrompt.none`
+  still sends `prompt=none` on both platforms.
+
 ## [0.2.1] - 2026-12-04
 
 ### Fixed
