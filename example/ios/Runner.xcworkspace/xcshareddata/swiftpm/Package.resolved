@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/canopy-identity/canopy-ios",
       "state" : {
-        "revision" : "8c64d50a5457b1140894d9c26de402ba66281b9b",
-        "version" : "0.2.2"
+        "revision" : "001c9410cce51c18d6b45ec47c7dfc94c38836d9",
+        "version" : "0.3.0"
       }
     }
   ],

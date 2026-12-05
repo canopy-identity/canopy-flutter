@@ -131,7 +131,7 @@ extension SignInMessage {
     case .login:
       promptOption = .login
     case .none?:
-      promptOption = SignInOptions.Prompt.none
+      promptOption = .silent
     case nil:
       promptOption = nil
     }
