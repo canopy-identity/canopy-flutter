@@ -44,7 +44,7 @@ back at `lib/main.dart`.
 
 The checks need Flutter 3.50.1 exactly, the release CI pins. The Android build
 needs a JDK 17 or later (`JAVA_HOME`; the one bundled with Android Studio
-works) and the Android SDK (`ANDROID_HOME`) with the Android 37 platform
+works) and the Android SDK (`ANDROID_HOME`) with the Android 36 platform
 installed. Flutter writes `example/android/local.properties` and the Gradle
 wrapper scripts on the first build; git ignores them. The iOS build needs
 Xcode 26.6; Swift Package Manager fetches the Canopy SDK for iOS from

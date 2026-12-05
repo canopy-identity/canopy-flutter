@@ -127,7 +127,7 @@ jobs:
       # The JDK Gradle runs on, the release canopy-android's CI uses. The
       # Android Gradle plugin needs 17 or later; the code compiles to Java 17
       # bytecode whatever JDK runs the build. The image carries the Android
-      # platform (android-37.0) the build compiles against.
+      # platform (android-36) the build compiles against.
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin

@@ -31,7 +31,7 @@ plugins {
 android {
     namespace = "com.canopyio.flutter"
 
-    compileSdk = 37
+    compileSdk = 36
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -76,7 +76,7 @@ kotlin {
 dependencies {
     // Exact, never a range: an app resolves the native SDK this plugin was
     // built and tested against. Raised on purpose, with a changelog entry.
-    implementation("com.canopy-io:canopy-android:0.2.0")
+    implementation("com.canopy-io:canopy-android:0.2.1")
 
     // Tests only, never part of an app: the versions canopy-android's own
     // tests use. Android ships org.json, the JVM that runs the tests does not.
