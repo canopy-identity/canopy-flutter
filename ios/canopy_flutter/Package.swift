@@ -18,7 +18,7 @@ let package = Package(
     .package(name: "FlutterFramework", path: "../FlutterFramework"),
     // Exact, never a range: an app resolves the native SDK this plugin was
     // built and tested against. Raised on purpose, with a changelog entry.
-    .package(url: "https://github.com/canopy-identity/canopy-ios", exact: "0.3.0"),
+    .package(url: "https://github.com/canopy-identity/canopy-ios", exact: "0.4.0"),
   ],
   targets: [
     .target(

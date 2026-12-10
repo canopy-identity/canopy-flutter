@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'errors.dart';
 import 'messages.g.dart';
+import 'permission_batch.dart';
 import 'platform.dart';
 import 'types.dart';
 
@@ -94,8 +95,11 @@ class CanopyClient {
   bool _changed = false;
   CanopySessionSnapshot _snapshot = CanopySessionSnapshot.loading;
 
-  final List<_PendingCheck> _queue = [];
-  bool _flushScheduled = false;
+  // The checks one frame builds cross in one message, and the native SDK sends
+  // those that need the API in one request.
+  late final PermissionBatch _checks = PermissionBatch(
+    (checks) => _call((client) => _platform.checkPermissions(client, checks)),
+  );
 
   // Signing in and out
 
@@ -208,36 +212,13 @@ class CanopyClient {
   /// for cross to the native side together, and every check asked within 8
   /// milliseconds of the first goes to the API in one request. With nobody
   /// signed in the answer is `false`.
-  Future<bool> checkPermission(String permission, {String? nodeId}) async {
-    final result = await _ask(
-      CanopyPermissionCheck(permission, nodeId: nodeId),
-    );
-    final error = result.error;
-
-    if (error != null) {
-      throw exceptionOf(error);
-    }
-
-    return result.allowed ?? false;
-  }
+  Future<bool> checkPermission(String permission, {String? nodeId}) =>
+      _checks.check(CanopyPermissionCheck(permission, nodeId: nodeId));
 
   /// [checkPermission] for several checks at once, answered in their order.
   /// Throws the first check's failure, if any fails.
-  Future<List<bool>> checkPermissions(
-    List<CanopyPermissionCheck> checks,
-  ) async {
-    final results = await Future.wait([
-      for (final check in checks) _ask(check),
-    ]);
-
-    return [
-      for (final result in results)
-        if (result.error case final error?)
-          throw exceptionOf(error)
-        else
-          result.allowed ?? false,
-    ];
-  }
+  Future<List<bool>> checkPermissions(List<CanopyPermissionCheck> checks) =>
+      _checks.checkAll(checks);
 
   /// What is known about a check now, without asking for it:
   /// [CanopyPermissionLoading] until an answer arrives.
@@ -341,70 +322,4 @@ class CanopyClient {
       _changes.add(snapshot);
     }
   }
-
-  /// Queue [check] to cross to the native side with every other check asked
-  /// before the current microtasks run out: the checks one frame builds cross
-  /// in one message, and the native SDK sends those that need the API in one
-  /// request. Nothing here waits on a timer.
-  Future<CheckResultMessage> _ask(CanopyPermissionCheck check) {
-    final completer = Completer<CheckResultMessage>();
-
-    _queue.add(_PendingCheck(check, completer));
-
-    if (!_flushScheduled) {
-      _flushScheduled = true;
-      scheduleMicrotask(_flushSoon);
-    }
-
-    return completer.future;
-  }
-
-  void _flushSoon() {
-    unawaited(_flush());
-  }
-
-  Future<void> _flush() async {
-    _flushScheduled = false;
-
-    final batch = List<_PendingCheck>.of(_queue);
-
-    _queue.clear();
-
-    // The same check asked twice in one frame crosses once.
-    final unique = <CanopyPermissionCheck>[
-      ...{for (final pending in batch) pending.check},
-    ];
-
-    try {
-      final results = await _call(
-        (client) => _platform.checkPermissions(client, [
-          for (final check in unique)
-            CheckMessage(permission: check.permission, nodeId: check.nodeId),
-        ]),
-      );
-
-      for (final pending in batch) {
-        final index = unique.indexOf(pending.check);
-
-        if (index < results.length) {
-          pending.completer.complete(results[index]);
-        } else {
-          pending.completer.completeError(
-            StateError('The native side answered fewer checks than asked.'),
-          );
-        }
-      }
-    } catch (error, stackTrace) {
-      for (final pending in batch) {
-        pending.completer.completeError(error, stackTrace);
-      }
-    }
-  }
-}
-
-class _PendingCheck {
-  _PendingCheck(this.check, this.completer);
-
-  final CanopyPermissionCheck check;
-  final Completer<CheckResultMessage> completer;
 }

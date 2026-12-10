@@ -121,6 +121,22 @@ enum PermissionStateKind { loading, allowed, denied, error }
 
 enum OrganizationsStateKind { loading, loaded, error }
 
+/// Which case of the native `SignInStep` a step is.
+enum SignInStepKind {
+  signedIn,
+  mfaRequired,
+  mfaEnrollmentRequired,
+  profileCompletionRequired,
+  verifyEmail,
+}
+
+/// Which case of the native `DirectSignInResult` a result is.
+enum DirectSignInResultKind { step, signedOut, linked, error }
+
+enum MfaCodeFactorMessage { totp, recoveryCode, emailOtp }
+
+enum SsoTypeMessage { saml, oidc }
+
 /// What a client is made from. Two clients with equal configurations share
 /// one native client.
 class ConfigurationMessage {
@@ -203,6 +219,8 @@ class ErrorMessage {
     this.retryAfterSeconds,
     this.url,
     this.reason,
+    this.signupFieldProblems,
+    this.effectiveTo,
   });
 
   ErrorKind kind;
@@ -221,6 +239,13 @@ class ErrorMessage {
 
   String? reason;
 
+  /// Refused: the sign-up fields the refusal names, from the Direct API.
+  List<SignupFieldProblemMessage>? signupFieldProblems;
+
+  /// Refused: when the access an invitation offered ended, as an ISO 8601
+  /// time, for an invitation refused with `invite.window_ended`.
+  String? effectiveTo;
+
   List<Object?> _toList() {
     return <Object?>[
       kind,
@@ -230,6 +255,8 @@ class ErrorMessage {
       retryAfterSeconds,
       url,
       reason,
+      signupFieldProblems,
+      effectiveTo,
     ];
   }
 
@@ -247,6 +274,9 @@ class ErrorMessage {
       retryAfterSeconds: result[4] as double?,
       url: result[5] as String?,
       reason: result[6] as String?,
+      signupFieldProblems: (result[7] as List<Object?>?)
+          ?.cast<SignupFieldProblemMessage>(),
+      effectiveTo: result[8] as String?,
     );
   }
 
@@ -265,7 +295,9 @@ class ErrorMessage {
         _deepEquals(status, other.status) &&
         _deepEquals(retryAfterSeconds, other.retryAfterSeconds) &&
         _deepEquals(url, other.url) &&
-        _deepEquals(reason, other.reason);
+        _deepEquals(reason, other.reason) &&
+        _deepEquals(signupFieldProblems, other.signupFieldProblems) &&
+        _deepEquals(effectiveTo, other.effectiveTo);
   }
 
   @override
@@ -274,7 +306,7 @@ class ErrorMessage {
 
   @override
   String toString() {
-    return 'ErrorMessage(kind: $kind, code: $code, detail: $detail, status: $status, retryAfterSeconds: $retryAfterSeconds, url: $url, reason: $reason)';
+    return 'ErrorMessage(kind: $kind, code: $code, detail: $detail, status: $status, retryAfterSeconds: $retryAfterSeconds, url: $url, reason: $reason, signupFieldProblems: $signupFieldProblems, effectiveTo: $effectiveTo)';
   }
 }
 
@@ -697,6 +729,5307 @@ class OrganizationsStateMessage {
   }
 }
 
+/// What a Direct API client is made from. Two clients with equal
+/// configurations share one native client.
+class DirectConfigurationMessage {
+  DirectConfigurationMessage({
+    required this.publishableKey,
+    required this.baseUrl,
+  });
+
+  String publishableKey;
+
+  String baseUrl;
+
+  List<Object?> _toList() {
+    return <Object?>[publishableKey, baseUrl];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectConfigurationMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectConfigurationMessage(
+      publishableKey: result[0]! as String,
+      baseUrl: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectConfigurationMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(publishableKey, other.publishableKey) &&
+        _deepEquals(baseUrl, other.baseUrl);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectConfigurationMessage(publishableKey: $publishableKey, baseUrl: $baseUrl)';
+  }
+}
+
+/// The session of a Direct API client: the signed-in person, never a token.
+class DirectSnapshotMessage {
+  DirectSnapshotMessage({required this.status, this.identity, this.error});
+
+  StatusMessage status;
+
+  DirectIdentityMessage? identity;
+
+  ErrorMessage? error;
+
+  List<Object?> _toList() {
+    return <Object?>[status, identity, error];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectSnapshotMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectSnapshotMessage(
+      status: result[0]! as StatusMessage,
+      identity: result[1] as DirectIdentityMessage?,
+      error: result[2] as ErrorMessage?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectSnapshotMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(status, other.status) &&
+        _deepEquals(identity, other.identity) &&
+        _deepEquals(error, other.error);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectSnapshotMessage(status: $status, identity: $identity, error: $error)';
+  }
+}
+
+/// A sign-in step, with every field its case carries. The step tokens
+/// (`challengeToken`, `enrollmentToken`, `completionToken`) answer the next
+/// call; no session token is here.
+class SignInStepMessage {
+  SignInStepMessage({
+    required this.kind,
+    this.identity,
+    this.mfaEnrollmentPending,
+    this.deviceRemembered,
+    this.recoveryCodes,
+    this.factors,
+    this.challengeToken,
+    this.expiresAt,
+    this.enrollmentToken,
+    this.totp,
+    this.completionToken,
+    this.fields,
+    this.email,
+  });
+
+  SignInStepKind kind;
+
+  /// Every case but `verifyEmail`.
+  DirectIdentityMessage? identity;
+
+  /// `signedIn`.
+  String? mfaEnrollmentPending;
+
+  bool? deviceRemembered;
+
+  /// `signedIn` and `profileCompletionRequired`.
+  List<String>? recoveryCodes;
+
+  /// `mfaRequired` and `mfaEnrollmentRequired`.
+  List<String>? factors;
+
+  /// `mfaRequired`.
+  String? challengeToken;
+
+  /// `mfaRequired` and `profileCompletionRequired`.
+  String? expiresAt;
+
+  /// `mfaEnrollmentRequired`.
+  String? enrollmentToken;
+
+  MfaEnrollmentTotpMessage? totp;
+
+  /// `profileCompletionRequired`.
+  String? completionToken;
+
+  List<SignupFieldMessage>? fields;
+
+  /// `verifyEmail`.
+  String? email;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      kind,
+      identity,
+      mfaEnrollmentPending,
+      deviceRemembered,
+      recoveryCodes,
+      factors,
+      challengeToken,
+      expiresAt,
+      enrollmentToken,
+      totp,
+      completionToken,
+      fields,
+      email,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SignInStepMessage decode(Object result) {
+    result as List<Object?>;
+    return SignInStepMessage(
+      kind: result[0]! as SignInStepKind,
+      identity: result[1] as DirectIdentityMessage?,
+      mfaEnrollmentPending: result[2] as String?,
+      deviceRemembered: result[3] as bool?,
+      recoveryCodes: (result[4] as List<Object?>?)?.cast<String>(),
+      factors: (result[5] as List<Object?>?)?.cast<String>(),
+      challengeToken: result[6] as String?,
+      expiresAt: result[7] as String?,
+      enrollmentToken: result[8] as String?,
+      totp: result[9] as MfaEnrollmentTotpMessage?,
+      completionToken: result[10] as String?,
+      fields: (result[11] as List<Object?>?)?.cast<SignupFieldMessage>(),
+      email: result[12] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SignInStepMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(kind, other.kind) &&
+        _deepEquals(identity, other.identity) &&
+        _deepEquals(mfaEnrollmentPending, other.mfaEnrollmentPending) &&
+        _deepEquals(deviceRemembered, other.deviceRemembered) &&
+        _deepEquals(recoveryCodes, other.recoveryCodes) &&
+        _deepEquals(factors, other.factors) &&
+        _deepEquals(challengeToken, other.challengeToken) &&
+        _deepEquals(expiresAt, other.expiresAt) &&
+        _deepEquals(enrollmentToken, other.enrollmentToken) &&
+        _deepEquals(totp, other.totp) &&
+        _deepEquals(completionToken, other.completionToken) &&
+        _deepEquals(fields, other.fields) &&
+        _deepEquals(email, other.email);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SignInStepMessage(kind: $kind, identity: $identity, mfaEnrollmentPending: $mfaEnrollmentPending, deviceRemembered: $deviceRemembered, recoveryCodes: $recoveryCodes, factors: $factors, challengeToken: $challengeToken, expiresAt: $expiresAt, enrollmentToken: $enrollmentToken, totp: $totp, completionToken: $completionToken, fields: $fields, email: $email)';
+  }
+}
+
+class DirectSignInResultMessage {
+  DirectSignInResultMessage({
+    required this.kind,
+    this.step,
+    this.account,
+    this.error,
+  });
+
+  DirectSignInResultKind kind;
+
+  SignInStepMessage? step;
+
+  LinkedAccountMessage? account;
+
+  ErrorMessage? error;
+
+  List<Object?> _toList() {
+    return <Object?>[kind, step, account, error];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectSignInResultMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectSignInResultMessage(
+      kind: result[0]! as DirectSignInResultKind,
+      step: result[1] as SignInStepMessage?,
+      account: result[2] as LinkedAccountMessage?,
+      error: result[3] as ErrorMessage?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectSignInResultMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(kind, other.kind) &&
+        _deepEquals(step, other.step) &&
+        _deepEquals(account, other.account) &&
+        _deepEquals(error, other.error);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectSignInResultMessage(kind: $kind, step: $step, account: $account, error: $error)';
+  }
+}
+
+/// An answer to a sign-up field: exactly one of the three is set.
+class SignupAnswerMessage {
+  SignupAnswerMessage({this.text, this.number, this.flag});
+
+  String? text;
+
+  double? number;
+
+  bool? flag;
+
+  List<Object?> _toList() {
+    return <Object?>[text, number, flag];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SignupAnswerMessage decode(Object result) {
+    result as List<Object?>;
+    return SignupAnswerMessage(
+      text: result[0] as String?,
+      number: result[1] as double?,
+      flag: result[2] as bool?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SignupAnswerMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(text, other.text) &&
+        _deepEquals(number, other.number) &&
+        _deepEquals(flag, other.flag);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SignupAnswerMessage(text: $text, number: $number, flag: $flag)';
+  }
+}
+
+/// `DirectAuthConfig`, field for field; an open set of values as its raw value.
+class DirectAuthConfigMessage {
+  DirectAuthConfigMessage({
+    required this.environmentId,
+    required this.passwordLoginEnabled,
+    required this.emailOtpLoginEnabled,
+    required this.passkeyLoginEnabled,
+    required this.nativePasskeysAvailable,
+    required this.ssoLoginEnabled,
+    required this.socialProviders,
+    required this.allowSelfSignup,
+    required this.organizationsCreateOnSignup,
+    required this.organizationsMembershipRequired,
+    required this.requireCaptchaLogin,
+    required this.requireCaptchaSignup,
+    this.authLinksBaseUrl,
+    required this.mfaTrustedDeviceDays,
+    required this.passwordPolicy,
+    required this.branding,
+    required this.signupFields,
+    required this.productDisplayName,
+    required this.languages,
+    required this.defaultLanguage,
+  });
+
+  String environmentId;
+
+  bool passwordLoginEnabled;
+
+  bool emailOtpLoginEnabled;
+
+  bool passkeyLoginEnabled;
+
+  bool nativePasskeysAvailable;
+
+  bool ssoLoginEnabled;
+
+  List<SocialProviderMessage> socialProviders;
+
+  bool allowSelfSignup;
+
+  bool organizationsCreateOnSignup;
+
+  bool organizationsMembershipRequired;
+
+  bool requireCaptchaLogin;
+
+  bool requireCaptchaSignup;
+
+  String? authLinksBaseUrl;
+
+  int mfaTrustedDeviceDays;
+
+  PasswordPolicyMessage passwordPolicy;
+
+  DirectAuthBrandingMessage branding;
+
+  List<SignupFieldMessage> signupFields;
+
+  String productDisplayName;
+
+  List<String> languages;
+
+  String defaultLanguage;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      environmentId,
+      passwordLoginEnabled,
+      emailOtpLoginEnabled,
+      passkeyLoginEnabled,
+      nativePasskeysAvailable,
+      ssoLoginEnabled,
+      socialProviders,
+      allowSelfSignup,
+      organizationsCreateOnSignup,
+      organizationsMembershipRequired,
+      requireCaptchaLogin,
+      requireCaptchaSignup,
+      authLinksBaseUrl,
+      mfaTrustedDeviceDays,
+      passwordPolicy,
+      branding,
+      signupFields,
+      productDisplayName,
+      languages,
+      defaultLanguage,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthConfigMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthConfigMessage(
+      environmentId: result[0]! as String,
+      passwordLoginEnabled: result[1]! as bool,
+      emailOtpLoginEnabled: result[2]! as bool,
+      passkeyLoginEnabled: result[3]! as bool,
+      nativePasskeysAvailable: result[4]! as bool,
+      ssoLoginEnabled: result[5]! as bool,
+      socialProviders: (result[6]! as List<Object?>)
+          .cast<SocialProviderMessage>(),
+      allowSelfSignup: result[7]! as bool,
+      organizationsCreateOnSignup: result[8]! as bool,
+      organizationsMembershipRequired: result[9]! as bool,
+      requireCaptchaLogin: result[10]! as bool,
+      requireCaptchaSignup: result[11]! as bool,
+      authLinksBaseUrl: result[12] as String?,
+      mfaTrustedDeviceDays: result[13]! as int,
+      passwordPolicy: result[14]! as PasswordPolicyMessage,
+      branding: result[15]! as DirectAuthBrandingMessage,
+      signupFields: (result[16]! as List<Object?>).cast<SignupFieldMessage>(),
+      productDisplayName: result[17]! as String,
+      languages: (result[18]! as List<Object?>).cast<String>(),
+      defaultLanguage: result[19]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthConfigMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(environmentId, other.environmentId) &&
+        _deepEquals(passwordLoginEnabled, other.passwordLoginEnabled) &&
+        _deepEquals(emailOtpLoginEnabled, other.emailOtpLoginEnabled) &&
+        _deepEquals(passkeyLoginEnabled, other.passkeyLoginEnabled) &&
+        _deepEquals(nativePasskeysAvailable, other.nativePasskeysAvailable) &&
+        _deepEquals(ssoLoginEnabled, other.ssoLoginEnabled) &&
+        _deepEquals(socialProviders, other.socialProviders) &&
+        _deepEquals(allowSelfSignup, other.allowSelfSignup) &&
+        _deepEquals(
+          organizationsCreateOnSignup,
+          other.organizationsCreateOnSignup,
+        ) &&
+        _deepEquals(
+          organizationsMembershipRequired,
+          other.organizationsMembershipRequired,
+        ) &&
+        _deepEquals(requireCaptchaLogin, other.requireCaptchaLogin) &&
+        _deepEquals(requireCaptchaSignup, other.requireCaptchaSignup) &&
+        _deepEquals(authLinksBaseUrl, other.authLinksBaseUrl) &&
+        _deepEquals(mfaTrustedDeviceDays, other.mfaTrustedDeviceDays) &&
+        _deepEquals(passwordPolicy, other.passwordPolicy) &&
+        _deepEquals(branding, other.branding) &&
+        _deepEquals(signupFields, other.signupFields) &&
+        _deepEquals(productDisplayName, other.productDisplayName) &&
+        _deepEquals(languages, other.languages) &&
+        _deepEquals(defaultLanguage, other.defaultLanguage);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthConfigMessage(environmentId: $environmentId, passwordLoginEnabled: $passwordLoginEnabled, emailOtpLoginEnabled: $emailOtpLoginEnabled, passkeyLoginEnabled: $passkeyLoginEnabled, nativePasskeysAvailable: $nativePasskeysAvailable, ssoLoginEnabled: $ssoLoginEnabled, socialProviders: $socialProviders, allowSelfSignup: $allowSelfSignup, organizationsCreateOnSignup: $organizationsCreateOnSignup, organizationsMembershipRequired: $organizationsMembershipRequired, requireCaptchaLogin: $requireCaptchaLogin, requireCaptchaSignup: $requireCaptchaSignup, authLinksBaseUrl: $authLinksBaseUrl, mfaTrustedDeviceDays: $mfaTrustedDeviceDays, passwordPolicy: $passwordPolicy, branding: $branding, signupFields: $signupFields, productDisplayName: $productDisplayName, languages: $languages, defaultLanguage: $defaultLanguage)';
+  }
+}
+
+/// `SocialProvider`, field for field; an open set of values as its raw value.
+class SocialProviderMessage {
+  SocialProviderMessage({
+    required this.slug,
+    required this.kind,
+    required this.displayName,
+  });
+
+  String slug;
+
+  String kind;
+
+  String displayName;
+
+  List<Object?> _toList() {
+    return <Object?>[slug, kind, displayName];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SocialProviderMessage decode(Object result) {
+    result as List<Object?>;
+    return SocialProviderMessage(
+      slug: result[0]! as String,
+      kind: result[1]! as String,
+      displayName: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SocialProviderMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(slug, other.slug) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(displayName, other.displayName);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SocialProviderMessage(slug: $slug, kind: $kind, displayName: $displayName)';
+  }
+}
+
+/// `PasswordPolicy`, field for field; an open set of values as its raw value.
+class PasswordPolicyMessage {
+  PasswordPolicyMessage({
+    required this.minLength,
+    required this.maxLength,
+    required this.requireUppercase,
+    required this.requireLowercase,
+    required this.requireNumbers,
+    required this.requireSpecialChar,
+    required this.breachCheck,
+  });
+
+  int minLength;
+
+  int maxLength;
+
+  bool requireUppercase;
+
+  bool requireLowercase;
+
+  bool requireNumbers;
+
+  bool requireSpecialChar;
+
+  bool breachCheck;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      minLength,
+      maxLength,
+      requireUppercase,
+      requireLowercase,
+      requireNumbers,
+      requireSpecialChar,
+      breachCheck,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PasswordPolicyMessage decode(Object result) {
+    result as List<Object?>;
+    return PasswordPolicyMessage(
+      minLength: result[0]! as int,
+      maxLength: result[1]! as int,
+      requireUppercase: result[2]! as bool,
+      requireLowercase: result[3]! as bool,
+      requireNumbers: result[4]! as bool,
+      requireSpecialChar: result[5]! as bool,
+      breachCheck: result[6]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PasswordPolicyMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(minLength, other.minLength) &&
+        _deepEquals(maxLength, other.maxLength) &&
+        _deepEquals(requireUppercase, other.requireUppercase) &&
+        _deepEquals(requireLowercase, other.requireLowercase) &&
+        _deepEquals(requireNumbers, other.requireNumbers) &&
+        _deepEquals(requireSpecialChar, other.requireSpecialChar) &&
+        _deepEquals(breachCheck, other.breachCheck);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PasswordPolicyMessage(minLength: $minLength, maxLength: $maxLength, requireUppercase: $requireUppercase, requireLowercase: $requireLowercase, requireNumbers: $requireNumbers, requireSpecialChar: $requireSpecialChar, breachCheck: $breachCheck)';
+  }
+}
+
+/// `DirectAuthBranding`, field for field; an open set of values as its raw value.
+class DirectAuthBrandingMessage {
+  DirectAuthBrandingMessage({
+    this.productName,
+    this.logoUrl,
+    required this.logoKind,
+    required this.hostedProductName,
+    required this.hostedLogo,
+    this.logoDarkUrl,
+    this.faviconUrl,
+    required this.colorScheme,
+    required this.primaryColor,
+    this.backgroundColor,
+    this.textColor,
+    this.surfaceColor,
+    this.primaryDarkColor,
+    this.backgroundDarkColor,
+    this.textDarkColor,
+    this.surfaceDarkColor,
+    required this.layout,
+    required this.backgroundStyle,
+    this.gradientStartColor,
+    this.gradientEndColor,
+    this.gradientStartDarkColor,
+    this.gradientEndDarkColor,
+    this.backgroundImageUrl,
+    this.backgroundImageDarkUrl,
+    this.panelHeading,
+    this.panelText,
+    this.panelImageUrl,
+    this.panelImageDarkUrl,
+    required this.cornerRadius,
+    required this.cardStyle,
+    required this.cardShadow,
+    this.headingFont,
+    this.bodyFont,
+    this.supportUrl,
+    this.termsUrl,
+    this.privacyUrl,
+    this.noticeHtml,
+    this.footerHtml,
+    required this.attribution,
+  });
+
+  String? productName;
+
+  String? logoUrl;
+
+  String logoKind;
+
+  String hostedProductName;
+
+  String hostedLogo;
+
+  String? logoDarkUrl;
+
+  String? faviconUrl;
+
+  String colorScheme;
+
+  String primaryColor;
+
+  String? backgroundColor;
+
+  String? textColor;
+
+  String? surfaceColor;
+
+  String? primaryDarkColor;
+
+  String? backgroundDarkColor;
+
+  String? textDarkColor;
+
+  String? surfaceDarkColor;
+
+  String layout;
+
+  String backgroundStyle;
+
+  String? gradientStartColor;
+
+  String? gradientEndColor;
+
+  String? gradientStartDarkColor;
+
+  String? gradientEndDarkColor;
+
+  String? backgroundImageUrl;
+
+  String? backgroundImageDarkUrl;
+
+  String? panelHeading;
+
+  String? panelText;
+
+  String? panelImageUrl;
+
+  String? panelImageDarkUrl;
+
+  String cornerRadius;
+
+  String cardStyle;
+
+  String cardShadow;
+
+  String? headingFont;
+
+  String? bodyFont;
+
+  String? supportUrl;
+
+  String? termsUrl;
+
+  String? privacyUrl;
+
+  String? noticeHtml;
+
+  String? footerHtml;
+
+  bool attribution;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      productName,
+      logoUrl,
+      logoKind,
+      hostedProductName,
+      hostedLogo,
+      logoDarkUrl,
+      faviconUrl,
+      colorScheme,
+      primaryColor,
+      backgroundColor,
+      textColor,
+      surfaceColor,
+      primaryDarkColor,
+      backgroundDarkColor,
+      textDarkColor,
+      surfaceDarkColor,
+      layout,
+      backgroundStyle,
+      gradientStartColor,
+      gradientEndColor,
+      gradientStartDarkColor,
+      gradientEndDarkColor,
+      backgroundImageUrl,
+      backgroundImageDarkUrl,
+      panelHeading,
+      panelText,
+      panelImageUrl,
+      panelImageDarkUrl,
+      cornerRadius,
+      cardStyle,
+      cardShadow,
+      headingFont,
+      bodyFont,
+      supportUrl,
+      termsUrl,
+      privacyUrl,
+      noticeHtml,
+      footerHtml,
+      attribution,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthBrandingMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthBrandingMessage(
+      productName: result[0] as String?,
+      logoUrl: result[1] as String?,
+      logoKind: result[2]! as String,
+      hostedProductName: result[3]! as String,
+      hostedLogo: result[4]! as String,
+      logoDarkUrl: result[5] as String?,
+      faviconUrl: result[6] as String?,
+      colorScheme: result[7]! as String,
+      primaryColor: result[8]! as String,
+      backgroundColor: result[9] as String?,
+      textColor: result[10] as String?,
+      surfaceColor: result[11] as String?,
+      primaryDarkColor: result[12] as String?,
+      backgroundDarkColor: result[13] as String?,
+      textDarkColor: result[14] as String?,
+      surfaceDarkColor: result[15] as String?,
+      layout: result[16]! as String,
+      backgroundStyle: result[17]! as String,
+      gradientStartColor: result[18] as String?,
+      gradientEndColor: result[19] as String?,
+      gradientStartDarkColor: result[20] as String?,
+      gradientEndDarkColor: result[21] as String?,
+      backgroundImageUrl: result[22] as String?,
+      backgroundImageDarkUrl: result[23] as String?,
+      panelHeading: result[24] as String?,
+      panelText: result[25] as String?,
+      panelImageUrl: result[26] as String?,
+      panelImageDarkUrl: result[27] as String?,
+      cornerRadius: result[28]! as String,
+      cardStyle: result[29]! as String,
+      cardShadow: result[30]! as String,
+      headingFont: result[31] as String?,
+      bodyFont: result[32] as String?,
+      supportUrl: result[33] as String?,
+      termsUrl: result[34] as String?,
+      privacyUrl: result[35] as String?,
+      noticeHtml: result[36] as String?,
+      footerHtml: result[37] as String?,
+      attribution: result[38]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthBrandingMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(productName, other.productName) &&
+        _deepEquals(logoUrl, other.logoUrl) &&
+        _deepEquals(logoKind, other.logoKind) &&
+        _deepEquals(hostedProductName, other.hostedProductName) &&
+        _deepEquals(hostedLogo, other.hostedLogo) &&
+        _deepEquals(logoDarkUrl, other.logoDarkUrl) &&
+        _deepEquals(faviconUrl, other.faviconUrl) &&
+        _deepEquals(colorScheme, other.colorScheme) &&
+        _deepEquals(primaryColor, other.primaryColor) &&
+        _deepEquals(backgroundColor, other.backgroundColor) &&
+        _deepEquals(textColor, other.textColor) &&
+        _deepEquals(surfaceColor, other.surfaceColor) &&
+        _deepEquals(primaryDarkColor, other.primaryDarkColor) &&
+        _deepEquals(backgroundDarkColor, other.backgroundDarkColor) &&
+        _deepEquals(textDarkColor, other.textDarkColor) &&
+        _deepEquals(surfaceDarkColor, other.surfaceDarkColor) &&
+        _deepEquals(layout, other.layout) &&
+        _deepEquals(backgroundStyle, other.backgroundStyle) &&
+        _deepEquals(gradientStartColor, other.gradientStartColor) &&
+        _deepEquals(gradientEndColor, other.gradientEndColor) &&
+        _deepEquals(gradientStartDarkColor, other.gradientStartDarkColor) &&
+        _deepEquals(gradientEndDarkColor, other.gradientEndDarkColor) &&
+        _deepEquals(backgroundImageUrl, other.backgroundImageUrl) &&
+        _deepEquals(backgroundImageDarkUrl, other.backgroundImageDarkUrl) &&
+        _deepEquals(panelHeading, other.panelHeading) &&
+        _deepEquals(panelText, other.panelText) &&
+        _deepEquals(panelImageUrl, other.panelImageUrl) &&
+        _deepEquals(panelImageDarkUrl, other.panelImageDarkUrl) &&
+        _deepEquals(cornerRadius, other.cornerRadius) &&
+        _deepEquals(cardStyle, other.cardStyle) &&
+        _deepEquals(cardShadow, other.cardShadow) &&
+        _deepEquals(headingFont, other.headingFont) &&
+        _deepEquals(bodyFont, other.bodyFont) &&
+        _deepEquals(supportUrl, other.supportUrl) &&
+        _deepEquals(termsUrl, other.termsUrl) &&
+        _deepEquals(privacyUrl, other.privacyUrl) &&
+        _deepEquals(noticeHtml, other.noticeHtml) &&
+        _deepEquals(footerHtml, other.footerHtml) &&
+        _deepEquals(attribution, other.attribution);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthBrandingMessage(productName: $productName, logoUrl: $logoUrl, logoKind: $logoKind, hostedProductName: $hostedProductName, hostedLogo: $hostedLogo, logoDarkUrl: $logoDarkUrl, faviconUrl: $faviconUrl, colorScheme: $colorScheme, primaryColor: $primaryColor, backgroundColor: $backgroundColor, textColor: $textColor, surfaceColor: $surfaceColor, primaryDarkColor: $primaryDarkColor, backgroundDarkColor: $backgroundDarkColor, textDarkColor: $textDarkColor, surfaceDarkColor: $surfaceDarkColor, layout: $layout, backgroundStyle: $backgroundStyle, gradientStartColor: $gradientStartColor, gradientEndColor: $gradientEndColor, gradientStartDarkColor: $gradientStartDarkColor, gradientEndDarkColor: $gradientEndDarkColor, backgroundImageUrl: $backgroundImageUrl, backgroundImageDarkUrl: $backgroundImageDarkUrl, panelHeading: $panelHeading, panelText: $panelText, panelImageUrl: $panelImageUrl, panelImageDarkUrl: $panelImageDarkUrl, cornerRadius: $cornerRadius, cardStyle: $cardStyle, cardShadow: $cardShadow, headingFont: $headingFont, bodyFont: $bodyFont, supportUrl: $supportUrl, termsUrl: $termsUrl, privacyUrl: $privacyUrl, noticeHtml: $noticeHtml, footerHtml: $footerHtml, attribution: $attribution)';
+  }
+}
+
+/// `SignupField`, field for field; an open set of values as its raw value.
+class SignupFieldMessage {
+  SignupFieldMessage({
+    required this.key,
+    required this.type,
+    required this.required,
+    this.label,
+    this.helpText,
+    this.personCanSee,
+    this.personCanEdit,
+    this.choices,
+    this.maxLength,
+    this.min,
+    this.max,
+    this.pattern,
+    this.patternMessage,
+  });
+
+  String key;
+
+  String type;
+
+  bool required;
+
+  String? label;
+
+  String? helpText;
+
+  bool? personCanSee;
+
+  bool? personCanEdit;
+
+  List<SignupFieldChoiceMessage>? choices;
+
+  int? maxLength;
+
+  double? min;
+
+  double? max;
+
+  String? pattern;
+
+  String? patternMessage;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      key,
+      type,
+      required,
+      label,
+      helpText,
+      personCanSee,
+      personCanEdit,
+      choices,
+      maxLength,
+      min,
+      max,
+      pattern,
+      patternMessage,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SignupFieldMessage decode(Object result) {
+    result as List<Object?>;
+    return SignupFieldMessage(
+      key: result[0]! as String,
+      type: result[1]! as String,
+      required: result[2]! as bool,
+      label: result[3] as String?,
+      helpText: result[4] as String?,
+      personCanSee: result[5] as bool?,
+      personCanEdit: result[6] as bool?,
+      choices: (result[7] as List<Object?>?)?.cast<SignupFieldChoiceMessage>(),
+      maxLength: result[8] as int?,
+      min: result[9] as double?,
+      max: result[10] as double?,
+      pattern: result[11] as String?,
+      patternMessage: result[12] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SignupFieldMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(key, other.key) &&
+        _deepEquals(type, other.type) &&
+        _deepEquals(required, other.required) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(helpText, other.helpText) &&
+        _deepEquals(personCanSee, other.personCanSee) &&
+        _deepEquals(personCanEdit, other.personCanEdit) &&
+        _deepEquals(choices, other.choices) &&
+        _deepEquals(maxLength, other.maxLength) &&
+        _deepEquals(min, other.min) &&
+        _deepEquals(max, other.max) &&
+        _deepEquals(pattern, other.pattern) &&
+        _deepEquals(patternMessage, other.patternMessage);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SignupFieldMessage(key: $key, type: $type, required: $required, label: $label, helpText: $helpText, personCanSee: $personCanSee, personCanEdit: $personCanEdit, choices: $choices, maxLength: $maxLength, min: $min, max: $max, pattern: $pattern, patternMessage: $patternMessage)';
+  }
+}
+
+/// `SignupFieldChoice`, field for field; an open set of values as its raw value.
+class SignupFieldChoiceMessage {
+  SignupFieldChoiceMessage({required this.value, required this.label});
+
+  String value;
+
+  String label;
+
+  List<Object?> _toList() {
+    return <Object?>[value, label];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SignupFieldChoiceMessage decode(Object result) {
+    result as List<Object?>;
+    return SignupFieldChoiceMessage(
+      value: result[0]! as String,
+      label: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SignupFieldChoiceMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(value, other.value) && _deepEquals(label, other.label);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SignupFieldChoiceMessage(value: $value, label: $label)';
+  }
+}
+
+/// `DirectAuthText`, field for field; an open set of values as its raw value.
+class DirectAuthTextMessage {
+  DirectAuthTextMessage({
+    required this.language,
+    required this.direction,
+    required this.texts,
+    required this.refusals,
+  });
+
+  String language;
+
+  String direction;
+
+  Map<String, String> texts;
+
+  Map<String, String> refusals;
+
+  List<Object?> _toList() {
+    return <Object?>[language, direction, texts, refusals];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthTextMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthTextMessage(
+      language: result[0]! as String,
+      direction: result[1]! as String,
+      texts: (result[2]! as Map<Object?, Object?>).cast<String, String>(),
+      refusals: (result[3]! as Map<Object?, Object?>).cast<String, String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthTextMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(language, other.language) &&
+        _deepEquals(direction, other.direction) &&
+        _deepEquals(texts, other.texts) &&
+        _deepEquals(refusals, other.refusals);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthTextMessage(language: $language, direction: $direction, texts: $texts, refusals: $refusals)';
+  }
+}
+
+/// `DirectAuthTheme`, field for field; an open set of values as its raw value.
+class DirectAuthThemeMessage {
+  DirectAuthThemeMessage({
+    required this.colorScheme,
+    required this.light,
+    required this.dark,
+    required this.radius,
+    required this.card,
+    required this.fonts,
+    this.brand,
+    required this.metrics,
+  });
+
+  String colorScheme;
+
+  DirectAuthThemeColorsMessage light;
+
+  DirectAuthThemeColorsMessage dark;
+
+  DirectAuthThemeRadiusMessage radius;
+
+  DirectAuthThemeCardMessage card;
+
+  DirectAuthThemeFontsMessage fonts;
+
+  DirectAuthThemeBrandMessage? brand;
+
+  DirectAuthThemeMetricsMessage metrics;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      colorScheme,
+      light,
+      dark,
+      radius,
+      card,
+      fonts,
+      brand,
+      metrics,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeMessage(
+      colorScheme: result[0]! as String,
+      light: result[1]! as DirectAuthThemeColorsMessage,
+      dark: result[2]! as DirectAuthThemeColorsMessage,
+      radius: result[3]! as DirectAuthThemeRadiusMessage,
+      card: result[4]! as DirectAuthThemeCardMessage,
+      fonts: result[5]! as DirectAuthThemeFontsMessage,
+      brand: result[6] as DirectAuthThemeBrandMessage?,
+      metrics: result[7]! as DirectAuthThemeMetricsMessage,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(colorScheme, other.colorScheme) &&
+        _deepEquals(light, other.light) &&
+        _deepEquals(dark, other.dark) &&
+        _deepEquals(radius, other.radius) &&
+        _deepEquals(card, other.card) &&
+        _deepEquals(fonts, other.fonts) &&
+        _deepEquals(brand, other.brand) &&
+        _deepEquals(metrics, other.metrics);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeMessage(colorScheme: $colorScheme, light: $light, dark: $dark, radius: $radius, card: $card, fonts: $fonts, brand: $brand, metrics: $metrics)';
+  }
+}
+
+/// `DirectAuthThemeColors`, field for field; an open set of values as its raw value.
+class DirectAuthThemeColorsMessage {
+  DirectAuthThemeColorsMessage({
+    required this.background,
+    required this.footer,
+    required this.surface,
+    required this.surface2,
+    required this.surface3,
+    required this.fieldBackground,
+    required this.text,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.line,
+    required this.fieldBorder,
+    required this.button,
+    required this.buttonText,
+    required this.buttonHover,
+    required this.link,
+    required this.focus,
+    required this.tint,
+    required this.tintStrong,
+    required this.error,
+    required this.dangerButton,
+    required this.dangerButtonText,
+    required this.status,
+  });
+
+  String background;
+
+  String footer;
+
+  String surface;
+
+  String surface2;
+
+  String surface3;
+
+  String fieldBackground;
+
+  String text;
+
+  String textSecondary;
+
+  String textMuted;
+
+  String line;
+
+  String fieldBorder;
+
+  String button;
+
+  String buttonText;
+
+  String buttonHover;
+
+  String link;
+
+  String focus;
+
+  String tint;
+
+  String tintStrong;
+
+  String error;
+
+  String dangerButton;
+
+  String dangerButtonText;
+
+  DirectAuthThemeStatusesMessage status;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      background,
+      footer,
+      surface,
+      surface2,
+      surface3,
+      fieldBackground,
+      text,
+      textSecondary,
+      textMuted,
+      line,
+      fieldBorder,
+      button,
+      buttonText,
+      buttonHover,
+      link,
+      focus,
+      tint,
+      tintStrong,
+      error,
+      dangerButton,
+      dangerButtonText,
+      status,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeColorsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeColorsMessage(
+      background: result[0]! as String,
+      footer: result[1]! as String,
+      surface: result[2]! as String,
+      surface2: result[3]! as String,
+      surface3: result[4]! as String,
+      fieldBackground: result[5]! as String,
+      text: result[6]! as String,
+      textSecondary: result[7]! as String,
+      textMuted: result[8]! as String,
+      line: result[9]! as String,
+      fieldBorder: result[10]! as String,
+      button: result[11]! as String,
+      buttonText: result[12]! as String,
+      buttonHover: result[13]! as String,
+      link: result[14]! as String,
+      focus: result[15]! as String,
+      tint: result[16]! as String,
+      tintStrong: result[17]! as String,
+      error: result[18]! as String,
+      dangerButton: result[19]! as String,
+      dangerButtonText: result[20]! as String,
+      status: result[21]! as DirectAuthThemeStatusesMessage,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeColorsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(background, other.background) &&
+        _deepEquals(footer, other.footer) &&
+        _deepEquals(surface, other.surface) &&
+        _deepEquals(surface2, other.surface2) &&
+        _deepEquals(surface3, other.surface3) &&
+        _deepEquals(fieldBackground, other.fieldBackground) &&
+        _deepEquals(text, other.text) &&
+        _deepEquals(textSecondary, other.textSecondary) &&
+        _deepEquals(textMuted, other.textMuted) &&
+        _deepEquals(line, other.line) &&
+        _deepEquals(fieldBorder, other.fieldBorder) &&
+        _deepEquals(button, other.button) &&
+        _deepEquals(buttonText, other.buttonText) &&
+        _deepEquals(buttonHover, other.buttonHover) &&
+        _deepEquals(link, other.link) &&
+        _deepEquals(focus, other.focus) &&
+        _deepEquals(tint, other.tint) &&
+        _deepEquals(tintStrong, other.tintStrong) &&
+        _deepEquals(error, other.error) &&
+        _deepEquals(dangerButton, other.dangerButton) &&
+        _deepEquals(dangerButtonText, other.dangerButtonText) &&
+        _deepEquals(status, other.status);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeColorsMessage(background: $background, footer: $footer, surface: $surface, surface2: $surface2, surface3: $surface3, fieldBackground: $fieldBackground, text: $text, textSecondary: $textSecondary, textMuted: $textMuted, line: $line, fieldBorder: $fieldBorder, button: $button, buttonText: $buttonText, buttonHover: $buttonHover, link: $link, focus: $focus, tint: $tint, tintStrong: $tintStrong, error: $error, dangerButton: $dangerButton, dangerButtonText: $dangerButtonText, status: $status)';
+  }
+}
+
+/// `DirectAuthThemeStatuses`, field for field; an open set of values as its raw value.
+class DirectAuthThemeStatusesMessage {
+  DirectAuthThemeStatusesMessage({
+    required this.red,
+    required this.green,
+    required this.amber,
+  });
+
+  DirectAuthThemeStatusMessage red;
+
+  DirectAuthThemeStatusMessage green;
+
+  DirectAuthThemeStatusMessage amber;
+
+  List<Object?> _toList() {
+    return <Object?>[red, green, amber];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeStatusesMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeStatusesMessage(
+      red: result[0]! as DirectAuthThemeStatusMessage,
+      green: result[1]! as DirectAuthThemeStatusMessage,
+      amber: result[2]! as DirectAuthThemeStatusMessage,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeStatusesMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(red, other.red) &&
+        _deepEquals(green, other.green) &&
+        _deepEquals(amber, other.amber);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeStatusesMessage(red: $red, green: $green, amber: $amber)';
+  }
+}
+
+/// `DirectAuthThemeStatus`, field for field; an open set of values as its raw value.
+class DirectAuthThemeStatusMessage {
+  DirectAuthThemeStatusMessage({
+    required this.accent,
+    required this.tint,
+    required this.line,
+    required this.ink,
+  });
+
+  String accent;
+
+  String tint;
+
+  String line;
+
+  String ink;
+
+  List<Object?> _toList() {
+    return <Object?>[accent, tint, line, ink];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeStatusMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeStatusMessage(
+      accent: result[0]! as String,
+      tint: result[1]! as String,
+      line: result[2]! as String,
+      ink: result[3]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeStatusMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(accent, other.accent) &&
+        _deepEquals(tint, other.tint) &&
+        _deepEquals(line, other.line) &&
+        _deepEquals(ink, other.ink);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeStatusMessage(accent: $accent, tint: $tint, line: $line, ink: $ink)';
+  }
+}
+
+/// `DirectAuthThemeRadius`, field for field; an open set of values as its raw value.
+class DirectAuthThemeRadiusMessage {
+  DirectAuthThemeRadiusMessage({
+    required this.card,
+    required this.mark,
+    required this.panel,
+    required this.icon,
+    required this.control,
+  });
+
+  double card;
+
+  double mark;
+
+  double panel;
+
+  double icon;
+
+  double control;
+
+  List<Object?> _toList() {
+    return <Object?>[card, mark, panel, icon, control];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeRadiusMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeRadiusMessage(
+      card: result[0]! as double,
+      mark: result[1]! as double,
+      panel: result[2]! as double,
+      icon: result[3]! as double,
+      control: result[4]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeRadiusMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(card, other.card) &&
+        _deepEquals(mark, other.mark) &&
+        _deepEquals(panel, other.panel) &&
+        _deepEquals(icon, other.icon) &&
+        _deepEquals(control, other.control);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeRadiusMessage(card: $card, mark: $mark, panel: $panel, icon: $icon, control: $control)';
+  }
+}
+
+/// `DirectAuthThemeCard`, field for field; an open set of values as its raw value.
+class DirectAuthThemeCardMessage {
+  DirectAuthThemeCardMessage({
+    required this.bordered,
+    required this.borderWidth,
+    required this.shadow,
+  });
+
+  bool bordered;
+
+  double borderWidth;
+
+  List<DirectAuthThemeShadowLayerMessage> shadow;
+
+  List<Object?> _toList() {
+    return <Object?>[bordered, borderWidth, shadow];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeCardMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeCardMessage(
+      bordered: result[0]! as bool,
+      borderWidth: result[1]! as double,
+      shadow: (result[2]! as List<Object?>)
+          .cast<DirectAuthThemeShadowLayerMessage>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeCardMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(bordered, other.bordered) &&
+        _deepEquals(borderWidth, other.borderWidth) &&
+        _deepEquals(shadow, other.shadow);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeCardMessage(bordered: $bordered, borderWidth: $borderWidth, shadow: $shadow)';
+  }
+}
+
+/// `DirectAuthThemeShadowLayer`, field for field; an open set of values as its raw value.
+class DirectAuthThemeShadowLayerMessage {
+  DirectAuthThemeShadowLayerMessage({
+    required this.x,
+    required this.y,
+    required this.blur,
+    required this.spread,
+    required this.color,
+    required this.opacity,
+  });
+
+  double x;
+
+  double y;
+
+  double blur;
+
+  double spread;
+
+  String color;
+
+  double opacity;
+
+  List<Object?> _toList() {
+    return <Object?>[x, y, blur, spread, color, opacity];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeShadowLayerMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeShadowLayerMessage(
+      x: result[0]! as double,
+      y: result[1]! as double,
+      blur: result[2]! as double,
+      spread: result[3]! as double,
+      color: result[4]! as String,
+      opacity: result[5]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeShadowLayerMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(x, other.x) &&
+        _deepEquals(y, other.y) &&
+        _deepEquals(blur, other.blur) &&
+        _deepEquals(spread, other.spread) &&
+        _deepEquals(color, other.color) &&
+        _deepEquals(opacity, other.opacity);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeShadowLayerMessage(x: $x, y: $y, blur: $blur, spread: $spread, color: $color, opacity: $opacity)';
+  }
+}
+
+/// `DirectAuthThemeFonts`, field for field; an open set of values as its raw value.
+class DirectAuthThemeFontsMessage {
+  DirectAuthThemeFontsMessage({this.body, this.heading});
+
+  DirectAuthThemeFontMessage? body;
+
+  DirectAuthThemeFontMessage? heading;
+
+  List<Object?> _toList() {
+    return <Object?>[body, heading];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeFontsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeFontsMessage(
+      body: result[0] as DirectAuthThemeFontMessage?,
+      heading: result[1] as DirectAuthThemeFontMessage?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeFontsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(body, other.body) && _deepEquals(heading, other.heading);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeFontsMessage(body: $body, heading: $heading)';
+  }
+}
+
+/// `DirectAuthThemeFont`, field for field; an open set of values as its raw value.
+class DirectAuthThemeFontMessage {
+  DirectAuthThemeFontMessage({required this.family, required this.kind});
+
+  String family;
+
+  String kind;
+
+  List<Object?> _toList() {
+    return <Object?>[family, kind];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeFontMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeFontMessage(
+      family: result[0]! as String,
+      kind: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeFontMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(family, other.family) && _deepEquals(kind, other.kind);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeFontMessage(family: $family, kind: $kind)';
+  }
+}
+
+/// `DirectAuthThemeBrand`, field for field; an open set of values as its raw value.
+class DirectAuthThemeBrandMessage {
+  DirectAuthThemeBrandMessage({this.logo, this.name});
+
+  DirectAuthThemeLogoMessage? logo;
+
+  String? name;
+
+  List<Object?> _toList() {
+    return <Object?>[logo, name];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeBrandMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeBrandMessage(
+      logo: result[0] as DirectAuthThemeLogoMessage?,
+      name: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeBrandMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(logo, other.logo) && _deepEquals(name, other.name);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeBrandMessage(logo: $logo, name: $name)';
+  }
+}
+
+/// `DirectAuthThemeLogo`, field for field; an open set of values as its raw value.
+class DirectAuthThemeLogoMessage {
+  DirectAuthThemeLogoMessage({
+    required this.kind,
+    required this.url,
+    required this.darkUrl,
+    required this.alt,
+  });
+
+  String kind;
+
+  String url;
+
+  String darkUrl;
+
+  String alt;
+
+  List<Object?> _toList() {
+    return <Object?>[kind, url, darkUrl, alt];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeLogoMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeLogoMessage(
+      kind: result[0]! as String,
+      url: result[1]! as String,
+      darkUrl: result[2]! as String,
+      alt: result[3]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeLogoMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(kind, other.kind) &&
+        _deepEquals(url, other.url) &&
+        _deepEquals(darkUrl, other.darkUrl) &&
+        _deepEquals(alt, other.alt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeLogoMessage(kind: $kind, url: $url, darkUrl: $darkUrl, alt: $alt)';
+  }
+}
+
+/// `DirectAuthThemeMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeMetricsMessage {
+  DirectAuthThemeMetricsMessage({
+    required this.text,
+    required this.card,
+    required this.brand,
+    required this.heading,
+    required this.spacing,
+    required this.fields,
+    required this.buttons,
+    required this.links,
+    required this.alerts,
+    required this.checkbox,
+    required this.methodRows,
+    required this.codes,
+    required this.qr,
+    required this.tabs,
+    required this.footer,
+    required this.compact,
+  });
+
+  DirectAuthThemeTextMetricsMessage text;
+
+  DirectAuthThemeCardMetricsMessage card;
+
+  DirectAuthThemeBrandMetricsMessage brand;
+
+  DirectAuthThemeHeadingMetricsMessage heading;
+
+  DirectAuthThemeSpacingMetricsMessage spacing;
+
+  DirectAuthThemeFieldsMetricsMessage fields;
+
+  DirectAuthThemeButtonsMetricsMessage buttons;
+
+  DirectAuthThemeLinksMetricsMessage links;
+
+  DirectAuthThemeAlertsMetricsMessage alerts;
+
+  DirectAuthThemeCheckboxMetricsMessage checkbox;
+
+  DirectAuthThemeMethodRowsMetricsMessage methodRows;
+
+  DirectAuthThemeCodesMetricsMessage codes;
+
+  DirectAuthThemeQrMetricsMessage qr;
+
+  DirectAuthThemeTabsMetricsMessage tabs;
+
+  DirectAuthThemeFooterMetricsMessage footer;
+
+  DirectAuthThemeCompactMetricsMessage compact;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      text,
+      card,
+      brand,
+      heading,
+      spacing,
+      fields,
+      buttons,
+      links,
+      alerts,
+      checkbox,
+      methodRows,
+      codes,
+      qr,
+      tabs,
+      footer,
+      compact,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeMetricsMessage(
+      text: result[0]! as DirectAuthThemeTextMetricsMessage,
+      card: result[1]! as DirectAuthThemeCardMetricsMessage,
+      brand: result[2]! as DirectAuthThemeBrandMetricsMessage,
+      heading: result[3]! as DirectAuthThemeHeadingMetricsMessage,
+      spacing: result[4]! as DirectAuthThemeSpacingMetricsMessage,
+      fields: result[5]! as DirectAuthThemeFieldsMetricsMessage,
+      buttons: result[6]! as DirectAuthThemeButtonsMetricsMessage,
+      links: result[7]! as DirectAuthThemeLinksMetricsMessage,
+      alerts: result[8]! as DirectAuthThemeAlertsMetricsMessage,
+      checkbox: result[9]! as DirectAuthThemeCheckboxMetricsMessage,
+      methodRows: result[10]! as DirectAuthThemeMethodRowsMetricsMessage,
+      codes: result[11]! as DirectAuthThemeCodesMetricsMessage,
+      qr: result[12]! as DirectAuthThemeQrMetricsMessage,
+      tabs: result[13]! as DirectAuthThemeTabsMetricsMessage,
+      footer: result[14]! as DirectAuthThemeFooterMetricsMessage,
+      compact: result[15]! as DirectAuthThemeCompactMetricsMessage,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(text, other.text) &&
+        _deepEquals(card, other.card) &&
+        _deepEquals(brand, other.brand) &&
+        _deepEquals(heading, other.heading) &&
+        _deepEquals(spacing, other.spacing) &&
+        _deepEquals(fields, other.fields) &&
+        _deepEquals(buttons, other.buttons) &&
+        _deepEquals(links, other.links) &&
+        _deepEquals(alerts, other.alerts) &&
+        _deepEquals(checkbox, other.checkbox) &&
+        _deepEquals(methodRows, other.methodRows) &&
+        _deepEquals(codes, other.codes) &&
+        _deepEquals(qr, other.qr) &&
+        _deepEquals(tabs, other.tabs) &&
+        _deepEquals(footer, other.footer) &&
+        _deepEquals(compact, other.compact);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeMetricsMessage(text: $text, card: $card, brand: $brand, heading: $heading, spacing: $spacing, fields: $fields, buttons: $buttons, links: $links, alerts: $alerts, checkbox: $checkbox, methodRows: $methodRows, codes: $codes, qr: $qr, tabs: $tabs, footer: $footer, compact: $compact)';
+  }
+}
+
+/// `DirectAuthThemeTextMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeTextMetricsMessage {
+  DirectAuthThemeTextMetricsMessage({
+    required this.fontSize,
+    required this.lineHeight,
+  });
+
+  double fontSize;
+
+  double lineHeight;
+
+  List<Object?> _toList() {
+    return <Object?>[fontSize, lineHeight];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeTextMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeTextMetricsMessage(
+      fontSize: result[0]! as double,
+      lineHeight: result[1]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeTextMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(lineHeight, other.lineHeight);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeTextMetricsMessage(fontSize: $fontSize, lineHeight: $lineHeight)';
+  }
+}
+
+/// `DirectAuthThemeCardMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeCardMetricsMessage {
+  DirectAuthThemeCardMetricsMessage({
+    required this.paddingTop,
+    required this.paddingInline,
+    required this.paddingBottom,
+    required this.maxWidth,
+    required this.wideMaxWidth,
+    required this.columnGap,
+    required this.pagePaddingBlock,
+    required this.pagePaddingInline,
+  });
+
+  double paddingTop;
+
+  double paddingInline;
+
+  double paddingBottom;
+
+  double maxWidth;
+
+  double wideMaxWidth;
+
+  double columnGap;
+
+  double pagePaddingBlock;
+
+  double pagePaddingInline;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      paddingTop,
+      paddingInline,
+      paddingBottom,
+      maxWidth,
+      wideMaxWidth,
+      columnGap,
+      pagePaddingBlock,
+      pagePaddingInline,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeCardMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeCardMetricsMessage(
+      paddingTop: result[0]! as double,
+      paddingInline: result[1]! as double,
+      paddingBottom: result[2]! as double,
+      maxWidth: result[3]! as double,
+      wideMaxWidth: result[4]! as double,
+      columnGap: result[5]! as double,
+      pagePaddingBlock: result[6]! as double,
+      pagePaddingInline: result[7]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeCardMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(paddingTop, other.paddingTop) &&
+        _deepEquals(paddingInline, other.paddingInline) &&
+        _deepEquals(paddingBottom, other.paddingBottom) &&
+        _deepEquals(maxWidth, other.maxWidth) &&
+        _deepEquals(wideMaxWidth, other.wideMaxWidth) &&
+        _deepEquals(columnGap, other.columnGap) &&
+        _deepEquals(pagePaddingBlock, other.pagePaddingBlock) &&
+        _deepEquals(pagePaddingInline, other.pagePaddingInline);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeCardMetricsMessage(paddingTop: $paddingTop, paddingInline: $paddingInline, paddingBottom: $paddingBottom, maxWidth: $maxWidth, wideMaxWidth: $wideMaxWidth, columnGap: $columnGap, pagePaddingBlock: $pagePaddingBlock, pagePaddingInline: $pagePaddingInline)';
+  }
+}
+
+/// `DirectAuthThemeBrandMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeBrandMetricsMessage {
+  DirectAuthThemeBrandMetricsMessage({
+    required this.marginBottom,
+    required this.logoMaxHeight,
+    required this.logoMaxWidth,
+    required this.iconSize,
+    required this.iconGap,
+    required this.wordmarkFontSize,
+    required this.wordmarkFontWeight,
+    required this.wordmarkLetterSpacing,
+  });
+
+  double marginBottom;
+
+  double logoMaxHeight;
+
+  double logoMaxWidth;
+
+  double iconSize;
+
+  double iconGap;
+
+  double wordmarkFontSize;
+
+  int wordmarkFontWeight;
+
+  double wordmarkLetterSpacing;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      marginBottom,
+      logoMaxHeight,
+      logoMaxWidth,
+      iconSize,
+      iconGap,
+      wordmarkFontSize,
+      wordmarkFontWeight,
+      wordmarkLetterSpacing,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeBrandMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeBrandMetricsMessage(
+      marginBottom: result[0]! as double,
+      logoMaxHeight: result[1]! as double,
+      logoMaxWidth: result[2]! as double,
+      iconSize: result[3]! as double,
+      iconGap: result[4]! as double,
+      wordmarkFontSize: result[5]! as double,
+      wordmarkFontWeight: result[6]! as int,
+      wordmarkLetterSpacing: result[7]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeBrandMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(marginBottom, other.marginBottom) &&
+        _deepEquals(logoMaxHeight, other.logoMaxHeight) &&
+        _deepEquals(logoMaxWidth, other.logoMaxWidth) &&
+        _deepEquals(iconSize, other.iconSize) &&
+        _deepEquals(iconGap, other.iconGap) &&
+        _deepEquals(wordmarkFontSize, other.wordmarkFontSize) &&
+        _deepEquals(wordmarkFontWeight, other.wordmarkFontWeight) &&
+        _deepEquals(wordmarkLetterSpacing, other.wordmarkLetterSpacing);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeBrandMetricsMessage(marginBottom: $marginBottom, logoMaxHeight: $logoMaxHeight, logoMaxWidth: $logoMaxWidth, iconSize: $iconSize, iconGap: $iconGap, wordmarkFontSize: $wordmarkFontSize, wordmarkFontWeight: $wordmarkFontWeight, wordmarkLetterSpacing: $wordmarkLetterSpacing)';
+  }
+}
+
+/// `DirectAuthThemeHeadingMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeHeadingMetricsMessage {
+  DirectAuthThemeHeadingMetricsMessage({
+    required this.fontSize,
+    required this.fontWeight,
+    required this.lineHeight,
+    required this.letterSpacing,
+    required this.subtitleGap,
+    required this.markSize,
+    required this.markIconSize,
+    required this.markGap,
+    required this.contextFontSize,
+    required this.contextGap,
+  });
+
+  double fontSize;
+
+  int fontWeight;
+
+  double lineHeight;
+
+  double letterSpacing;
+
+  double subtitleGap;
+
+  double markSize;
+
+  double markIconSize;
+
+  double markGap;
+
+  double contextFontSize;
+
+  double contextGap;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      fontSize,
+      fontWeight,
+      lineHeight,
+      letterSpacing,
+      subtitleGap,
+      markSize,
+      markIconSize,
+      markGap,
+      contextFontSize,
+      contextGap,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeHeadingMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeHeadingMetricsMessage(
+      fontSize: result[0]! as double,
+      fontWeight: result[1]! as int,
+      lineHeight: result[2]! as double,
+      letterSpacing: result[3]! as double,
+      subtitleGap: result[4]! as double,
+      markSize: result[5]! as double,
+      markIconSize: result[6]! as double,
+      markGap: result[7]! as double,
+      contextFontSize: result[8]! as double,
+      contextGap: result[9]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeHeadingMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(fontWeight, other.fontWeight) &&
+        _deepEquals(lineHeight, other.lineHeight) &&
+        _deepEquals(letterSpacing, other.letterSpacing) &&
+        _deepEquals(subtitleGap, other.subtitleGap) &&
+        _deepEquals(markSize, other.markSize) &&
+        _deepEquals(markIconSize, other.markIconSize) &&
+        _deepEquals(markGap, other.markGap) &&
+        _deepEquals(contextFontSize, other.contextFontSize) &&
+        _deepEquals(contextGap, other.contextGap);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeHeadingMetricsMessage(fontSize: $fontSize, fontWeight: $fontWeight, lineHeight: $lineHeight, letterSpacing: $letterSpacing, subtitleGap: $subtitleGap, markSize: $markSize, markIconSize: $markIconSize, markGap: $markGap, contextFontSize: $contextFontSize, contextGap: $contextGap)';
+  }
+}
+
+/// `DirectAuthThemeSpacingMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeSpacingMetricsMessage {
+  DirectAuthThemeSpacingMetricsMessage({
+    required this.bodyGap,
+    required this.fieldGap,
+    required this.alertGap,
+    required this.alertBodyGap,
+  });
+
+  double bodyGap;
+
+  double fieldGap;
+
+  double alertGap;
+
+  double alertBodyGap;
+
+  List<Object?> _toList() {
+    return <Object?>[bodyGap, fieldGap, alertGap, alertBodyGap];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeSpacingMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeSpacingMetricsMessage(
+      bodyGap: result[0]! as double,
+      fieldGap: result[1]! as double,
+      alertGap: result[2]! as double,
+      alertBodyGap: result[3]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeSpacingMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(bodyGap, other.bodyGap) &&
+        _deepEquals(fieldGap, other.fieldGap) &&
+        _deepEquals(alertGap, other.alertGap) &&
+        _deepEquals(alertBodyGap, other.alertBodyGap);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeSpacingMetricsMessage(bodyGap: $bodyGap, fieldGap: $fieldGap, alertGap: $alertGap, alertBodyGap: $alertBodyGap)';
+  }
+}
+
+/// `DirectAuthThemeFieldsMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeFieldsMetricsMessage {
+  DirectAuthThemeFieldsMetricsMessage({
+    required this.labelFontSize,
+    required this.labelFontWeight,
+    required this.labelGap,
+    required this.height,
+    required this.borderWidth,
+    required this.paddingBlock,
+    required this.paddingInline,
+    required this.fontSize,
+    required this.codeLetterSpacing,
+    required this.focusRingWidth,
+    required this.focusHaloWidth,
+    required this.hintFontSize,
+    required this.hintGap,
+    required this.errorFontSize,
+    required this.errorFontWeight,
+    required this.errorGap,
+    required this.errorIconSize,
+    required this.pairGap,
+    required this.pairColumns,
+  });
+
+  double labelFontSize;
+
+  int labelFontWeight;
+
+  double labelGap;
+
+  double height;
+
+  double borderWidth;
+
+  double paddingBlock;
+
+  double paddingInline;
+
+  double fontSize;
+
+  double codeLetterSpacing;
+
+  double focusRingWidth;
+
+  double focusHaloWidth;
+
+  double hintFontSize;
+
+  double hintGap;
+
+  double errorFontSize;
+
+  int errorFontWeight;
+
+  double errorGap;
+
+  double errorIconSize;
+
+  double pairGap;
+
+  int pairColumns;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      labelFontSize,
+      labelFontWeight,
+      labelGap,
+      height,
+      borderWidth,
+      paddingBlock,
+      paddingInline,
+      fontSize,
+      codeLetterSpacing,
+      focusRingWidth,
+      focusHaloWidth,
+      hintFontSize,
+      hintGap,
+      errorFontSize,
+      errorFontWeight,
+      errorGap,
+      errorIconSize,
+      pairGap,
+      pairColumns,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeFieldsMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeFieldsMetricsMessage(
+      labelFontSize: result[0]! as double,
+      labelFontWeight: result[1]! as int,
+      labelGap: result[2]! as double,
+      height: result[3]! as double,
+      borderWidth: result[4]! as double,
+      paddingBlock: result[5]! as double,
+      paddingInline: result[6]! as double,
+      fontSize: result[7]! as double,
+      codeLetterSpacing: result[8]! as double,
+      focusRingWidth: result[9]! as double,
+      focusHaloWidth: result[10]! as double,
+      hintFontSize: result[11]! as double,
+      hintGap: result[12]! as double,
+      errorFontSize: result[13]! as double,
+      errorFontWeight: result[14]! as int,
+      errorGap: result[15]! as double,
+      errorIconSize: result[16]! as double,
+      pairGap: result[17]! as double,
+      pairColumns: result[18]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeFieldsMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(labelFontSize, other.labelFontSize) &&
+        _deepEquals(labelFontWeight, other.labelFontWeight) &&
+        _deepEquals(labelGap, other.labelGap) &&
+        _deepEquals(height, other.height) &&
+        _deepEquals(borderWidth, other.borderWidth) &&
+        _deepEquals(paddingBlock, other.paddingBlock) &&
+        _deepEquals(paddingInline, other.paddingInline) &&
+        _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(codeLetterSpacing, other.codeLetterSpacing) &&
+        _deepEquals(focusRingWidth, other.focusRingWidth) &&
+        _deepEquals(focusHaloWidth, other.focusHaloWidth) &&
+        _deepEquals(hintFontSize, other.hintFontSize) &&
+        _deepEquals(hintGap, other.hintGap) &&
+        _deepEquals(errorFontSize, other.errorFontSize) &&
+        _deepEquals(errorFontWeight, other.errorFontWeight) &&
+        _deepEquals(errorGap, other.errorGap) &&
+        _deepEquals(errorIconSize, other.errorIconSize) &&
+        _deepEquals(pairGap, other.pairGap) &&
+        _deepEquals(pairColumns, other.pairColumns);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeFieldsMetricsMessage(labelFontSize: $labelFontSize, labelFontWeight: $labelFontWeight, labelGap: $labelGap, height: $height, borderWidth: $borderWidth, paddingBlock: $paddingBlock, paddingInline: $paddingInline, fontSize: $fontSize, codeLetterSpacing: $codeLetterSpacing, focusRingWidth: $focusRingWidth, focusHaloWidth: $focusHaloWidth, hintFontSize: $hintFontSize, hintGap: $hintGap, errorFontSize: $errorFontSize, errorFontWeight: $errorFontWeight, errorGap: $errorGap, errorIconSize: $errorIconSize, pairGap: $pairGap, pairColumns: $pairColumns)';
+  }
+}
+
+/// `DirectAuthThemeButtonsMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeButtonsMetricsMessage {
+  DirectAuthThemeButtonsMetricsMessage({
+    required this.height,
+    required this.paddingBlock,
+    required this.paddingInline,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.gap,
+    required this.iconSize,
+    required this.borderWidth,
+    required this.smallHeight,
+    required this.smallPaddingBlock,
+    required this.smallPaddingInline,
+    required this.smallFontSize,
+    required this.socialGap,
+    required this.socialIconSize,
+    required this.socialIconGap,
+    required this.actionsGap,
+  });
+
+  double height;
+
+  double paddingBlock;
+
+  double paddingInline;
+
+  double fontSize;
+
+  int fontWeight;
+
+  double gap;
+
+  double iconSize;
+
+  double borderWidth;
+
+  double smallHeight;
+
+  double smallPaddingBlock;
+
+  double smallPaddingInline;
+
+  double smallFontSize;
+
+  double socialGap;
+
+  double socialIconSize;
+
+  double socialIconGap;
+
+  double actionsGap;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      height,
+      paddingBlock,
+      paddingInline,
+      fontSize,
+      fontWeight,
+      gap,
+      iconSize,
+      borderWidth,
+      smallHeight,
+      smallPaddingBlock,
+      smallPaddingInline,
+      smallFontSize,
+      socialGap,
+      socialIconSize,
+      socialIconGap,
+      actionsGap,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeButtonsMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeButtonsMetricsMessage(
+      height: result[0]! as double,
+      paddingBlock: result[1]! as double,
+      paddingInline: result[2]! as double,
+      fontSize: result[3]! as double,
+      fontWeight: result[4]! as int,
+      gap: result[5]! as double,
+      iconSize: result[6]! as double,
+      borderWidth: result[7]! as double,
+      smallHeight: result[8]! as double,
+      smallPaddingBlock: result[9]! as double,
+      smallPaddingInline: result[10]! as double,
+      smallFontSize: result[11]! as double,
+      socialGap: result[12]! as double,
+      socialIconSize: result[13]! as double,
+      socialIconGap: result[14]! as double,
+      actionsGap: result[15]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeButtonsMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(height, other.height) &&
+        _deepEquals(paddingBlock, other.paddingBlock) &&
+        _deepEquals(paddingInline, other.paddingInline) &&
+        _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(fontWeight, other.fontWeight) &&
+        _deepEquals(gap, other.gap) &&
+        _deepEquals(iconSize, other.iconSize) &&
+        _deepEquals(borderWidth, other.borderWidth) &&
+        _deepEquals(smallHeight, other.smallHeight) &&
+        _deepEquals(smallPaddingBlock, other.smallPaddingBlock) &&
+        _deepEquals(smallPaddingInline, other.smallPaddingInline) &&
+        _deepEquals(smallFontSize, other.smallFontSize) &&
+        _deepEquals(socialGap, other.socialGap) &&
+        _deepEquals(socialIconSize, other.socialIconSize) &&
+        _deepEquals(socialIconGap, other.socialIconGap) &&
+        _deepEquals(actionsGap, other.actionsGap);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeButtonsMetricsMessage(height: $height, paddingBlock: $paddingBlock, paddingInline: $paddingInline, fontSize: $fontSize, fontWeight: $fontWeight, gap: $gap, iconSize: $iconSize, borderWidth: $borderWidth, smallHeight: $smallHeight, smallPaddingBlock: $smallPaddingBlock, smallPaddingInline: $smallPaddingInline, smallFontSize: $smallFontSize, socialGap: $socialGap, socialIconSize: $socialIconSize, socialIconGap: $socialIconGap, actionsGap: $actionsGap)';
+  }
+}
+
+/// `DirectAuthThemeLinksMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeLinksMetricsMessage {
+  DirectAuthThemeLinksMetricsMessage({
+    required this.fontSize,
+    required this.fontWeight,
+    required this.gap,
+    required this.underlineOffset,
+    required this.underlineThickness,
+    required this.dividerFontSize,
+    required this.dividerGap,
+  });
+
+  double fontSize;
+
+  int fontWeight;
+
+  double gap;
+
+  double underlineOffset;
+
+  double underlineThickness;
+
+  double dividerFontSize;
+
+  double dividerGap;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      fontSize,
+      fontWeight,
+      gap,
+      underlineOffset,
+      underlineThickness,
+      dividerFontSize,
+      dividerGap,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeLinksMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeLinksMetricsMessage(
+      fontSize: result[0]! as double,
+      fontWeight: result[1]! as int,
+      gap: result[2]! as double,
+      underlineOffset: result[3]! as double,
+      underlineThickness: result[4]! as double,
+      dividerFontSize: result[5]! as double,
+      dividerGap: result[6]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeLinksMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(fontWeight, other.fontWeight) &&
+        _deepEquals(gap, other.gap) &&
+        _deepEquals(underlineOffset, other.underlineOffset) &&
+        _deepEquals(underlineThickness, other.underlineThickness) &&
+        _deepEquals(dividerFontSize, other.dividerFontSize) &&
+        _deepEquals(dividerGap, other.dividerGap);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeLinksMetricsMessage(fontSize: $fontSize, fontWeight: $fontWeight, gap: $gap, underlineOffset: $underlineOffset, underlineThickness: $underlineThickness, dividerFontSize: $dividerFontSize, dividerGap: $dividerGap)';
+  }
+}
+
+/// `DirectAuthThemeAlertsMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeAlertsMetricsMessage {
+  DirectAuthThemeAlertsMetricsMessage({
+    required this.paddingBlock,
+    required this.paddingInline,
+    required this.fontSize,
+    required this.lineHeight,
+    required this.gap,
+    required this.iconSize,
+    required this.titleFontWeight,
+  });
+
+  double paddingBlock;
+
+  double paddingInline;
+
+  double fontSize;
+
+  double lineHeight;
+
+  double gap;
+
+  double iconSize;
+
+  int titleFontWeight;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      paddingBlock,
+      paddingInline,
+      fontSize,
+      lineHeight,
+      gap,
+      iconSize,
+      titleFontWeight,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeAlertsMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeAlertsMetricsMessage(
+      paddingBlock: result[0]! as double,
+      paddingInline: result[1]! as double,
+      fontSize: result[2]! as double,
+      lineHeight: result[3]! as double,
+      gap: result[4]! as double,
+      iconSize: result[5]! as double,
+      titleFontWeight: result[6]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeAlertsMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(paddingBlock, other.paddingBlock) &&
+        _deepEquals(paddingInline, other.paddingInline) &&
+        _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(lineHeight, other.lineHeight) &&
+        _deepEquals(gap, other.gap) &&
+        _deepEquals(iconSize, other.iconSize) &&
+        _deepEquals(titleFontWeight, other.titleFontWeight);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeAlertsMetricsMessage(paddingBlock: $paddingBlock, paddingInline: $paddingInline, fontSize: $fontSize, lineHeight: $lineHeight, gap: $gap, iconSize: $iconSize, titleFontWeight: $titleFontWeight)';
+  }
+}
+
+/// `DirectAuthThemeCheckboxMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeCheckboxMetricsMessage {
+  DirectAuthThemeCheckboxMetricsMessage({
+    required this.size,
+    required this.gap,
+    required this.fontSize,
+  });
+
+  double size;
+
+  double gap;
+
+  double fontSize;
+
+  List<Object?> _toList() {
+    return <Object?>[size, gap, fontSize];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeCheckboxMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeCheckboxMetricsMessage(
+      size: result[0]! as double,
+      gap: result[1]! as double,
+      fontSize: result[2]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeCheckboxMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(size, other.size) &&
+        _deepEquals(gap, other.gap) &&
+        _deepEquals(fontSize, other.fontSize);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeCheckboxMetricsMessage(size: $size, gap: $gap, fontSize: $fontSize)';
+  }
+}
+
+/// `DirectAuthThemeMethodRowsMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeMethodRowsMetricsMessage {
+  DirectAuthThemeMethodRowsMetricsMessage({
+    required this.gap,
+    required this.minHeight,
+    required this.paddingBlock,
+    required this.paddingInline,
+    required this.contentGap,
+    required this.iconSize,
+    required this.iconGlyphSize,
+    required this.titleFontSize,
+    required this.titleFontWeight,
+    required this.detailFontSize,
+  });
+
+  double gap;
+
+  double minHeight;
+
+  double paddingBlock;
+
+  double paddingInline;
+
+  double contentGap;
+
+  double iconSize;
+
+  double iconGlyphSize;
+
+  double titleFontSize;
+
+  int titleFontWeight;
+
+  double detailFontSize;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      gap,
+      minHeight,
+      paddingBlock,
+      paddingInline,
+      contentGap,
+      iconSize,
+      iconGlyphSize,
+      titleFontSize,
+      titleFontWeight,
+      detailFontSize,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeMethodRowsMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeMethodRowsMetricsMessage(
+      gap: result[0]! as double,
+      minHeight: result[1]! as double,
+      paddingBlock: result[2]! as double,
+      paddingInline: result[3]! as double,
+      contentGap: result[4]! as double,
+      iconSize: result[5]! as double,
+      iconGlyphSize: result[6]! as double,
+      titleFontSize: result[7]! as double,
+      titleFontWeight: result[8]! as int,
+      detailFontSize: result[9]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeMethodRowsMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(gap, other.gap) &&
+        _deepEquals(minHeight, other.minHeight) &&
+        _deepEquals(paddingBlock, other.paddingBlock) &&
+        _deepEquals(paddingInline, other.paddingInline) &&
+        _deepEquals(contentGap, other.contentGap) &&
+        _deepEquals(iconSize, other.iconSize) &&
+        _deepEquals(iconGlyphSize, other.iconGlyphSize) &&
+        _deepEquals(titleFontSize, other.titleFontSize) &&
+        _deepEquals(titleFontWeight, other.titleFontWeight) &&
+        _deepEquals(detailFontSize, other.detailFontSize);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeMethodRowsMetricsMessage(gap: $gap, minHeight: $minHeight, paddingBlock: $paddingBlock, paddingInline: $paddingInline, contentGap: $contentGap, iconSize: $iconSize, iconGlyphSize: $iconGlyphSize, titleFontSize: $titleFontSize, titleFontWeight: $titleFontWeight, detailFontSize: $detailFontSize)';
+  }
+}
+
+/// `DirectAuthThemeCodesMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeCodesMetricsMessage {
+  DirectAuthThemeCodesMetricsMessage({
+    required this.columns,
+    required this.fontSize,
+    required this.rowGap,
+    required this.columnGap,
+    required this.paddingBlock,
+    required this.paddingInline,
+    required this.keyFontSize,
+    required this.keyLetterSpacing,
+    required this.keyPaddingBlock,
+    required this.keyPaddingInline,
+  });
+
+  int columns;
+
+  double fontSize;
+
+  double rowGap;
+
+  double columnGap;
+
+  double paddingBlock;
+
+  double paddingInline;
+
+  double keyFontSize;
+
+  double keyLetterSpacing;
+
+  double keyPaddingBlock;
+
+  double keyPaddingInline;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      columns,
+      fontSize,
+      rowGap,
+      columnGap,
+      paddingBlock,
+      paddingInline,
+      keyFontSize,
+      keyLetterSpacing,
+      keyPaddingBlock,
+      keyPaddingInline,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeCodesMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeCodesMetricsMessage(
+      columns: result[0]! as int,
+      fontSize: result[1]! as double,
+      rowGap: result[2]! as double,
+      columnGap: result[3]! as double,
+      paddingBlock: result[4]! as double,
+      paddingInline: result[5]! as double,
+      keyFontSize: result[6]! as double,
+      keyLetterSpacing: result[7]! as double,
+      keyPaddingBlock: result[8]! as double,
+      keyPaddingInline: result[9]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeCodesMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(columns, other.columns) &&
+        _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(rowGap, other.rowGap) &&
+        _deepEquals(columnGap, other.columnGap) &&
+        _deepEquals(paddingBlock, other.paddingBlock) &&
+        _deepEquals(paddingInline, other.paddingInline) &&
+        _deepEquals(keyFontSize, other.keyFontSize) &&
+        _deepEquals(keyLetterSpacing, other.keyLetterSpacing) &&
+        _deepEquals(keyPaddingBlock, other.keyPaddingBlock) &&
+        _deepEquals(keyPaddingInline, other.keyPaddingInline);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeCodesMetricsMessage(columns: $columns, fontSize: $fontSize, rowGap: $rowGap, columnGap: $columnGap, paddingBlock: $paddingBlock, paddingInline: $paddingInline, keyFontSize: $keyFontSize, keyLetterSpacing: $keyLetterSpacing, keyPaddingBlock: $keyPaddingBlock, keyPaddingInline: $keyPaddingInline)';
+  }
+}
+
+/// `DirectAuthThemeQrMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeQrMetricsMessage {
+  DirectAuthThemeQrMetricsMessage({
+    required this.background,
+    required this.size,
+    required this.gap,
+  });
+
+  String background;
+
+  double size;
+
+  double gap;
+
+  List<Object?> _toList() {
+    return <Object?>[background, size, gap];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeQrMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeQrMetricsMessage(
+      background: result[0]! as String,
+      size: result[1]! as double,
+      gap: result[2]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeQrMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(background, other.background) &&
+        _deepEquals(size, other.size) &&
+        _deepEquals(gap, other.gap);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeQrMetricsMessage(background: $background, size: $size, gap: $gap)';
+  }
+}
+
+/// `DirectAuthThemeTabsMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeTabsMetricsMessage {
+  DirectAuthThemeTabsMetricsMessage({
+    required this.marginTop,
+    required this.padding,
+    required this.gap,
+    required this.minHeight,
+    required this.fontSize,
+    required this.fontWeight,
+  });
+
+  double marginTop;
+
+  double padding;
+
+  double gap;
+
+  double minHeight;
+
+  double fontSize;
+
+  int fontWeight;
+
+  List<Object?> _toList() {
+    return <Object?>[marginTop, padding, gap, minHeight, fontSize, fontWeight];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeTabsMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeTabsMetricsMessage(
+      marginTop: result[0]! as double,
+      padding: result[1]! as double,
+      gap: result[2]! as double,
+      minHeight: result[3]! as double,
+      fontSize: result[4]! as double,
+      fontWeight: result[5]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeTabsMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(marginTop, other.marginTop) &&
+        _deepEquals(padding, other.padding) &&
+        _deepEquals(gap, other.gap) &&
+        _deepEquals(minHeight, other.minHeight) &&
+        _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(fontWeight, other.fontWeight);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeTabsMetricsMessage(marginTop: $marginTop, padding: $padding, gap: $gap, minHeight: $minHeight, fontSize: $fontSize, fontWeight: $fontWeight)';
+  }
+}
+
+/// `DirectAuthThemeFooterMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeFooterMetricsMessage {
+  DirectAuthThemeFooterMetricsMessage({
+    required this.fontSize,
+    required this.rowGap,
+    required this.columnGap,
+    required this.attributionSize,
+  });
+
+  double fontSize;
+
+  double rowGap;
+
+  double columnGap;
+
+  double attributionSize;
+
+  List<Object?> _toList() {
+    return <Object?>[fontSize, rowGap, columnGap, attributionSize];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeFooterMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeFooterMetricsMessage(
+      fontSize: result[0]! as double,
+      rowGap: result[1]! as double,
+      columnGap: result[2]! as double,
+      attributionSize: result[3]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeFooterMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(fontSize, other.fontSize) &&
+        _deepEquals(rowGap, other.rowGap) &&
+        _deepEquals(columnGap, other.columnGap) &&
+        _deepEquals(attributionSize, other.attributionSize);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeFooterMetricsMessage(fontSize: $fontSize, rowGap: $rowGap, columnGap: $columnGap, attributionSize: $attributionSize)';
+  }
+}
+
+/// `DirectAuthThemeCompactMetrics`, field for field; an open set of values as its raw value.
+class DirectAuthThemeCompactMetricsMessage {
+  DirectAuthThemeCompactMetricsMessage({
+    required this.breakpoint,
+    required this.cardShadow,
+    required this.pagePaddingBottom,
+    required this.columnGap,
+    required this.cardRadius,
+    required this.cardBorderWidth,
+    required this.cardBorderBottomWidth,
+    required this.cardPaddingTop,
+    required this.cardPaddingInline,
+    required this.cardPaddingBottom,
+    required this.headingFontSize,
+    required this.fieldPairColumns,
+    required this.codesColumns,
+    required this.codesFontSize,
+    required this.codesLetterSpacing,
+    required this.codesPadding,
+  });
+
+  int breakpoint;
+
+  List<DirectAuthThemeShadowLayerMessage> cardShadow;
+
+  double pagePaddingBottom;
+
+  double columnGap;
+
+  double cardRadius;
+
+  double cardBorderWidth;
+
+  double cardBorderBottomWidth;
+
+  double cardPaddingTop;
+
+  double cardPaddingInline;
+
+  double cardPaddingBottom;
+
+  double headingFontSize;
+
+  int fieldPairColumns;
+
+  int codesColumns;
+
+  double codesFontSize;
+
+  double codesLetterSpacing;
+
+  double codesPadding;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      breakpoint,
+      cardShadow,
+      pagePaddingBottom,
+      columnGap,
+      cardRadius,
+      cardBorderWidth,
+      cardBorderBottomWidth,
+      cardPaddingTop,
+      cardPaddingInline,
+      cardPaddingBottom,
+      headingFontSize,
+      fieldPairColumns,
+      codesColumns,
+      codesFontSize,
+      codesLetterSpacing,
+      codesPadding,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectAuthThemeCompactMetricsMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectAuthThemeCompactMetricsMessage(
+      breakpoint: result[0]! as int,
+      cardShadow: (result[1]! as List<Object?>)
+          .cast<DirectAuthThemeShadowLayerMessage>(),
+      pagePaddingBottom: result[2]! as double,
+      columnGap: result[3]! as double,
+      cardRadius: result[4]! as double,
+      cardBorderWidth: result[5]! as double,
+      cardBorderBottomWidth: result[6]! as double,
+      cardPaddingTop: result[7]! as double,
+      cardPaddingInline: result[8]! as double,
+      cardPaddingBottom: result[9]! as double,
+      headingFontSize: result[10]! as double,
+      fieldPairColumns: result[11]! as int,
+      codesColumns: result[12]! as int,
+      codesFontSize: result[13]! as double,
+      codesLetterSpacing: result[14]! as double,
+      codesPadding: result[15]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectAuthThemeCompactMetricsMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(breakpoint, other.breakpoint) &&
+        _deepEquals(cardShadow, other.cardShadow) &&
+        _deepEquals(pagePaddingBottom, other.pagePaddingBottom) &&
+        _deepEquals(columnGap, other.columnGap) &&
+        _deepEquals(cardRadius, other.cardRadius) &&
+        _deepEquals(cardBorderWidth, other.cardBorderWidth) &&
+        _deepEquals(cardBorderBottomWidth, other.cardBorderBottomWidth) &&
+        _deepEquals(cardPaddingTop, other.cardPaddingTop) &&
+        _deepEquals(cardPaddingInline, other.cardPaddingInline) &&
+        _deepEquals(cardPaddingBottom, other.cardPaddingBottom) &&
+        _deepEquals(headingFontSize, other.headingFontSize) &&
+        _deepEquals(fieldPairColumns, other.fieldPairColumns) &&
+        _deepEquals(codesColumns, other.codesColumns) &&
+        _deepEquals(codesFontSize, other.codesFontSize) &&
+        _deepEquals(codesLetterSpacing, other.codesLetterSpacing) &&
+        _deepEquals(codesPadding, other.codesPadding);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectAuthThemeCompactMetricsMessage(breakpoint: $breakpoint, cardShadow: $cardShadow, pagePaddingBottom: $pagePaddingBottom, columnGap: $columnGap, cardRadius: $cardRadius, cardBorderWidth: $cardBorderWidth, cardBorderBottomWidth: $cardBorderBottomWidth, cardPaddingTop: $cardPaddingTop, cardPaddingInline: $cardPaddingInline, cardPaddingBottom: $cardPaddingBottom, headingFontSize: $headingFontSize, fieldPairColumns: $fieldPairColumns, codesColumns: $codesColumns, codesFontSize: $codesFontSize, codesLetterSpacing: $codesLetterSpacing, codesPadding: $codesPadding)';
+  }
+}
+
+/// `EmailVerificationLink`, field for field; an open set of values as its raw value.
+class EmailVerificationLinkMessage {
+  EmailVerificationLinkMessage({required this.state});
+
+  String state;
+
+  List<Object?> _toList() {
+    return <Object?>[state];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static EmailVerificationLinkMessage decode(Object result) {
+    result as List<Object?>;
+    return EmailVerificationLinkMessage(state: result[0]! as String);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! EmailVerificationLinkMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(state, other.state);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'EmailVerificationLinkMessage(state: $state)';
+  }
+}
+
+/// `PasswordResetLink`, field for field; an open set of values as its raw value.
+class PasswordResetLinkMessage {
+  PasswordResetLinkMessage({required this.state});
+
+  String state;
+
+  List<Object?> _toList() {
+    return <Object?>[state];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PasswordResetLinkMessage decode(Object result) {
+    result as List<Object?>;
+    return PasswordResetLinkMessage(state: result[0]! as String);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PasswordResetLinkMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(state, other.state);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PasswordResetLinkMessage(state: $state)';
+  }
+}
+
+/// `InvitationInfo`, field for field; an open set of values as its raw value.
+class InvitationInfoMessage {
+  InvitationInfoMessage({
+    required this.email,
+    required this.intent,
+    this.organizationName,
+    this.nodeName,
+    this.roleName,
+    this.effectiveFrom,
+    this.effectiveTo,
+    this.inviterName,
+    required this.proofMethods,
+    required this.firstName,
+    required this.lastName,
+    required this.appName,
+    this.inviterEmail,
+    this.ssoAvailable,
+    this.existingLogin,
+    required this.requiresSso,
+    this.signupFields,
+    this.signedInAsInvitee,
+  });
+
+  String email;
+
+  String intent;
+
+  String? organizationName;
+
+  String? nodeName;
+
+  String? roleName;
+
+  String? effectiveFrom;
+
+  String? effectiveTo;
+
+  String? inviterName;
+
+  List<String> proofMethods;
+
+  String firstName;
+
+  String lastName;
+
+  String appName;
+
+  String? inviterEmail;
+
+  bool? ssoAvailable;
+
+  bool? existingLogin;
+
+  bool requiresSso;
+
+  List<SignupFieldMessage>? signupFields;
+
+  bool? signedInAsInvitee;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      email,
+      intent,
+      organizationName,
+      nodeName,
+      roleName,
+      effectiveFrom,
+      effectiveTo,
+      inviterName,
+      proofMethods,
+      firstName,
+      lastName,
+      appName,
+      inviterEmail,
+      ssoAvailable,
+      existingLogin,
+      requiresSso,
+      signupFields,
+      signedInAsInvitee,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static InvitationInfoMessage decode(Object result) {
+    result as List<Object?>;
+    return InvitationInfoMessage(
+      email: result[0]! as String,
+      intent: result[1]! as String,
+      organizationName: result[2] as String?,
+      nodeName: result[3] as String?,
+      roleName: result[4] as String?,
+      effectiveFrom: result[5] as String?,
+      effectiveTo: result[6] as String?,
+      inviterName: result[7] as String?,
+      proofMethods: (result[8]! as List<Object?>).cast<String>(),
+      firstName: result[9]! as String,
+      lastName: result[10]! as String,
+      appName: result[11]! as String,
+      inviterEmail: result[12] as String?,
+      ssoAvailable: result[13] as bool?,
+      existingLogin: result[14] as bool?,
+      requiresSso: result[15]! as bool,
+      signupFields: (result[16] as List<Object?>?)?.cast<SignupFieldMessage>(),
+      signedInAsInvitee: result[17] as bool?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! InvitationInfoMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(email, other.email) &&
+        _deepEquals(intent, other.intent) &&
+        _deepEquals(organizationName, other.organizationName) &&
+        _deepEquals(nodeName, other.nodeName) &&
+        _deepEquals(roleName, other.roleName) &&
+        _deepEquals(effectiveFrom, other.effectiveFrom) &&
+        _deepEquals(effectiveTo, other.effectiveTo) &&
+        _deepEquals(inviterName, other.inviterName) &&
+        _deepEquals(proofMethods, other.proofMethods) &&
+        _deepEquals(firstName, other.firstName) &&
+        _deepEquals(lastName, other.lastName) &&
+        _deepEquals(appName, other.appName) &&
+        _deepEquals(inviterEmail, other.inviterEmail) &&
+        _deepEquals(ssoAvailable, other.ssoAvailable) &&
+        _deepEquals(existingLogin, other.existingLogin) &&
+        _deepEquals(requiresSso, other.requiresSso) &&
+        _deepEquals(signupFields, other.signupFields) &&
+        _deepEquals(signedInAsInvitee, other.signedInAsInvitee);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'InvitationInfoMessage(email: $email, intent: $intent, organizationName: $organizationName, nodeName: $nodeName, roleName: $roleName, effectiveFrom: $effectiveFrom, effectiveTo: $effectiveTo, inviterName: $inviterName, proofMethods: $proofMethods, firstName: $firstName, lastName: $lastName, appName: $appName, inviterEmail: $inviterEmail, ssoAvailable: $ssoAvailable, existingLogin: $existingLogin, requiresSso: $requiresSso, signupFields: $signupFields, signedInAsInvitee: $signedInAsInvitee)';
+  }
+}
+
+/// `AcceptedInvitation`, field for field; an open set of values as its raw value.
+class AcceptedInvitationMessage {
+  AcceptedInvitationMessage({
+    required this.intent,
+    this.appName,
+    this.organizationName,
+    this.nodeName,
+    this.roleName,
+    this.effectiveFrom,
+    required this.alreadyMember,
+  });
+
+  String intent;
+
+  String? appName;
+
+  String? organizationName;
+
+  String? nodeName;
+
+  String? roleName;
+
+  String? effectiveFrom;
+
+  bool alreadyMember;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      intent,
+      appName,
+      organizationName,
+      nodeName,
+      roleName,
+      effectiveFrom,
+      alreadyMember,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AcceptedInvitationMessage decode(Object result) {
+    result as List<Object?>;
+    return AcceptedInvitationMessage(
+      intent: result[0]! as String,
+      appName: result[1] as String?,
+      organizationName: result[2] as String?,
+      nodeName: result[3] as String?,
+      roleName: result[4] as String?,
+      effectiveFrom: result[5] as String?,
+      alreadyMember: result[6]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AcceptedInvitationMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(intent, other.intent) &&
+        _deepEquals(appName, other.appName) &&
+        _deepEquals(organizationName, other.organizationName) &&
+        _deepEquals(nodeName, other.nodeName) &&
+        _deepEquals(roleName, other.roleName) &&
+        _deepEquals(effectiveFrom, other.effectiveFrom) &&
+        _deepEquals(alreadyMember, other.alreadyMember);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AcceptedInvitationMessage(intent: $intent, appName: $appName, organizationName: $organizationName, nodeName: $nodeName, roleName: $roleName, effectiveFrom: $effectiveFrom, alreadyMember: $alreadyMember)';
+  }
+}
+
+/// `SsoRoute`, field for field; an open set of values as its raw value.
+class SsoRouteMessage {
+  SsoRouteMessage({
+    required this.ssoAvailable,
+    this.connectionId,
+    this.type,
+    this.allowedMethods,
+  });
+
+  bool ssoAvailable;
+
+  String? connectionId;
+
+  String? type;
+
+  List<String>? allowedMethods;
+
+  List<Object?> _toList() {
+    return <Object?>[ssoAvailable, connectionId, type, allowedMethods];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SsoRouteMessage decode(Object result) {
+    result as List<Object?>;
+    return SsoRouteMessage(
+      ssoAvailable: result[0]! as bool,
+      connectionId: result[1] as String?,
+      type: result[2] as String?,
+      allowedMethods: (result[3] as List<Object?>?)?.cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SsoRouteMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(ssoAvailable, other.ssoAvailable) &&
+        _deepEquals(connectionId, other.connectionId) &&
+        _deepEquals(type, other.type) &&
+        _deepEquals(allowedMethods, other.allowedMethods);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SsoRouteMessage(ssoAvailable: $ssoAvailable, connectionId: $connectionId, type: $type, allowedMethods: $allowedMethods)';
+  }
+}
+
+/// `LinkedAccount`, field for field; an open set of values as its raw value.
+class LinkedAccountMessage {
+  LinkedAccountMessage({
+    required this.id,
+    required this.label,
+    this.slug,
+    this.kind,
+    this.email,
+    required this.linkedAt,
+    this.lastUsedAt,
+  });
+
+  String id;
+
+  String label;
+
+  String? slug;
+
+  String? kind;
+
+  String? email;
+
+  String linkedAt;
+
+  String? lastUsedAt;
+
+  List<Object?> _toList() {
+    return <Object?>[id, label, slug, kind, email, linkedAt, lastUsedAt];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static LinkedAccountMessage decode(Object result) {
+    result as List<Object?>;
+    return LinkedAccountMessage(
+      id: result[0]! as String,
+      label: result[1]! as String,
+      slug: result[2] as String?,
+      kind: result[3] as String?,
+      email: result[4] as String?,
+      linkedAt: result[5]! as String,
+      lastUsedAt: result[6] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! LinkedAccountMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(slug, other.slug) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(email, other.email) &&
+        _deepEquals(linkedAt, other.linkedAt) &&
+        _deepEquals(lastUsedAt, other.lastUsedAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'LinkedAccountMessage(id: $id, label: $label, slug: $slug, kind: $kind, email: $email, linkedAt: $linkedAt, lastUsedAt: $lastUsedAt)';
+  }
+}
+
+/// `DirectIdentity`, field for field; an open set of values as its raw value.
+class DirectIdentityMessage {
+  DirectIdentityMessage({
+    required this.id,
+    required this.email,
+    required this.firstName,
+    required this.lastName,
+  });
+
+  String id;
+
+  String email;
+
+  String firstName;
+
+  String lastName;
+
+  List<Object?> _toList() {
+    return <Object?>[id, email, firstName, lastName];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DirectIdentityMessage decode(Object result) {
+    result as List<Object?>;
+    return DirectIdentityMessage(
+      id: result[0]! as String,
+      email: result[1]! as String,
+      firstName: result[2]! as String,
+      lastName: result[3]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DirectIdentityMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(email, other.email) &&
+        _deepEquals(firstName, other.firstName) &&
+        _deepEquals(lastName, other.lastName);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DirectIdentityMessage(id: $id, email: $email, firstName: $firstName, lastName: $lastName)';
+  }
+}
+
+/// `MfaEnrollmentTotp`, field for field; an open set of values as its raw value.
+class MfaEnrollmentTotpMessage {
+  MfaEnrollmentTotpMessage({
+    required this.otpauthUri,
+    required this.manualEntryKey,
+  });
+
+  String otpauthUri;
+
+  String manualEntryKey;
+
+  List<Object?> _toList() {
+    return <Object?>[otpauthUri, manualEntryKey];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static MfaEnrollmentTotpMessage decode(Object result) {
+    result as List<Object?>;
+    return MfaEnrollmentTotpMessage(
+      otpauthUri: result[0]! as String,
+      manualEntryKey: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! MfaEnrollmentTotpMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(otpauthUri, other.otpauthUri) &&
+        _deepEquals(manualEntryKey, other.manualEntryKey);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'MfaEnrollmentTotpMessage(otpauthUri: $otpauthUri, manualEntryKey: $manualEntryKey)';
+  }
+}
+
+/// `SignupFieldProblem`, field for field; an open set of values as its raw value.
+class SignupFieldProblemMessage {
+  SignupFieldProblemMessage({
+    required this.key,
+    required this.code,
+    this.maxLength,
+    this.min,
+    this.max,
+    required this.message,
+  });
+
+  String key;
+
+  String code;
+
+  int? maxLength;
+
+  double? min;
+
+  double? max;
+
+  String message;
+
+  List<Object?> _toList() {
+    return <Object?>[key, code, maxLength, min, max, message];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SignupFieldProblemMessage decode(Object result) {
+    result as List<Object?>;
+    return SignupFieldProblemMessage(
+      key: result[0]! as String,
+      code: result[1]! as String,
+      maxLength: result[2] as int?,
+      min: result[3] as double?,
+      max: result[4] as double?,
+      message: result[5]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SignupFieldProblemMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(key, other.key) &&
+        _deepEquals(code, other.code) &&
+        _deepEquals(maxLength, other.maxLength) &&
+        _deepEquals(min, other.min) &&
+        _deepEquals(max, other.max) &&
+        _deepEquals(message, other.message);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SignupFieldProblemMessage(key: $key, code: $code, maxLength: $maxLength, min: $min, max: $max, message: $message)';
+  }
+}
+
+/// `AccountProfile`, field for field; an open set of values as its raw value.
+class AccountProfileMessage {
+  AccountProfileMessage({
+    required this.id,
+    required this.email,
+    required this.firstName,
+    required this.lastName,
+    this.avatarUrl,
+    required this.emailVerified,
+    required this.hasPassword,
+    required this.emailManagedBySso,
+    required this.nameManaged,
+    required this.profile,
+    required this.version,
+    required this.createdAt,
+  });
+
+  String id;
+
+  String email;
+
+  String firstName;
+
+  String lastName;
+
+  String? avatarUrl;
+
+  bool emailVerified;
+
+  bool hasPassword;
+
+  bool emailManagedBySso;
+
+  bool nameManaged;
+
+  Map<String, SignupAnswerMessage> profile;
+
+  int version;
+
+  String createdAt;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      email,
+      firstName,
+      lastName,
+      avatarUrl,
+      emailVerified,
+      hasPassword,
+      emailManagedBySso,
+      nameManaged,
+      profile,
+      version,
+      createdAt,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountProfileMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountProfileMessage(
+      id: result[0]! as String,
+      email: result[1]! as String,
+      firstName: result[2]! as String,
+      lastName: result[3]! as String,
+      avatarUrl: result[4] as String?,
+      emailVerified: result[5]! as bool,
+      hasPassword: result[6]! as bool,
+      emailManagedBySso: result[7]! as bool,
+      nameManaged: result[8]! as bool,
+      profile: (result[9]! as Map<Object?, Object?>)
+          .cast<String, SignupAnswerMessage>(),
+      version: result[10]! as int,
+      createdAt: result[11]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountProfileMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(email, other.email) &&
+        _deepEquals(firstName, other.firstName) &&
+        _deepEquals(lastName, other.lastName) &&
+        _deepEquals(avatarUrl, other.avatarUrl) &&
+        _deepEquals(emailVerified, other.emailVerified) &&
+        _deepEquals(hasPassword, other.hasPassword) &&
+        _deepEquals(emailManagedBySso, other.emailManagedBySso) &&
+        _deepEquals(nameManaged, other.nameManaged) &&
+        _deepEquals(profile, other.profile) &&
+        _deepEquals(version, other.version) &&
+        _deepEquals(createdAt, other.createdAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountProfileMessage(id: $id, email: $email, firstName: $firstName, lastName: $lastName, avatarUrl: $avatarUrl, emailVerified: $emailVerified, hasPassword: $hasPassword, emailManagedBySso: $emailManagedBySso, nameManaged: $nameManaged, profile: $profile, version: $version, createdAt: $createdAt)';
+  }
+}
+
+/// `AccountSecurity`, field for field; an open set of values as its raw value.
+class AccountSecurityMessage {
+  AccountSecurityMessage({
+    required this.twoStepEnabled,
+    required this.recoveryCodesRemaining,
+    required this.canAddSecondFactor,
+    required this.secondFactorKinds,
+    required this.canAddSignInPasskey,
+    required this.canSetPassword,
+    required this.canChangePassword,
+    required this.canChangeEmail,
+    required this.stepUpProofs,
+    required this.linkableSocialProviders,
+  });
+
+  bool twoStepEnabled;
+
+  int recoveryCodesRemaining;
+
+  bool canAddSecondFactor;
+
+  List<String> secondFactorKinds;
+
+  bool canAddSignInPasskey;
+
+  bool canSetPassword;
+
+  bool canChangePassword;
+
+  bool canChangeEmail;
+
+  List<String> stepUpProofs;
+
+  List<LinkableSocialProviderMessage> linkableSocialProviders;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      twoStepEnabled,
+      recoveryCodesRemaining,
+      canAddSecondFactor,
+      secondFactorKinds,
+      canAddSignInPasskey,
+      canSetPassword,
+      canChangePassword,
+      canChangeEmail,
+      stepUpProofs,
+      linkableSocialProviders,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountSecurityMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountSecurityMessage(
+      twoStepEnabled: result[0]! as bool,
+      recoveryCodesRemaining: result[1]! as int,
+      canAddSecondFactor: result[2]! as bool,
+      secondFactorKinds: (result[3]! as List<Object?>).cast<String>(),
+      canAddSignInPasskey: result[4]! as bool,
+      canSetPassword: result[5]! as bool,
+      canChangePassword: result[6]! as bool,
+      canChangeEmail: result[7]! as bool,
+      stepUpProofs: (result[8]! as List<Object?>).cast<String>(),
+      linkableSocialProviders: (result[9]! as List<Object?>)
+          .cast<LinkableSocialProviderMessage>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountSecurityMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(twoStepEnabled, other.twoStepEnabled) &&
+        _deepEquals(recoveryCodesRemaining, other.recoveryCodesRemaining) &&
+        _deepEquals(canAddSecondFactor, other.canAddSecondFactor) &&
+        _deepEquals(secondFactorKinds, other.secondFactorKinds) &&
+        _deepEquals(canAddSignInPasskey, other.canAddSignInPasskey) &&
+        _deepEquals(canSetPassword, other.canSetPassword) &&
+        _deepEquals(canChangePassword, other.canChangePassword) &&
+        _deepEquals(canChangeEmail, other.canChangeEmail) &&
+        _deepEquals(stepUpProofs, other.stepUpProofs) &&
+        _deepEquals(linkableSocialProviders, other.linkableSocialProviders);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountSecurityMessage(twoStepEnabled: $twoStepEnabled, recoveryCodesRemaining: $recoveryCodesRemaining, canAddSecondFactor: $canAddSecondFactor, secondFactorKinds: $secondFactorKinds, canAddSignInPasskey: $canAddSignInPasskey, canSetPassword: $canSetPassword, canChangePassword: $canChangePassword, canChangeEmail: $canChangeEmail, stepUpProofs: $stepUpProofs, linkableSocialProviders: $linkableSocialProviders)';
+  }
+}
+
+/// `LinkableSocialProvider`, field for field.
+class LinkableSocialProviderMessage {
+  LinkableSocialProviderMessage({
+    required this.slug,
+    required this.kind,
+    required this.label,
+  });
+
+  String slug;
+
+  String kind;
+
+  String label;
+
+  List<Object?> _toList() {
+    return <Object?>[slug, kind, label];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static LinkableSocialProviderMessage decode(Object result) {
+    result as List<Object?>;
+    return LinkableSocialProviderMessage(
+      slug: result[0]! as String,
+      kind: result[1]! as String,
+      label: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! LinkableSocialProviderMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(slug, other.slug) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(label, other.label);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'LinkableSocialProviderMessage(slug: $slug, kind: $kind, label: $label)';
+  }
+}
+
+/// `AccountSession`, field for field.
+class AccountSessionMessage {
+  AccountSessionMessage({
+    required this.id,
+    this.ipAddress,
+    this.userAgent,
+    required this.isCurrent,
+    required this.createdAt,
+    required this.expiresAt,
+  });
+
+  String id;
+
+  String? ipAddress;
+
+  String? userAgent;
+
+  bool isCurrent;
+
+  String createdAt;
+
+  String expiresAt;
+
+  List<Object?> _toList() {
+    return <Object?>[id, ipAddress, userAgent, isCurrent, createdAt, expiresAt];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountSessionMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountSessionMessage(
+      id: result[0]! as String,
+      ipAddress: result[1] as String?,
+      userAgent: result[2] as String?,
+      isCurrent: result[3]! as bool,
+      createdAt: result[4]! as String,
+      expiresAt: result[5]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountSessionMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(ipAddress, other.ipAddress) &&
+        _deepEquals(userAgent, other.userAgent) &&
+        _deepEquals(isCurrent, other.isCurrent) &&
+        _deepEquals(createdAt, other.createdAt) &&
+        _deepEquals(expiresAt, other.expiresAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountSessionMessage(id: $id, ipAddress: $ipAddress, userAgent: $userAgent, isCurrent: $isCurrent, createdAt: $createdAt, expiresAt: $expiresAt)';
+  }
+}
+
+/// `PageInfo`, field for field.
+class PageInfoMessage {
+  PageInfoMessage({
+    required this.page,
+    required this.take,
+    required this.itemCount,
+    required this.pageCount,
+    required this.hasPreviousPage,
+    required this.hasNextPage,
+  });
+
+  int page;
+
+  int take;
+
+  int itemCount;
+
+  int pageCount;
+
+  bool hasPreviousPage;
+
+  bool hasNextPage;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      page,
+      take,
+      itemCount,
+      pageCount,
+      hasPreviousPage,
+      hasNextPage,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PageInfoMessage decode(Object result) {
+    result as List<Object?>;
+    return PageInfoMessage(
+      page: result[0]! as int,
+      take: result[1]! as int,
+      itemCount: result[2]! as int,
+      pageCount: result[3]! as int,
+      hasPreviousPage: result[4]! as bool,
+      hasNextPage: result[5]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PageInfoMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(page, other.page) &&
+        _deepEquals(take, other.take) &&
+        _deepEquals(itemCount, other.itemCount) &&
+        _deepEquals(pageCount, other.pageCount) &&
+        _deepEquals(hasPreviousPage, other.hasPreviousPage) &&
+        _deepEquals(hasNextPage, other.hasNextPage);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PageInfoMessage(page: $page, take: $take, itemCount: $itemCount, pageCount: $pageCount, hasPreviousPage: $hasPreviousPage, hasNextPage: $hasNextPage)';
+  }
+}
+
+/// `AccountSessionPage`, field for field.
+class AccountSessionPageMessage {
+  AccountSessionPageMessage({required this.sessions, required this.pagination});
+
+  List<AccountSessionMessage> sessions;
+
+  PageInfoMessage pagination;
+
+  List<Object?> _toList() {
+    return <Object?>[sessions, pagination];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountSessionPageMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountSessionPageMessage(
+      sessions: (result[0]! as List<Object?>).cast<AccountSessionMessage>(),
+      pagination: result[1]! as PageInfoMessage,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountSessionPageMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(sessions, other.sessions) &&
+        _deepEquals(pagination, other.pagination);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountSessionPageMessage(sessions: $sessions, pagination: $pagination)';
+  }
+}
+
+/// `AccountFactor`, field for field; an open set of values as its raw value.
+class AccountFactorMessage {
+  AccountFactorMessage({
+    required this.id,
+    required this.type,
+    required this.label,
+    required this.enrolledAt,
+    this.lastUsedAt,
+    this.webauthnRpId,
+    required this.secondFactor,
+    required this.allowed,
+    required this.countsAsSecondFactor,
+  });
+
+  String id;
+
+  String type;
+
+  String label;
+
+  String enrolledAt;
+
+  String? lastUsedAt;
+
+  String? webauthnRpId;
+
+  bool secondFactor;
+
+  bool allowed;
+
+  bool countsAsSecondFactor;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      type,
+      label,
+      enrolledAt,
+      lastUsedAt,
+      webauthnRpId,
+      secondFactor,
+      allowed,
+      countsAsSecondFactor,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountFactorMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountFactorMessage(
+      id: result[0]! as String,
+      type: result[1]! as String,
+      label: result[2]! as String,
+      enrolledAt: result[3]! as String,
+      lastUsedAt: result[4] as String?,
+      webauthnRpId: result[5] as String?,
+      secondFactor: result[6]! as bool,
+      allowed: result[7]! as bool,
+      countsAsSecondFactor: result[8]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountFactorMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(type, other.type) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(enrolledAt, other.enrolledAt) &&
+        _deepEquals(lastUsedAt, other.lastUsedAt) &&
+        _deepEquals(webauthnRpId, other.webauthnRpId) &&
+        _deepEquals(secondFactor, other.secondFactor) &&
+        _deepEquals(allowed, other.allowed) &&
+        _deepEquals(countsAsSecondFactor, other.countsAsSecondFactor);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountFactorMessage(id: $id, type: $type, label: $label, enrolledAt: $enrolledAt, lastUsedAt: $lastUsedAt, webauthnRpId: $webauthnRpId, secondFactor: $secondFactor, allowed: $allowed, countsAsSecondFactor: $countsAsSecondFactor)';
+  }
+}
+
+/// `EnrolledFactor`, field for field; an open set of values as its raw value.
+class EnrolledFactorMessage {
+  EnrolledFactorMessage({
+    required this.id,
+    required this.type,
+    required this.label,
+    required this.enrolledAt,
+    this.lastUsedAt,
+    this.webauthnRpId,
+    required this.secondFactor,
+  });
+
+  String id;
+
+  String type;
+
+  String label;
+
+  String enrolledAt;
+
+  String? lastUsedAt;
+
+  String? webauthnRpId;
+
+  bool secondFactor;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      type,
+      label,
+      enrolledAt,
+      lastUsedAt,
+      webauthnRpId,
+      secondFactor,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static EnrolledFactorMessage decode(Object result) {
+    result as List<Object?>;
+    return EnrolledFactorMessage(
+      id: result[0]! as String,
+      type: result[1]! as String,
+      label: result[2]! as String,
+      enrolledAt: result[3]! as String,
+      lastUsedAt: result[4] as String?,
+      webauthnRpId: result[5] as String?,
+      secondFactor: result[6]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! EnrolledFactorMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(type, other.type) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(enrolledAt, other.enrolledAt) &&
+        _deepEquals(lastUsedAt, other.lastUsedAt) &&
+        _deepEquals(webauthnRpId, other.webauthnRpId) &&
+        _deepEquals(secondFactor, other.secondFactor);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'EnrolledFactorMessage(id: $id, type: $type, label: $label, enrolledAt: $enrolledAt, lastUsedAt: $lastUsedAt, webauthnRpId: $webauthnRpId, secondFactor: $secondFactor)';
+  }
+}
+
+/// `TotpEnrollmentStart`, field for field.
+class TotpEnrollmentStartMessage {
+  TotpEnrollmentStartMessage({
+    required this.enrollmentToken,
+    required this.otpauthUri,
+    required this.manualEntryKey,
+  });
+
+  String enrollmentToken;
+
+  String otpauthUri;
+
+  String manualEntryKey;
+
+  List<Object?> _toList() {
+    return <Object?>[enrollmentToken, otpauthUri, manualEntryKey];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TotpEnrollmentStartMessage decode(Object result) {
+    result as List<Object?>;
+    return TotpEnrollmentStartMessage(
+      enrollmentToken: result[0]! as String,
+      otpauthUri: result[1]! as String,
+      manualEntryKey: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TotpEnrollmentStartMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(enrollmentToken, other.enrollmentToken) &&
+        _deepEquals(otpauthUri, other.otpauthUri) &&
+        _deepEquals(manualEntryKey, other.manualEntryKey);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TotpEnrollmentStartMessage(enrollmentToken: $enrollmentToken, otpauthUri: $otpauthUri, manualEntryKey: $manualEntryKey)';
+  }
+}
+
+/// `FactorEnrolled`, field for field.
+class FactorEnrolledMessage {
+  FactorEnrolledMessage({
+    required this.factor,
+    required this.recoveryCodes,
+    required this.recoveryCodesGeneration,
+  });
+
+  EnrolledFactorMessage factor;
+
+  List<String> recoveryCodes;
+
+  int recoveryCodesGeneration;
+
+  List<Object?> _toList() {
+    return <Object?>[factor, recoveryCodes, recoveryCodesGeneration];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static FactorEnrolledMessage decode(Object result) {
+    result as List<Object?>;
+    return FactorEnrolledMessage(
+      factor: result[0]! as EnrolledFactorMessage,
+      recoveryCodes: (result[1]! as List<Object?>).cast<String>(),
+      recoveryCodesGeneration: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FactorEnrolledMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(factor, other.factor) &&
+        _deepEquals(recoveryCodes, other.recoveryCodes) &&
+        _deepEquals(recoveryCodesGeneration, other.recoveryCodesGeneration);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FactorEnrolledMessage(factor: $factor, recoveryCodes: $recoveryCodes, recoveryCodesGeneration: $recoveryCodesGeneration)';
+  }
+}
+
+/// `KeyEnrolled`, field for field.
+class KeyEnrolledMessage {
+  KeyEnrolledMessage({
+    required this.factor,
+    this.recoveryCodes,
+    this.recoveryCodesGeneration,
+  });
+
+  EnrolledFactorMessage factor;
+
+  List<String>? recoveryCodes;
+
+  int? recoveryCodesGeneration;
+
+  List<Object?> _toList() {
+    return <Object?>[factor, recoveryCodes, recoveryCodesGeneration];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static KeyEnrolledMessage decode(Object result) {
+    result as List<Object?>;
+    return KeyEnrolledMessage(
+      factor: result[0]! as EnrolledFactorMessage,
+      recoveryCodes: (result[1] as List<Object?>?)?.cast<String>(),
+      recoveryCodesGeneration: result[2] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! KeyEnrolledMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(factor, other.factor) &&
+        _deepEquals(recoveryCodes, other.recoveryCodes) &&
+        _deepEquals(recoveryCodesGeneration, other.recoveryCodesGeneration);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'KeyEnrolledMessage(factor: $factor, recoveryCodes: $recoveryCodes, recoveryCodesGeneration: $recoveryCodesGeneration)';
+  }
+}
+
+/// `RecoveryCodes`, field for field.
+class RecoveryCodesMessage {
+  RecoveryCodesMessage({
+    required this.recoveryCodes,
+    required this.recoveryCodesGeneration,
+  });
+
+  List<String> recoveryCodes;
+
+  int recoveryCodesGeneration;
+
+  List<Object?> _toList() {
+    return <Object?>[recoveryCodes, recoveryCodesGeneration];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static RecoveryCodesMessage decode(Object result) {
+    result as List<Object?>;
+    return RecoveryCodesMessage(
+      recoveryCodes: (result[0]! as List<Object?>).cast<String>(),
+      recoveryCodesGeneration: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! RecoveryCodesMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(recoveryCodes, other.recoveryCodes) &&
+        _deepEquals(recoveryCodesGeneration, other.recoveryCodesGeneration);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'RecoveryCodesMessage(recoveryCodes: $recoveryCodes, recoveryCodesGeneration: $recoveryCodesGeneration)';
+  }
+}
+
+/// `TrustedDevice`, field for field.
+class TrustedDeviceMessage {
+  TrustedDeviceMessage({
+    required this.id,
+    required this.environmentId,
+    this.label,
+    this.ipAddress,
+    required this.createdAt,
+    required this.lastSeenAt,
+    required this.expiresAt,
+  });
+
+  String id;
+
+  String environmentId;
+
+  String? label;
+
+  String? ipAddress;
+
+  String createdAt;
+
+  String lastSeenAt;
+
+  String expiresAt;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      environmentId,
+      label,
+      ipAddress,
+      createdAt,
+      lastSeenAt,
+      expiresAt,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TrustedDeviceMessage decode(Object result) {
+    result as List<Object?>;
+    return TrustedDeviceMessage(
+      id: result[0]! as String,
+      environmentId: result[1]! as String,
+      label: result[2] as String?,
+      ipAddress: result[3] as String?,
+      createdAt: result[4]! as String,
+      lastSeenAt: result[5]! as String,
+      expiresAt: result[6]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TrustedDeviceMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(environmentId, other.environmentId) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(ipAddress, other.ipAddress) &&
+        _deepEquals(createdAt, other.createdAt) &&
+        _deepEquals(lastSeenAt, other.lastSeenAt) &&
+        _deepEquals(expiresAt, other.expiresAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TrustedDeviceMessage(id: $id, environmentId: $environmentId, label: $label, ipAddress: $ipAddress, createdAt: $createdAt, lastSeenAt: $lastSeenAt, expiresAt: $expiresAt)';
+  }
+}
+
+/// `StepUpHeld`, field for field. The proof itself stays in the native
+/// client.
+class StepUpHeldMessage {
+  StepUpHeldMessage({required this.expiresAt});
+
+  String expiresAt;
+
+  List<Object?> _toList() {
+    return <Object?>[expiresAt];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static StepUpHeldMessage decode(Object result) {
+    result as List<Object?>;
+    return StepUpHeldMessage(expiresAt: result[0]! as String);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! StepUpHeldMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(expiresAt, other.expiresAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'StepUpHeldMessage(expiresAt: $expiresAt)';
+  }
+}
+
+/// Names to write as one "or" list.
+class FormListMessage {
+  FormListMessage({required this.names});
+
+  List<String> names;
+
+  List<Object?> _toList() {
+    return <Object?>[names];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static FormListMessage decode(Object result) {
+    result as List<Object?>;
+    return FormListMessage(names: (result[0]! as List<Object?>).cast<String>());
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FormListMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(names, other.names);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FormListMessage(names: $names)';
+  }
+}
+
+/// The values the sign-in form asks the device to write in one language,
+/// each kind in its own list.
+class FormFormatsMessage {
+  FormFormatsMessage({
+    required this.language,
+    required this.orLists,
+    required this.numbers,
+    required this.days,
+    required this.times,
+  });
+
+  /// The form's language, as the text read names it.
+  String language;
+
+  List<FormListMessage> orLists;
+
+  List<double> numbers;
+
+  /// Days, each as the milliseconds since 1970 to its midnight in UTC.
+  List<int> days;
+
+  /// Times, each as the milliseconds since 1970, written as medium dates in
+  /// the device's time zone.
+  List<int> times;
+
+  List<Object?> _toList() {
+    return <Object?>[language, orLists, numbers, days, times];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static FormFormatsMessage decode(Object result) {
+    result as List<Object?>;
+    return FormFormatsMessage(
+      language: result[0]! as String,
+      orLists: (result[1]! as List<Object?>).cast<FormListMessage>(),
+      numbers: (result[2]! as List<Object?>).cast<double>(),
+      days: (result[3]! as List<Object?>).cast<int>(),
+      times: (result[4]! as List<Object?>).cast<int>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FormFormatsMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(language, other.language) &&
+        _deepEquals(orLists, other.orLists) &&
+        _deepEquals(numbers, other.numbers) &&
+        _deepEquals(days, other.days) &&
+        _deepEquals(times, other.times);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FormFormatsMessage(language: $language, orLists: $orLists, numbers: $numbers, days: $days, times: $times)';
+  }
+}
+
+/// What the device wrote, in the order asked; `null` where it has no format
+/// for the language.
+class FormFormattedMessage {
+  FormFormattedMessage({
+    required this.orLists,
+    required this.numbers,
+    required this.days,
+    required this.times,
+  });
+
+  List<String?> orLists;
+
+  List<String?> numbers;
+
+  List<String?> days;
+
+  List<String?> times;
+
+  List<Object?> _toList() {
+    return <Object?>[orLists, numbers, days, times];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static FormFormattedMessage decode(Object result) {
+    result as List<Object?>;
+    return FormFormattedMessage(
+      orLists: (result[0]! as List<Object?>).cast<String?>(),
+      numbers: (result[1]! as List<Object?>).cast<String?>(),
+      days: (result[2]! as List<Object?>).cast<String?>(),
+      times: (result[3]! as List<Object?>).cast<String?>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FormFormattedMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(orLists, other.orLists) &&
+        _deepEquals(numbers, other.numbers) &&
+        _deepEquals(days, other.days) &&
+        _deepEquals(times, other.times);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FormFormattedMessage(orLists: $orLists, numbers: $numbers, days: $days, times: $times)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -719,35 +6052,245 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is OrganizationsStateKind) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is ConfigurationMessage) {
+    } else if (value is SignInStepKind) {
       buffer.putUint8(134);
-      writeValue(buffer, value.encode());
-    } else if (value is ErrorMessage) {
+      writeValue(buffer, value.index);
+    } else if (value is DirectSignInResultKind) {
       buffer.putUint8(135);
-      writeValue(buffer, value.encode());
-    } else if (value is SnapshotMessage) {
+      writeValue(buffer, value.index);
+    } else if (value is MfaCodeFactorMessage) {
       buffer.putUint8(136);
-      writeValue(buffer, value.encode());
-    } else if (value is SignInMessage) {
+      writeValue(buffer, value.index);
+    } else if (value is SsoTypeMessage) {
       buffer.putUint8(137);
-      writeValue(buffer, value.encode());
-    } else if (value is CheckMessage) {
+      writeValue(buffer, value.index);
+    } else if (value is ConfigurationMessage) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    } else if (value is CheckResultMessage) {
+    } else if (value is ErrorMessage) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    } else if (value is PermissionStateMessage) {
+    } else if (value is SnapshotMessage) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    } else if (value is RoleMessage) {
+    } else if (value is SignInMessage) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is OrganizationMessage) {
+    } else if (value is CheckMessage) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is OrganizationsStateMessage) {
+    } else if (value is CheckResultMessage) {
       buffer.putUint8(143);
+      writeValue(buffer, value.encode());
+    } else if (value is PermissionStateMessage) {
+      buffer.putUint8(144);
+      writeValue(buffer, value.encode());
+    } else if (value is RoleMessage) {
+      buffer.putUint8(145);
+      writeValue(buffer, value.encode());
+    } else if (value is OrganizationMessage) {
+      buffer.putUint8(146);
+      writeValue(buffer, value.encode());
+    } else if (value is OrganizationsStateMessage) {
+      buffer.putUint8(147);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectConfigurationMessage) {
+      buffer.putUint8(148);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectSnapshotMessage) {
+      buffer.putUint8(149);
+      writeValue(buffer, value.encode());
+    } else if (value is SignInStepMessage) {
+      buffer.putUint8(150);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectSignInResultMessage) {
+      buffer.putUint8(151);
+      writeValue(buffer, value.encode());
+    } else if (value is SignupAnswerMessage) {
+      buffer.putUint8(152);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthConfigMessage) {
+      buffer.putUint8(153);
+      writeValue(buffer, value.encode());
+    } else if (value is SocialProviderMessage) {
+      buffer.putUint8(154);
+      writeValue(buffer, value.encode());
+    } else if (value is PasswordPolicyMessage) {
+      buffer.putUint8(155);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthBrandingMessage) {
+      buffer.putUint8(156);
+      writeValue(buffer, value.encode());
+    } else if (value is SignupFieldMessage) {
+      buffer.putUint8(157);
+      writeValue(buffer, value.encode());
+    } else if (value is SignupFieldChoiceMessage) {
+      buffer.putUint8(158);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthTextMessage) {
+      buffer.putUint8(159);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeMessage) {
+      buffer.putUint8(160);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeColorsMessage) {
+      buffer.putUint8(161);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeStatusesMessage) {
+      buffer.putUint8(162);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeStatusMessage) {
+      buffer.putUint8(163);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeRadiusMessage) {
+      buffer.putUint8(164);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeCardMessage) {
+      buffer.putUint8(165);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeShadowLayerMessage) {
+      buffer.putUint8(166);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeFontsMessage) {
+      buffer.putUint8(167);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeFontMessage) {
+      buffer.putUint8(168);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeBrandMessage) {
+      buffer.putUint8(169);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeLogoMessage) {
+      buffer.putUint8(170);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeMetricsMessage) {
+      buffer.putUint8(171);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeTextMetricsMessage) {
+      buffer.putUint8(172);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeCardMetricsMessage) {
+      buffer.putUint8(173);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeBrandMetricsMessage) {
+      buffer.putUint8(174);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeHeadingMetricsMessage) {
+      buffer.putUint8(175);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeSpacingMetricsMessage) {
+      buffer.putUint8(176);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeFieldsMetricsMessage) {
+      buffer.putUint8(177);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeButtonsMetricsMessage) {
+      buffer.putUint8(178);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeLinksMetricsMessage) {
+      buffer.putUint8(179);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeAlertsMetricsMessage) {
+      buffer.putUint8(180);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeCheckboxMetricsMessage) {
+      buffer.putUint8(181);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeMethodRowsMetricsMessage) {
+      buffer.putUint8(182);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeCodesMetricsMessage) {
+      buffer.putUint8(183);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeQrMetricsMessage) {
+      buffer.putUint8(184);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeTabsMetricsMessage) {
+      buffer.putUint8(185);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeFooterMetricsMessage) {
+      buffer.putUint8(186);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectAuthThemeCompactMetricsMessage) {
+      buffer.putUint8(187);
+      writeValue(buffer, value.encode());
+    } else if (value is EmailVerificationLinkMessage) {
+      buffer.putUint8(188);
+      writeValue(buffer, value.encode());
+    } else if (value is PasswordResetLinkMessage) {
+      buffer.putUint8(189);
+      writeValue(buffer, value.encode());
+    } else if (value is InvitationInfoMessage) {
+      buffer.putUint8(190);
+      writeValue(buffer, value.encode());
+    } else if (value is AcceptedInvitationMessage) {
+      buffer.putUint8(191);
+      writeValue(buffer, value.encode());
+    } else if (value is SsoRouteMessage) {
+      buffer.putUint8(192);
+      writeValue(buffer, value.encode());
+    } else if (value is LinkedAccountMessage) {
+      buffer.putUint8(193);
+      writeValue(buffer, value.encode());
+    } else if (value is DirectIdentityMessage) {
+      buffer.putUint8(194);
+      writeValue(buffer, value.encode());
+    } else if (value is MfaEnrollmentTotpMessage) {
+      buffer.putUint8(195);
+      writeValue(buffer, value.encode());
+    } else if (value is SignupFieldProblemMessage) {
+      buffer.putUint8(196);
+      writeValue(buffer, value.encode());
+    } else if (value is AccountProfileMessage) {
+      buffer.putUint8(197);
+      writeValue(buffer, value.encode());
+    } else if (value is AccountSecurityMessage) {
+      buffer.putUint8(198);
+      writeValue(buffer, value.encode());
+    } else if (value is LinkableSocialProviderMessage) {
+      buffer.putUint8(199);
+      writeValue(buffer, value.encode());
+    } else if (value is AccountSessionMessage) {
+      buffer.putUint8(200);
+      writeValue(buffer, value.encode());
+    } else if (value is PageInfoMessage) {
+      buffer.putUint8(201);
+      writeValue(buffer, value.encode());
+    } else if (value is AccountSessionPageMessage) {
+      buffer.putUint8(202);
+      writeValue(buffer, value.encode());
+    } else if (value is AccountFactorMessage) {
+      buffer.putUint8(203);
+      writeValue(buffer, value.encode());
+    } else if (value is EnrolledFactorMessage) {
+      buffer.putUint8(204);
+      writeValue(buffer, value.encode());
+    } else if (value is TotpEnrollmentStartMessage) {
+      buffer.putUint8(205);
+      writeValue(buffer, value.encode());
+    } else if (value is FactorEnrolledMessage) {
+      buffer.putUint8(206);
+      writeValue(buffer, value.encode());
+    } else if (value is KeyEnrolledMessage) {
+      buffer.putUint8(207);
+      writeValue(buffer, value.encode());
+    } else if (value is RecoveryCodesMessage) {
+      buffer.putUint8(208);
+      writeValue(buffer, value.encode());
+    } else if (value is TrustedDeviceMessage) {
+      buffer.putUint8(209);
+      writeValue(buffer, value.encode());
+    } else if (value is StepUpHeldMessage) {
+      buffer.putUint8(210);
+      writeValue(buffer, value.encode());
+    } else if (value is FormListMessage) {
+      buffer.putUint8(211);
+      writeValue(buffer, value.encode());
+    } else if (value is FormFormatsMessage) {
+      buffer.putUint8(212);
+      writeValue(buffer, value.encode());
+    } else if (value is FormFormattedMessage) {
+      buffer.putUint8(213);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -773,25 +6316,171 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : OrganizationsStateKind.values[value];
       case 134:
-        return ConfigurationMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : SignInStepKind.values[value];
       case 135:
-        return ErrorMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : DirectSignInResultKind.values[value];
       case 136:
-        return SnapshotMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : MfaCodeFactorMessage.values[value];
       case 137:
-        return SignInMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : SsoTypeMessage.values[value];
       case 138:
-        return CheckMessage.decode(readValue(buffer)!);
+        return ConfigurationMessage.decode(readValue(buffer)!);
       case 139:
-        return CheckResultMessage.decode(readValue(buffer)!);
+        return ErrorMessage.decode(readValue(buffer)!);
       case 140:
-        return PermissionStateMessage.decode(readValue(buffer)!);
+        return SnapshotMessage.decode(readValue(buffer)!);
       case 141:
-        return RoleMessage.decode(readValue(buffer)!);
+        return SignInMessage.decode(readValue(buffer)!);
       case 142:
-        return OrganizationMessage.decode(readValue(buffer)!);
+        return CheckMessage.decode(readValue(buffer)!);
       case 143:
+        return CheckResultMessage.decode(readValue(buffer)!);
+      case 144:
+        return PermissionStateMessage.decode(readValue(buffer)!);
+      case 145:
+        return RoleMessage.decode(readValue(buffer)!);
+      case 146:
+        return OrganizationMessage.decode(readValue(buffer)!);
+      case 147:
         return OrganizationsStateMessage.decode(readValue(buffer)!);
+      case 148:
+        return DirectConfigurationMessage.decode(readValue(buffer)!);
+      case 149:
+        return DirectSnapshotMessage.decode(readValue(buffer)!);
+      case 150:
+        return SignInStepMessage.decode(readValue(buffer)!);
+      case 151:
+        return DirectSignInResultMessage.decode(readValue(buffer)!);
+      case 152:
+        return SignupAnswerMessage.decode(readValue(buffer)!);
+      case 153:
+        return DirectAuthConfigMessage.decode(readValue(buffer)!);
+      case 154:
+        return SocialProviderMessage.decode(readValue(buffer)!);
+      case 155:
+        return PasswordPolicyMessage.decode(readValue(buffer)!);
+      case 156:
+        return DirectAuthBrandingMessage.decode(readValue(buffer)!);
+      case 157:
+        return SignupFieldMessage.decode(readValue(buffer)!);
+      case 158:
+        return SignupFieldChoiceMessage.decode(readValue(buffer)!);
+      case 159:
+        return DirectAuthTextMessage.decode(readValue(buffer)!);
+      case 160:
+        return DirectAuthThemeMessage.decode(readValue(buffer)!);
+      case 161:
+        return DirectAuthThemeColorsMessage.decode(readValue(buffer)!);
+      case 162:
+        return DirectAuthThemeStatusesMessage.decode(readValue(buffer)!);
+      case 163:
+        return DirectAuthThemeStatusMessage.decode(readValue(buffer)!);
+      case 164:
+        return DirectAuthThemeRadiusMessage.decode(readValue(buffer)!);
+      case 165:
+        return DirectAuthThemeCardMessage.decode(readValue(buffer)!);
+      case 166:
+        return DirectAuthThemeShadowLayerMessage.decode(readValue(buffer)!);
+      case 167:
+        return DirectAuthThemeFontsMessage.decode(readValue(buffer)!);
+      case 168:
+        return DirectAuthThemeFontMessage.decode(readValue(buffer)!);
+      case 169:
+        return DirectAuthThemeBrandMessage.decode(readValue(buffer)!);
+      case 170:
+        return DirectAuthThemeLogoMessage.decode(readValue(buffer)!);
+      case 171:
+        return DirectAuthThemeMetricsMessage.decode(readValue(buffer)!);
+      case 172:
+        return DirectAuthThemeTextMetricsMessage.decode(readValue(buffer)!);
+      case 173:
+        return DirectAuthThemeCardMetricsMessage.decode(readValue(buffer)!);
+      case 174:
+        return DirectAuthThemeBrandMetricsMessage.decode(readValue(buffer)!);
+      case 175:
+        return DirectAuthThemeHeadingMetricsMessage.decode(readValue(buffer)!);
+      case 176:
+        return DirectAuthThemeSpacingMetricsMessage.decode(readValue(buffer)!);
+      case 177:
+        return DirectAuthThemeFieldsMetricsMessage.decode(readValue(buffer)!);
+      case 178:
+        return DirectAuthThemeButtonsMetricsMessage.decode(readValue(buffer)!);
+      case 179:
+        return DirectAuthThemeLinksMetricsMessage.decode(readValue(buffer)!);
+      case 180:
+        return DirectAuthThemeAlertsMetricsMessage.decode(readValue(buffer)!);
+      case 181:
+        return DirectAuthThemeCheckboxMetricsMessage.decode(readValue(buffer)!);
+      case 182:
+        return DirectAuthThemeMethodRowsMetricsMessage.decode(
+          readValue(buffer)!,
+        );
+      case 183:
+        return DirectAuthThemeCodesMetricsMessage.decode(readValue(buffer)!);
+      case 184:
+        return DirectAuthThemeQrMetricsMessage.decode(readValue(buffer)!);
+      case 185:
+        return DirectAuthThemeTabsMetricsMessage.decode(readValue(buffer)!);
+      case 186:
+        return DirectAuthThemeFooterMetricsMessage.decode(readValue(buffer)!);
+      case 187:
+        return DirectAuthThemeCompactMetricsMessage.decode(readValue(buffer)!);
+      case 188:
+        return EmailVerificationLinkMessage.decode(readValue(buffer)!);
+      case 189:
+        return PasswordResetLinkMessage.decode(readValue(buffer)!);
+      case 190:
+        return InvitationInfoMessage.decode(readValue(buffer)!);
+      case 191:
+        return AcceptedInvitationMessage.decode(readValue(buffer)!);
+      case 192:
+        return SsoRouteMessage.decode(readValue(buffer)!);
+      case 193:
+        return LinkedAccountMessage.decode(readValue(buffer)!);
+      case 194:
+        return DirectIdentityMessage.decode(readValue(buffer)!);
+      case 195:
+        return MfaEnrollmentTotpMessage.decode(readValue(buffer)!);
+      case 196:
+        return SignupFieldProblemMessage.decode(readValue(buffer)!);
+      case 197:
+        return AccountProfileMessage.decode(readValue(buffer)!);
+      case 198:
+        return AccountSecurityMessage.decode(readValue(buffer)!);
+      case 199:
+        return LinkableSocialProviderMessage.decode(readValue(buffer)!);
+      case 200:
+        return AccountSessionMessage.decode(readValue(buffer)!);
+      case 201:
+        return PageInfoMessage.decode(readValue(buffer)!);
+      case 202:
+        return AccountSessionPageMessage.decode(readValue(buffer)!);
+      case 203:
+        return AccountFactorMessage.decode(readValue(buffer)!);
+      case 204:
+        return EnrolledFactorMessage.decode(readValue(buffer)!);
+      case 205:
+        return TotpEnrollmentStartMessage.decode(readValue(buffer)!);
+      case 206:
+        return FactorEnrolledMessage.decode(readValue(buffer)!);
+      case 207:
+        return KeyEnrolledMessage.decode(readValue(buffer)!);
+      case 208:
+        return RecoveryCodesMessage.decode(readValue(buffer)!);
+      case 209:
+        return TrustedDeviceMessage.decode(readValue(buffer)!);
+      case 210:
+        return StepUpHeldMessage.decode(readValue(buffer)!);
+      case 211:
+        return FormListMessage.decode(readValue(buffer)!);
+      case 212:
+        return FormFormatsMessage.decode(readValue(buffer)!);
+      case 213:
+        return FormFormattedMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1198,5 +6887,2042 @@ abstract class CanopyFlutterApi {
         });
       }
     }
+  }
+}
+
+/// Calls from Dart to the native Direct API client. Every call names its
+/// client by the handle `open` returned, and fails as `CanopyHostApi`'s do.
+/// Nothing here sends a request of its own: each call is the native client's
+/// call of the same name.
+class CanopyDirectHostApi {
+  /// Constructor for [CanopyDirectHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  CanopyDirectHostApi({
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+  /// The handle of the native Direct API client for `configuration`, made the
+  /// first time it is asked for. The calling engine receives its changes from
+  /// then on.
+  Future<int> open(DirectConfigurationMessage configuration) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.open$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[configuration],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as int;
+  }
+
+  /// Whether this device can run a passkey: Android 9 and later through
+  /// Credential Manager, iOS 16 and later through iCloud Keychain. Read from
+  /// the device; it sends nothing and needs no client.
+  Future<bool> deviceSupportsPasskeys() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.deviceSupportsPasskeys$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<DirectSignInResultMessage> start(int client, String? url) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.start$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, url],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectSignInResultMessage;
+  }
+
+  Future<DirectAuthConfigMessage> getConfig(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getConfig$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectAuthConfigMessage;
+  }
+
+  Future<DirectAuthTextMessage> getText(
+    int client,
+    String? language,
+    String? form,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getText$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, language, form],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectAuthTextMessage;
+  }
+
+  Future<DirectAuthThemeMessage> getTheme(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getTheme$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectAuthThemeMessage;
+  }
+
+  Future<String> solveCaptcha(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.solveCaptcha$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
+  }
+
+  Future<SignInStepMessage> signInWithPassword(
+    int client,
+    String email,
+    String password,
+    String? captchaToken,
+    String? organization,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithPassword$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, password, captchaToken, organization],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<SignInStepMessage> signInWithSsoRecoveryCode(
+    int client,
+    String email,
+    String code,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithSsoRecoveryCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<SignInStepMessage> signUp(
+    int client,
+    String email,
+    String password,
+    String? firstName,
+    String? lastName,
+    Map<String, SignupAnswerMessage>? profile,
+    String? captchaToken,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signUp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[
+        client,
+        email,
+        password,
+        firstName,
+        lastName,
+        profile,
+        captchaToken,
+        language,
+      ],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<void> requestEmailCode(
+    int client,
+    String email,
+    String? captchaToken,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestEmailCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, captchaToken, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<SignInStepMessage> signInWithEmailCode(
+    int client,
+    String email,
+    String code,
+    String? organization,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithEmailCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, code, organization],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<SignInStepMessage> verifyMfaCode(
+    int client,
+    String challengeToken,
+    MfaCodeFactorMessage factor,
+    String code,
+    bool? rememberDevice,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyMfaCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, challengeToken, factor, code, rememberDevice],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<SignInStepMessage> verifyMfaWebAuthn(
+    int client,
+    String challengeToken,
+    bool? rememberDevice,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyMfaWebAuthn$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, challengeToken, rememberDevice],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<void> sendMfaEmailCode(
+    int client,
+    String challengeToken,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.sendMfaEmailCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, challengeToken, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<SignInStepMessage> enrollTotp(
+    int client,
+    String enrollmentToken,
+    String code,
+    String? label,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.enrollTotp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, enrollmentToken, code, label],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<SignInStepMessage> enrollWebAuthn(
+    int client,
+    String enrollmentToken,
+    String? label,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.enrollWebAuthn$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, enrollmentToken, label],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<SignInStepMessage> signInWithPasskey(
+    int client,
+    String? organization,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithPasskey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, organization],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<SignInStepMessage> completeProfile(
+    int client,
+    String completionToken,
+    String? firstName,
+    String? lastName,
+    Map<String, SignupAnswerMessage>? profile,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.completeProfile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, completionToken, firstName, lastName, profile],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<SignInStepMessage> switchOrganization(
+    int client,
+    String organizationId,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.switchOrganization$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, organizationId],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SignInStepMessage;
+  }
+
+  Future<void> signOut(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signOut$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> verifyEmail(int client, String token) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyEmail$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, token],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> verifyEmailCode(int client, String email, String code) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyEmailCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> resendVerificationEmail(
+    int client,
+    String email,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resendVerificationEmail$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<EmailVerificationLinkMessage> checkEmailVerificationLink(
+    int client,
+    String token,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.checkEmailVerificationLink$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, token],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as EmailVerificationLinkMessage;
+  }
+
+  Future<void> resendVerificationLink(
+    int client,
+    String token,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resendVerificationLink$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, token, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> requestPasswordReset(
+    int client,
+    String email,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestPasswordReset$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> requestPasswordResetCode(
+    int client,
+    String email,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestPasswordResetCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<PasswordResetLinkMessage> checkPasswordResetLink(
+    int client,
+    String token,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.checkPasswordResetLink$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, token],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as PasswordResetLinkMessage;
+  }
+
+  Future<void> resetPassword(int client, String token, String password) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resetPassword$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, token, password],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> resetPasswordWithCode(
+    int client,
+    String email,
+    String code,
+    String password,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resetPasswordWithCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email, code, password],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<String?> getAccessToken(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getAccessToken$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  Future<void> refresh(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.refresh$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<DirectSnapshotMessage> getSnapshot(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getSnapshot$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectSnapshotMessage;
+  }
+
+  Future<bool> isSignedIn(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.isSignedIn$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<DirectIdentityMessage?> getIdentity(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getIdentity$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as DirectIdentityMessage?;
+  }
+
+  Future<Map<String, Object?>?> getAccessTokenClaims(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getAccessTokenClaims$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return (pigeonVar_replyValue as Map<Object?, Object?>?)
+        ?.cast<String, Object?>();
+  }
+
+  /// Every check of one Dart frame, asked of the native client at once and
+  /// answered in order, as `CanopyHostApi.checkPermissions` is.
+  Future<List<CheckResultMessage>> checkPermissions(
+    int client,
+    List<CheckMessage> checks,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.checkPermissions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, checks],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<CheckResultMessage>();
+  }
+
+  Future<PermissionStateMessage> getPermissionState(
+    int client,
+    CheckMessage check,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getPermissionState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, check],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as PermissionStateMessage;
+  }
+
+  Future<List<String>> listPermissions(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listPermissions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+  }
+
+  Future<List<OrganizationMessage>> listOrganizations(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listOrganizations$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<OrganizationMessage>();
+  }
+
+  Future<OrganizationsStateMessage> getOrganizationsState(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getOrganizationsState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as OrganizationsStateMessage;
+  }
+
+  Future<InvitationInfoMessage> getInvitation(int client, String token) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getInvitation$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, token],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as InvitationInfoMessage;
+  }
+
+  Future<AcceptedInvitationMessage> acceptInvitation(
+    int client,
+    String token,
+    String? firstName,
+    String? lastName,
+    Map<String, SignupAnswerMessage>? profile,
+    String? password,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.acceptInvitation$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[
+        client,
+        token,
+        firstName,
+        lastName,
+        profile,
+        password,
+        language,
+      ],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AcceptedInvitationMessage;
+  }
+
+  Future<SsoRouteMessage> resolveSso(int client, String email) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resolveSso$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, email],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SsoRouteMessage;
+  }
+
+  Future<String> ssoSignInUrl(
+    int client,
+    String connectionId,
+    SsoTypeMessage type,
+    String returnUrl,
+    String? organization,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.ssoSignInUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, connectionId, type, returnUrl, organization, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
+  }
+
+  Future<String> socialSignInUrl(
+    int client,
+    String provider,
+    String returnUrl,
+    String? organization,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.socialSignInUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, provider, returnUrl, organization, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
+  }
+
+  Future<DirectSignInResultMessage> signInWithSso(
+    int client,
+    String connectionId,
+    SsoTypeMessage type,
+    String returnUrl,
+    String? organization,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithSso$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, connectionId, type, returnUrl, organization, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectSignInResultMessage;
+  }
+
+  Future<DirectSignInResultMessage> signInWithSocial(
+    int client,
+    String provider,
+    String returnUrl,
+    String? organization,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithSocial$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, provider, returnUrl, organization, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectSignInResultMessage;
+  }
+
+  Future<AccountProfileMessage> getProfile(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getProfile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccountProfileMessage;
+  }
+
+  /// `null` as an answer in `profile` clears it.
+  Future<AccountProfileMessage> updateProfile(
+    int client,
+    String? firstName,
+    String? lastName,
+    Map<String, SignupAnswerMessage?>? profile,
+    int version,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.updateProfile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, firstName, lastName, profile, version],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccountProfileMessage;
+  }
+
+  Future<AccountSecurityMessage> getSecurity(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getSecurity$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccountSecurityMessage;
+  }
+
+  Future<void> changePassword(
+    int client,
+    String currentPassword,
+    String newPassword,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.changePassword$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, currentPassword, newPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> setPassword(int client, String newPassword) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.setPassword$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, newPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> requestEmailChange(
+    int client,
+    String newEmail,
+    String? currentPassword,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestEmailChange$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, newEmail, currentPassword, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> confirmEmailChange(int client, String code) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.confirmEmailChange$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<AccountSessionPageMessage> listSessions(
+    int client,
+    int? page,
+    int? take,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listSessions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, page, take],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccountSessionPageMessage;
+  }
+
+  Future<void> revokeSession(int client, String id) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, id],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<int> revokeOtherSessions(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeOtherSessions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as int;
+  }
+
+  Future<void> revokeAllSessions(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeAllSessions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<List<AccountFactorMessage>> listMfaFactors(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listMfaFactors$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>)
+        .cast<AccountFactorMessage>();
+  }
+
+  Future<TotpEnrollmentStartMessage> startTotpEnrollment(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.startTotpEnrollment$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as TotpEnrollmentStartMessage;
+  }
+
+  Future<FactorEnrolledMessage> verifyTotpEnrollment(
+    int client,
+    String enrollmentToken,
+    String code,
+    String label,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyTotpEnrollment$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, enrollmentToken, code, label, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as FactorEnrolledMessage;
+  }
+
+  Future<void> removeMfaFactor(int client, String id, String? language) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.removeMfaFactor$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, id, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<KeyEnrolledMessage> addSecurityKey(
+    int client,
+    String label,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.addSecurityKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, label, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as KeyEnrolledMessage;
+  }
+
+  Future<KeyEnrolledMessage> addSignInPasskey(
+    int client,
+    String label,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.addSignInPasskey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, label, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as KeyEnrolledMessage;
+  }
+
+  Future<RecoveryCodesMessage> regenerateRecoveryCodes(
+    int client,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.regenerateRecoveryCodes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as RecoveryCodesMessage;
+  }
+
+  Future<List<TrustedDeviceMessage>> listTrustedDevices(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listTrustedDevices$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>)
+        .cast<TrustedDeviceMessage>();
+  }
+
+  Future<void> revokeTrustedDevice(int client, String id) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeTrustedDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, id],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> revokeAllTrustedDevices(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeAllTrustedDevices$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<StepUpHeldMessage> stepUpWithTotp(int client, String code) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithTotp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<StepUpHeldMessage> stepUpWithRecoveryCode(
+    int client,
+    String code,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithRecoveryCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<StepUpHeldMessage> stepUpWithPassword(
+    int client,
+    String password,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithPassword$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, password],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<void> sendStepUpEmailCode(int client, String? language) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.sendStepUpEmailCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<StepUpHeldMessage> stepUpWithEmailCode(int client, String code) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithEmailCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<StepUpHeldMessage> stepUpWithPasskey(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithPasskey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<bool> hasStepUp(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.hasStepUp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> clearStepUp(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.clearStepUp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<List<LinkedAccountMessage>> listLinkedAccounts(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listLinkedAccounts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>)
+        .cast<LinkedAccountMessage>();
+  }
+
+  Future<void> unlinkSocialAccount(
+    int client,
+    String id,
+    String? currentPassword,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.unlinkSocialAccount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, id, currentPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<String> socialLinkUrl(
+    int client,
+    String provider,
+    String returnUrl,
+    String? currentPassword,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.socialLinkUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, provider, returnUrl, currentPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
+  }
+
+  Future<DirectSignInResultMessage> linkSocialAccount(
+    int client,
+    String provider,
+    String returnUrl,
+    String? currentPassword,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.linkSocialAccount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, provider, returnUrl, currentPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectSignInResultMessage;
+  }
+}
+
+/// Calls from the native Direct API client to Dart.
+abstract class CanopyDirectFlutterApi {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  /// The session, a permission answer or the organizations changed;
+  /// `snapshot` is the session now.
+  void onChange(int client, DirectSnapshotMessage snapshot);
+
+  /// The session ended on its own: Canopy refused a refresh, the person ended
+  /// every session, or Canopy refused a call because the session is over.
+  void onSessionEnd(int client, ErrorMessage error);
+
+  static void setUp(
+    CanopyDirectFlutterApi? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty
+        ? '.$messageChannelSuffix'
+        : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectFlutterApi.onChange$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final int arg_client = args[0]! as int;
+          final DirectSnapshotMessage arg_snapshot =
+              args[1]! as DirectSnapshotMessage;
+          try {
+            api.onChange(arg_client, arg_snapshot);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectFlutterApi.onSessionEnd$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final int arg_client = args[0]! as int;
+          final ErrorMessage arg_error = args[1]! as ErrorMessage;
+          try {
+            api.onSessionEnd(arg_client, arg_error);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+  }
+}
+
+/// What the sign-in form hands to the system, and the device's own formats
+/// for the form's language. None of these sends a request.
+class CanopyFormHostApi {
+  /// Constructor for [CanopyFormHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  CanopyFormHostApi({
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+  /// Opens `url` in the app that handles it; `false` when none does.
+  Future<bool> openUrl(String url) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.openUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[url],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Puts `text` on the clipboard as the Canopy SDK's own form does: on
+  /// Android marked sensitive, so the system keeps it out of its preview.
+  Future<void> copy(String text) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.copy$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[text],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Offers `text` to the system's share sheet.
+  Future<void> share(String text) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.share$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[text],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Lists, numbers and days as the device writes them in a language:
+  /// Android's ICU formats and iOS's Foundation formatters.
+  Future<FormFormattedMessage> format(FormFormatsMessage request) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.format$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[request],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as FormFormattedMessage;
   }
 }

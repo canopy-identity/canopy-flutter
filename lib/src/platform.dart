@@ -32,11 +32,42 @@ final class SessionEndEvent extends PlatformEvent {
   final ErrorMessage error;
 }
 
+/// Something the native side reported about one Direct API client. Its
+/// handles are apart from the hosted clients': each kind counts its own.
+@immutable
+sealed class DirectPlatformEvent {
+  const DirectPlatformEvent(this.client);
+
+  /// The handle of the Direct API client it is about.
+  final int client;
+}
+
+/// A Direct API client's session, a permission answer or the organizations
+/// changed.
+final class DirectChangeEvent extends DirectPlatformEvent {
+  /// A change of `client`, whose session is now `snapshot`.
+  const DirectChangeEvent(super.client, this.snapshot);
+
+  /// The session after the change.
+  final DirectSnapshotMessage snapshot;
+}
+
+/// A Direct API client's session ended on its own.
+final class DirectSessionEndEvent extends DirectPlatformEvent {
+  /// The end of `client`'s session, for `error`.
+  const DirectSessionEndEvent(super.client, this.error);
+
+  /// Why it ended.
+  final ErrorMessage error;
+}
+
 /// The native side of the SDK, as the Dart API reaches it: the generated
 /// channel on a device, a fake in tests.
 ///
 /// Each call mirrors one call of `CanopyHostApi` in `messages.g.dart`, and
-/// [events] carries what `CanopyFlutterApi` receives.
+/// [events] carries what `CanopyFlutterApi` receives. The Direct API's calls
+/// are [direct]'s, and [directEvents] carries what `CanopyDirectFlutterApi`
+/// receives. The sign-in form's calls are [form]'s.
 abstract class CanopyPlatform {
   /// The platform every new client uses: the channel to the native SDK.
   static CanopyPlatform get instance => _instance ??= PigeonCanopyPlatform();
@@ -103,6 +134,15 @@ abstract class CanopyPlatform {
 
   /// See `CanopyClient.getOrganizationsState`.
   Future<OrganizationsStateMessage> getOrganizationsState(int client);
+
+  /// The Direct API's calls, one per call of `CanopyDirectClient`.
+  CanopyDirectHostApi get direct;
+
+  /// What the native side reports about every Direct API client.
+  Stream<DirectPlatformEvent> get directEvents;
+
+  /// The sign-in form's hand-offs to the system and the device's formats.
+  CanopyFormHostApi get form;
 }
 
 /// The platform on a device: the channel Pigeon generates.
@@ -110,17 +150,31 @@ class PigeonCanopyPlatform extends CanopyPlatform implements CanopyFlutterApi {
   /// Listens for the native side's notifications from now on.
   PigeonCanopyPlatform() {
     CanopyFlutterApi.setUp(this);
+    CanopyDirectFlutterApi.setUp(_DirectReceiver(_directEvents));
   }
 
   final CanopyHostApi _host = CanopyHostApi();
 
-  // Never closed: it lives as long as the app, as the channel does.
+  @override
+  final CanopyDirectHostApi direct = CanopyDirectHostApi();
+
+  @override
+  final CanopyFormHostApi form = CanopyFormHostApi();
+
+  // Never closed: they live as long as the app, as the channel does.
   // ignore: close_sinks
   final StreamController<PlatformEvent> _events =
       StreamController<PlatformEvent>.broadcast();
 
+  // ignore: close_sinks
+  final StreamController<DirectPlatformEvent> _directEvents =
+      StreamController<DirectPlatformEvent>.broadcast();
+
   @override
   Stream<PlatformEvent> get events => _events.stream;
+
+  @override
+  Stream<DirectPlatformEvent> get directEvents => _directEvents.stream;
 
   @override
   void onChange(int client, SnapshotMessage snapshot) {
@@ -189,6 +243,25 @@ class PigeonCanopyPlatform extends CanopyPlatform implements CanopyFlutterApi {
   @override
   Future<OrganizationsStateMessage> getOrganizationsState(int client) =>
       _host.getOrganizationsState(client);
+}
+
+/// What `CanopyDirectFlutterApi` receives, passed on as events. Apart from
+/// [PigeonCanopyPlatform], whose `onChange` and `onSessionEnd` take the hosted
+/// clients' messages.
+class _DirectReceiver implements CanopyDirectFlutterApi {
+  _DirectReceiver(this._events);
+
+  final StreamController<DirectPlatformEvent> _events;
+
+  @override
+  void onChange(int client, DirectSnapshotMessage snapshot) {
+    _events.add(DirectChangeEvent(client, snapshot));
+  }
+
+  @override
+  void onSessionEnd(int client, ErrorMessage error) {
+    _events.add(DirectSessionEndEvent(client, error));
+  }
 }
 
 /// The code the native side gives every failure it reports as a Canopy error.

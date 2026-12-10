@@ -65,7 +65,17 @@ about uncommitted changes to tracked files, so run it on a clean tree.
   fake platform (`test/support/fake_platform.dart`) that stands in for the
   native side. They prove what the Dart side sends and how it reads what comes
   back: the calls, the errors, the change stream, and that the checks one
-  frame asks for cross in one message.
+  frame asks for cross in one message, for `CanopyClient` and
+  `CanopyDirectClient` alike.
+- The sign-in form's tests are in `test/form/`. The model's tests describe
+  every screen from the Environment's configuration and words. The widget
+  tests in `test/form/views/` draw each of the form's states
+  (`test/support/form_catalog.dart`) and find every heading, field, button,
+  link and line by its words or the name a screen reader hears; a dozen
+  representative states again dark, right to left, with an app's brand, at
+  twice the text size, on a narrow phone and with no card; and the menu, the
+  actions row, the keyboard, the look's precedence, the three kinds of app,
+  restoration and the hand-offs to the system. They use no golden images.
 - The native unit tests prove that one message's checks leave the device in
   one evaluate request: Android in `android/src/test/`, run through the
   example's Gradle build; iOS in `example/ios/RunnerTests/`, run by
@@ -74,11 +84,55 @@ about uncommitted changes to tracked files, so run it on a clean tree.
   in the native SDK's own storage format, which is not a published contract:
   when a native SDK changes it, these tests fail first, and are updated with
   the pin.
+- The native unit tests also prove the Direct API side of the channel: each
+  call of `DirectCalls`, on a real `CanopyDirectClient` made through its
+  public constructor, crosses as the message Dart reads, and a failure as the
+  channel error Dart reads (`DirectBridgeTest` and `DirectAccountBridgeTest`
+  on Android, `DirectBridgeTests` and `DirectAccountBridgeTests` on iOS). They replay Canopy's Direct API conformance
+  cases through the same calls, against a loopback server that checks each
+  request and answers with the recorded response (`DirectConformanceTest` on
+  Android, `DirectConformanceTests` on iOS). A case the bridge cannot reach is
+  skipped with its reason: a capability the client lacks (cookies, a web
+  form, a passkey ceremony, which runs through the platform's authenticator),
+  or a clock the public constructor does not let a test
+  move. On Android the tests run on the JVM, which cannot write the
+  Keystore-sealed store that keeps a sign-in's pending `state` and the
+  remembered device, and which drops the body of a 401 answer to a request
+  that sends one, so the cases that need either are skipped there and run on
+  iOS. The JVM also refuses a `PATCH`, so saving the profile is proved on
+  Android by the integration tests.
+- The native unit tests also prove the form's side of the channel: the
+  device's formats for a language's numbers, days and lists
+  (`FormHostTest` on Android, `FormHostTests` on iOS), and on Android that a
+  copied value is marked with the system's own sensitive key.
 - `example/integration_test/` runs the plugin on a device (through Xcode's
   test runner on iOS, `flutter test` on Android), against the native
   SDK, with no Canopy server: the plugin registers, a session restores as
   signed out, a check while signed out, an issuer that cannot be reached and
-  one that refuses, and the change stream.
+  one that refuses, and the change stream; and for the Direct API client,
+  starting with nothing stored, a base URL that cannot be reached, a refused
+  sign-up carrying its fields, and a sign-in, against a server on the
+  device's loopback; and for the sign-in form, the device's formats, a
+  link no app opens and a value copied to the clipboard.
+
+## The conformance cases
+
+`test/resources/direct-conformance.json` holds Canopy's Direct API
+conformance cases, the bundle the native SDKs replay. It is copied, never
+edited by hand, from the `canopy-android` release the plugin builds on, and
+copied again whenever that pin is raised:
+
+```bash
+cp <canopy-android checkout at the pinned tag>/canopy/src/test/resources/direct-conformance.json test/resources/
+```
+
+`canopy-ios` keeps the same file at
+`Tests/CanopyTests/Resources/direct-conformance.json`; the two are identical
+for releases built from the same Canopy API. The Android tests read it from
+the test classpath (`android/build.gradle.kts` adds the directory), and the
+iOS tests from its path in the checkout. It is not published:
+`test/resources/.pubignore` names it, so `dart pub publish --dry-run` lists
+no `direct-conformance.json` among the package's files.
 
 ## The channel
 

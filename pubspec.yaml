@@ -2,7 +2,7 @@ name: canopy_flutter
 description: >-
   The official Flutter SDK for Canopy, hierarchical identity and access
   management for B2B SaaS, on iOS and Android.
-version: 0.2.2
+version: 0.3.0
 homepage: https://github.com/canopy-identity/canopy-flutter
 repository: https://github.com/canopy-identity/canopy-flutter
 issue_tracker: https://github.com/canopy-identity/canopy-flutter/issues

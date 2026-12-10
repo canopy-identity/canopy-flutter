@@ -4,6 +4,9 @@ import 'package:canopy_flutter/src/messages.g.dart';
 import 'package:canopy_flutter/src/platform.dart';
 import 'package:flutter/services.dart';
 
+import 'fake_direct_host.dart';
+import 'fake_form_host.dart';
+
 /// One call the Dart API made of the native side.
 class Call {
   Call(this.method, [this.arguments = const []]);
@@ -24,6 +27,27 @@ class FakePlatform extends CanopyPlatform {
   final List<Call> calls = [];
   final StreamController<PlatformEvent> _events =
       StreamController<PlatformEvent>.broadcast(sync: true);
+  final StreamController<DirectPlatformEvent> _directEvents =
+      StreamController<DirectPlatformEvent>.broadcast(sync: true);
+
+  /// The Direct API's side.
+  @override
+  final FakeDirectHost direct = FakeDirectHost();
+
+  /// The sign-in form's side.
+  @override
+  final FakeFormHost form = FakeFormHost();
+
+  @override
+  Stream<DirectPlatformEvent> get directEvents => _directEvents.stream;
+
+  void sendDirectChange(DirectSnapshotMessage snapshot, {int? client}) {
+    _directEvents.add(DirectChangeEvent(client ?? direct.handle, snapshot));
+  }
+
+  void sendDirectSessionEnd(ErrorMessage error, {int? client}) {
+    _directEvents.add(DirectSessionEndEvent(client ?? direct.handle, error));
+  }
 
   /// What `getSnapshot` answers.
   SnapshotMessage snapshot = SnapshotMessage(status: StatusMessage.loading);
@@ -63,7 +87,10 @@ class FakePlatform extends CanopyPlatform {
     _events.add(SessionEndEvent(client ?? handle, error));
   }
 
-  Future<void> close() => _events.close();
+  Future<void> close() async {
+    await _events.close();
+    await _directEvents.close();
+  }
 
   static String key(CheckMessage check) =>
       '${check.permission}@${check.nodeId}';

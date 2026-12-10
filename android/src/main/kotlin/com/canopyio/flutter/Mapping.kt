@@ -16,7 +16,7 @@ internal const val CANOPY_ERROR_CODE = "canopy"
 
 /** Any failure as the SDK would report it: a [CanopyError] as it is, anything else as a refusal. */
 internal fun canopyErrorOf(error: Throwable): CanopyError =
-    error as? CanopyError ?: CanopyError.Refused("server_error", error.toString(), null, null)
+    error as? CanopyError ?: CanopyError.Refused("server_error", error.toString(), null, null, null)
 
 internal fun CanopyError.toMessage(): ErrorMessage =
     when (this) {
@@ -27,6 +27,8 @@ internal fun CanopyError.toMessage(): ErrorMessage =
                 detail = description,
                 status = status?.toLong(),
                 retryAfterSeconds = retryAfterSeconds,
+                signupFieldProblems = signupFieldProblems.map { it.toMessage() },
+                effectiveTo = details?.effectiveTo,
             )
         is CanopyError.Unreachable ->
             ErrorMessage(kind = ErrorKind.UNREACHABLE, url = url, reason = reason)

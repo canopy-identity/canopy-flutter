@@ -9,6 +9,99 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
+### Added
+
+- `CanopyDirectClient`, for an app that draws its own sign-in form and signs
+  people in through Canopy's Direct API with a publishable key marked native.
+  It reaches the Direct API client of `canopy-android` and `canopy-ios`, which
+  keep the session as the hosted client's does: the refresh token never
+  reaches Dart, and the access token only through `getAccessToken`. It covers
+  starting and restoring a session, the Environment's configuration, words and
+  theme, CAPTCHA, password, emailed-code, passkey and SSO recovery-code
+  sign-in, sign-up, second-factor challenges and enrollment, profile
+  completion, organizations, email verification, password reset, invitations,
+  single sign-on and social sign-in, the session, and permission checks, with
+  each step a `CanopySignInStep` and each failure a `CanopyException`.
+- `CanopyException.signupFieldProblems`: the sign-up fields a refusal names,
+  each with why it was refused.
+- `CanopyException.effectiveTo`: when the access an invitation offered ended,
+  as an ISO 8601 time, for an invitation refused with `invite.window_ended`.
+- `CanopyDirectClient.deviceSupportsPasskeys()`: whether this device can run
+  a passkey (Android 9 and later, iOS 16 and later). Show a passkey control
+  only when it and `nativePasskeysAvailable` are both `true`.
+- `CanopySignIn`, Canopy's sign-in form drawn as Flutter widgets in the
+  app's own screen over a `CanopyDirectClient`, in the Environment's look and
+  languages: password, emailed-code, passkey, social and single sign-on
+  sign-in, sign-up with the Environment's own fields, email verification,
+  password reset, second factors and their set-up, profile completion and
+  invitations. It reports how it ended to `onOutcome`
+  (`CanopySignInOutcomeSignedIn`, `CanopySignInOutcomeCancelled` or
+  `CanopySignInOutcomeFailed`), opens where `CanopySignInStart` says, and
+  takes `CanopySignInOptions`. It keeps its screen across rebuilds, rotation
+  and the background, and with a `restorationId` across the end of the app's
+  process. It works in a `MaterialApp`, a `CupertinoApp` or a `WidgetsApp`.
+- `CanopyFormAppearance` and `CanopyColorPair`: the app's colors, radii, fonts
+  and logo laid over the Environment's look, value by value, from the
+  widget's `appearance`, then from the nearest `CanopyFormAppearanceScope`,
+  which sets one for every form below it. The form never reads the app's
+  Material or Cupertino theme, so it takes the same appearance in any kind of
+  app; an app that wants its theme's colors fills the appearance from it.
+  Light or dark follows the appearance, then the Environment, then the
+  device's setting. A button's, a method row's, a link's or a heading's words
+  wrap only between words: at the largest text sizes a word too wide for its
+  space is drawn smaller rather than broken. A tab's label stays whole on its one
+  line, drawn as much smaller as it must be to fit, never cut short.
+- `CanopyFormLayout`: a form as a card, with no card, or as the width
+  decides.
+- `CanopyDirectClient`'s account calls, for the signed-in person's own
+  account, through the Direct API client of `canopy-android` and
+  `canopy-ios`: the profile (`getProfile`, `updateProfile` with the version
+  read), what the account allows (`getSecurity`), the password and the email
+  address, sessions and trusted devices, second factors, security keys and
+  sign-in passkeys, recovery codes, step-up (`stepUpWithPasskey`,
+  `stepUpWithTotp`, `stepUpWithRecoveryCode`, `stepUpWithPassword`,
+  `sendStepUpEmailCode` and `stepUpWithEmailCode`, the proof held natively
+  and sent with each change) and linked social accounts. Each read is a
+  value class (`CanopyAccountProfile`, `CanopyAccountSecurity`,
+  `CanopyAccountSessionPage`, `CanopyAccountFactor`, `CanopyTrustedDevice`
+  and the rest).
+- `CanopyVersionMismatchException`: a `CanopyRefusedException` with the code
+  `version_mismatch`, thrown when a save is made over a record that changed
+  since it was read.
+- `CanopyAccount`, Canopy's account form drawn as Flutter widgets in the
+  app's own screen over a signed-in `CanopyDirectClient`, in the
+  Environment's look and wording: the address, the password, passkeys,
+  linked social accounts, two-step verification, recovery codes, signed-in
+  and trusted devices, and the profile. A change that needs fresh proof asks
+  for it on the form, then carries on; a profile save sends the version read
+  and, when someone else saved first, shows the current values with a
+  notice. It takes `CanopyAccountOptions`, opens on the tab
+  `CanopyAccountStart` names, tells `onOutcome` a `CanopyAccountOutcome`,
+  reports each `CanopyAccountScreen`, and keeps its tab and the profile's
+  unsaved edits through state restoration, never a password or a code.
+- On Android, the system's back goes back inside `CanopySignIn` and
+  `CanopyAccount` on a screen that shows a way back, doing what that link
+  does: a change screen goes back to the security settings, and a sign-in
+  screen with a back link goes back to signing in. An open menu closes first;
+  while a request is out back does nothing, as the link does. On a screen
+  with no way back, and with only Cancel, back is the app's. The iPhone's
+  back is unchanged.
+
+### Changed
+
+- The Android side now builds on `canopy-android` 0.3.0 and the iOS side on
+  `canopy-ios` 0.4.0, the releases that carry their Direct API clients. The
+  minimum Android and iOS versions are unchanged. On Android, 0.3.0 adds
+  AndroidX Credential Manager 1.6.0 (`androidx.credentials:credentials` and
+  `androidx.credentials:credentials-play-services-auth`) to your app for the
+  passkey prompts, which raises `androidx.core` to 1.15.0 and
+  `androidx.tracing` to 1.2.0. On iOS, every request now carries a
+  `User-Agent` naming the app, the device and the SDK, so the sessions and
+  remembered devices a sign-in opens are named for the device. Nothing you
+  write changes.
+
 ## [0.2.2] - 2026-12-05
 
 ### Changed

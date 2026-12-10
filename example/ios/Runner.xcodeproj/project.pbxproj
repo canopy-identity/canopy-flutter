@@ -9,6 +9,12 @@
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
+		9723D220FBC5E7D64F5BE27B /* CaseWorld.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14C3028B1EDC2A6E755FAAFB /* CaseWorld.swift */; };
+		660570D2B7BCD493F6116DF5 /* DirectBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FF5485B81633FFAF20148AA /* DirectBridgeTests.swift */; };
+		A1C0FFEE0000000000000001 /* DirectAccountBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000002 /* DirectAccountBridgeTests.swift */; };
+		A7F3C21E9B4D5E6F70812301 /* FormHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F3C21E9B4D5E6F70812302 /* FormHostTests.swift */; };
+		70675A536C3A2A63B60751BA /* DirectConformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58526B158B26789C3CEDF6C8 /* DirectConformanceTests.swift */; };
+		82E42BD5020D7CD859E24B41 /* DirectMessageJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2CC0EFE4C4D81BF3227C88E /* DirectMessageJSON.swift */; };
 		331C808C294A63AB00263BE5 /* IntegrationTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 331C807C294A618700263BE5 /* IntegrationTests.m */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
@@ -46,6 +52,12 @@
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
+		14C3028B1EDC2A6E755FAAFB /* CaseWorld.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseWorld.swift; sourceTree = "<group>"; };
+		3FF5485B81633FFAF20148AA /* DirectBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectBridgeTests.swift; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000002 /* DirectAccountBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectAccountBridgeTests.swift; sourceTree = "<group>"; };
+		A7F3C21E9B4D5E6F70812302 /* FormHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormHostTests.swift; sourceTree = "<group>"; };
+		58526B158B26789C3CEDF6C8 /* DirectConformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectConformanceTests.swift; sourceTree = "<group>"; };
+		F2CC0EFE4C4D81BF3227C88E /* DirectMessageJSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectMessageJSON.swift; sourceTree = "<group>"; };
 		331C807C294A618700263BE5 /* IntegrationTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = IntegrationTests.m; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
@@ -81,6 +93,12 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				14C3028B1EDC2A6E755FAAFB /* CaseWorld.swift */,
+				3FF5485B81633FFAF20148AA /* DirectBridgeTests.swift */,
+				A1C0FFEE0000000000000002 /* DirectAccountBridgeTests.swift */,
+				A7F3C21E9B4D5E6F70812302 /* FormHostTests.swift */,
+				58526B158B26789C3CEDF6C8 /* DirectConformanceTests.swift */,
+				F2CC0EFE4C4D81BF3227C88E /* DirectMessageJSON.swift */,
 				331C807C294A618700263BE5 /* IntegrationTests.m */,
 			);
 			path = RunnerTests;
@@ -281,6 +299,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				9723D220FBC5E7D64F5BE27B /* CaseWorld.swift in Sources */,
+				660570D2B7BCD493F6116DF5 /* DirectBridgeTests.swift in Sources */,
+				A1C0FFEE0000000000000001 /* DirectAccountBridgeTests.swift in Sources */,
+				A7F3C21E9B4D5E6F70812301 /* FormHostTests.swift in Sources */,
+				70675A536C3A2A63B60751BA /* DirectConformanceTests.swift in Sources */,
+				82E42BD5020D7CD859E24B41 /* DirectMessageJSON.swift in Sources */,
 				331C808C294A63AB00263BE5 /* IntegrationTests.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
