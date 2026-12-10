@@ -1,3 +1,4 @@
+import 'direct_api_types.dart';
 import 'messages.g.dart';
 
 /// Everything the SDK throws or reports, carrying the same error codes as
@@ -20,6 +21,16 @@ sealed class CanopyException implements Exception {
   /// Seconds to wait before asking again, from a response's `Retry-After`.
   double? get retryAfterSeconds => null;
 
+  /// The sign-up fields a refusal names (`auth.signup_fields_invalid`), each
+  /// with why it was refused, so a form can mark each field. Empty for every
+  /// other error.
+  List<CanopySignupFieldProblem> get signupFieldProblems => const [];
+
+  /// When the access an invitation offered ended, as an ISO 8601 time, for an
+  /// invitation refused with `invite.window_ended`, so a form can say the day.
+  /// `null` for every other error.
+  String? get effectiveTo => null;
+
   /// True when the answer means the person has to sign in through the hosted
   /// pages: a sign-in with [code] `login_required` (a `CanopyPrompt.none`
   /// sign-in found no session), `interaction_required` or `consent_required`.
@@ -38,7 +49,14 @@ sealed class CanopyException implements Exception {
 /// `invalid_token`, `invalid_issuer`, `server_error` (a failure whose body
 /// names no code or is not JSON, or a failure on the device that is not
 /// Canopy's) and `session_changed` (a refresh or sign-in answered after the
-/// session it was asked for ended).
+/// session it was asked for ended). A `CanopyDirectClient` adds
+/// `session_revoked` (the person ended every session), `login_required` (a
+/// call that needs a session with nobody signed in, sending nothing),
+/// `captcha_unsupported` (a CAPTCHA challenge the client cannot answer),
+/// `passkey_cancelled` (the person dismissed the passkey or security key
+/// prompt, or no key on the device answers it) and `passkey_failed` (the
+/// device could not run the passkey ceremony). A refusal with the code
+/// `version_mismatch` is thrown as [CanopyVersionMismatchException].
 final class CanopyRefusedException extends CanopyException {
   /// A refusal with [code], and what else the answer gave.
   const CanopyRefusedException({
@@ -46,6 +64,8 @@ final class CanopyRefusedException extends CanopyException {
     this.description,
     this.status,
     this.retryAfterSeconds,
+    this.signupFieldProblems = const [],
+    this.effectiveTo,
   });
 
   @override
@@ -61,12 +81,39 @@ final class CanopyRefusedException extends CanopyException {
   final double? retryAfterSeconds;
 
   @override
+  final List<CanopySignupFieldProblem> signupFieldProblems;
+
+  @override
+  final String? effectiveTo;
+
+  @override
   String toString() {
     final detail = description == null ? '' : ': $description';
     final suffix = status == null ? '' : ' ($status)';
 
     return 'CanopyRefusedException: $code$detail$suffix';
   }
+}
+
+/// The record changed since it was read: Canopy refused a save sent with the
+/// version read before (`409`, the code `version_mismatch`), such as
+/// `CanopyDirectClient.updateProfile`'s. Read the record again and apply the
+/// change to what it says now. It carries nothing more to read.
+final class CanopyVersionMismatchException extends CanopyRefusedException {
+  /// A refused save, with what else the answer gave.
+  const CanopyVersionMismatchException({
+    super.description,
+    super.status,
+    super.retryAfterSeconds,
+  }) : super(code: versionMismatchCode);
+
+  /// The code Canopy gives a version mismatch.
+  static const String versionMismatchCode = 'version_mismatch';
+
+  @override
+  String toString() =>
+      'CanopyVersionMismatchException: the record changed since it was read'
+      '${status == null ? '' : ' ($status)'}';
 }
 
 /// No answer could be read from [url]: the request failed, or a successful
@@ -87,8 +134,9 @@ final class CanopyUnreachableException extends CanopyException {
       '$reason';
 }
 
-/// The person closed the browser without finishing. Nothing changed: show the
-/// sign-in button again.
+/// The person closed the browser without finishing (a hosted sign-in, or a
+/// `CanopyDirectClient` single sign-on or social sign-in). Nothing changed:
+/// show the sign-in button again.
 final class CanopyCancelledException extends CanopyException {
   /// The person closed the browser.
   const CanopyCancelledException();
@@ -119,12 +167,26 @@ final class CanopyUnsupportedRedirectException extends CanopyException {
 /// The exception a native error message describes.
 CanopyException exceptionOf(ErrorMessage message) {
   switch (message.kind) {
+    case ErrorKind.refused
+        when message.code == CanopyVersionMismatchException.versionMismatchCode:
+      return CanopyVersionMismatchException(
+        description: message.detail,
+        status: message.status,
+        retryAfterSeconds: message.retryAfterSeconds,
+      );
     case ErrorKind.refused:
       return CanopyRefusedException(
         code: message.code ?? 'server_error',
         description: message.detail,
         status: message.status,
         retryAfterSeconds: message.retryAfterSeconds,
+        signupFieldProblems: [
+          for (final problem
+              in message.signupFieldProblems ??
+                  const <SignupFieldProblemMessage>[])
+            signupFieldProblemOf(problem),
+        ],
+        effectiveTo: message.effectiveTo,
       );
     case ErrorKind.unreachable:
       return CanopyUnreachableException(

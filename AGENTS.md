@@ -27,6 +27,31 @@ Guidance for AI coding agents.
   the native tests reach the native SDK through its public API.
 - The iOS side is built through Swift Package Manager only. Do not add a
   CocoaPods spec: the Canopy SDK for iOS is not on CocoaPods.
+- The sign-in and account forms live in `lib/src/form/`: their models (the
+  `*_screen.dart`, `*_screens.dart`, `screens.dart`, `sign_in_model*.dart`
+  and `account_model*.dart` files) describe each screen as blocks, and the
+  views (`*_views.dart`, `screen_view.dart`) draw them, the same views for
+  both forms. A piece one form names after itself is renamed to a generic
+  name when the other reuses it, never copied; `form_host.dart` holds what
+  both widgets do around their screens. Every
+  measurement the views use comes from `stylesheet.dart` or the Environment's
+  theme, read through `resolved_theme.dart`, never a number written in a
+  view; the space between blocks is decided only in `screen_view.dart` and
+  `block_view.dart`. Marks are drawn in code (`marks.dart`): the form ships
+  no image or font.
+- The form takes its look from the Environment's theme and the app's
+  `CanopyFormAppearance` (the widget's, then the nearest
+  `CanopyFormAppearanceScope`'s), never from the app's Material or Cupertino
+  theme: its public API carries no Material or Cupertino type.
+- `package:flutter/material.dart` and `package:flutter/cupertino.dart` are
+  deprecated in favour of packages that would be dependencies. Only
+  `field_views.dart` imports them, with `// ignore: deprecated_member_use`
+  and a comment saying why: the text field, its selection handles, its
+  magnifier and its copy and paste menu are Material's, because the widgets
+  layer draws no handle, no magnifier and no menu on Android. The field
+  supplies the Material ancestor and localizations it needs. That is the one
+  rule silenced, and only on those imports; every other file in `lib/`
+  imports the widgets layer only.
 - Formatting is `dart format`; CI runs
   `dart format --output=none --set-exit-if-changed .`. `flutter analyze` fails
   on any issue, an info included; fix the cause rather than silencing a rule.

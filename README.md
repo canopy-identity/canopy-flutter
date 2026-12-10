@@ -15,10 +15,10 @@ Add it from pub.dev at an exact version, in your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  canopy_flutter: 0.2.2
+  canopy_flutter: 0.3.0
 ```
 
-Flutter 3.50.1 or later (Dart 3.14); Android 7.0 (API level 24) or later, with the app compiled against API level 36 or later and built with Kotlin 2.3 or later; and iOS 15 or later, with Swift Package Manager turned on. The plugin pins each native SDK to one exact version, `canopy-android` 0.2.1 and `canopy-ios` 0.3.0, and installing it adds those to your app. The Dart package itself depends on nothing beyond the Flutter SDK.
+Flutter 3.50.1 or later (Dart 3.14); Android 7.0 (API level 24) or later, with the app compiled against API level 36 or later and built with Kotlin 2.3 or later; and iOS 15 or later, with Swift Package Manager turned on. The plugin pins each native SDK to one exact version, `canopy-android` 0.3.0 and `canopy-ios` 0.4.0, and installing it adds those to your app. On Android that brings in what `canopy-android` depends on, among them AndroidX Credential Manager 1.6.0 (`androidx.credentials:credentials` and `androidx.credentials:credentials-play-services-auth`) for the passkey prompts, which raises `androidx.core` to 1.15.0; [its `runtime-dependencies.txt`](https://github.com/canopy-identity/canopy-android/blob/0.3.0/canopy/runtime-dependencies.txt) lists every module. The Dart package itself depends on nothing beyond the Flutter SDK.
 
 ### Android
 
@@ -208,11 +208,148 @@ CanopySignedIn(
 - `CanopySignedIn` and `CanopySignedOut` show their `child` while the session has that status, and their `fallback` (nothing, unless you give one) otherwise, including while the session is still being read. They ask the native side nothing.
 - `CanopyCan` shows its `child` once the person is known to hold the permission, and its `fallback` before that, when they do not, and when the check failed. It asks when it is first built, when its permission or node changes, and each time the client's `changes` stream emits, and those asks are answered from what the native SDK holds. A rebuild asks nothing, and every gate built in the same frame crosses to the native SDK in one message.
 
+## Sign-in form
+
+`CanopySignIn` is Canopy's sign-in form drawn as Flutter widgets in your own screen, in the Environment's look, over a `CanopyDirectClient`. It signs people in by password, emailed code, passkey, social and single sign-on, signs them up with the Environment's own fields, verifies their address, resets their password, asks for and sets up second factors, and accepts invitations, as the Environment allows each, in the Environment's languages. It draws its own background, scrolls, keeps its content clear of the system's bars and above the keyboard, and never closes itself: it tells `onOutcome` how it ended. On Android, on a screen that shows a way back to signing in, such as resetting a password, the system's back goes back to signing in as that link does; on any other screen, and with only Cancel, back is the app's, as it is on the iPhone.
+
+```dart
+import 'package:canopy_flutter/canopy_flutter.dart';
+import 'package:flutter/widgets.dart';
+
+class SignInScreen extends StatelessWidget {
+  const SignInScreen({super.key, required this.client, required this.onDone});
+
+  final CanopyDirectClient client;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) => CanopySignIn(
+    client: client,
+    restorationId: 'sign-in',
+    options: const CanopySignInOptions(
+      // One of the Environment's SSO return URLs. Without it the social and
+      // single sign-on buttons are absent.
+      returnUrl: 'com.example.app:/sso',
+    ),
+    onOutcome: (outcome) {
+      switch (outcome) {
+        case CanopySignInOutcomeSignedIn():
+          onDone();
+        case CanopySignInOutcomeCancelled():
+        case CanopySignInOutcomeFailed():
+          break;
+      }
+    },
+  );
+}
+```
+
+- `start` opens the form on sign-in (`CanopySignInStart.signIn`, the default), on sign-up (`CanopySignInStart.signUp`), or on the screen an emailed link leads to (`CanopySignInStart.link(url)`: email verification, a password reset or an invitation). A new `start` opens the form there anew.
+- `options` sets the `language` to show where the Environment offers it (else the device's first language it offers, else its default), an `organization` to sign straight into, the `returnUrl`, `showsCancel` for a form the app presents over itself, and `onScreenChange`, told each screen the form moves to.
+- `onOutcome` is told `CanopySignInOutcomeSignedIn` with the signed-in `identity` (the client already holds the session, so there is nothing to store), `CanopySignInOutcomeCancelled` after **Cancel**, or `CanopySignInOutcomeFailed` with the `error` when the form could not load. The form keeps showing a way to try again after a failed load, and every other refusal stays inside the form.
+- `layout` is `CanopyFormLayout.automatic` (a card centred on the background, edge to edge below the Environment's breakpoint, as the hosted pages draw it), `CanopyFormLayout.card` (the card at every width) or `CanopyFormLayout.bare` (no card, for a form inside a frame of your own). Set `avoidsInsets: false` where your screen already keeps the form clear of the system's bars and the keyboard.
+- The form keeps its screen, and what was typed, as the app rebuilds it, as the device turns and while the app is in the background. With a `restorationId`, under an app that restores its state (`restorationScopeId` on its `MaterialApp`, `CupertinoApp` or `WidgetsApp`), it also opens on the same screen, with the address and names typed, after the system ended the app's process. A password or a code is never kept.
+- It works in a `MaterialApp`, a `CupertinoApp` or a bare `WidgetsApp`, and supplies what its text fields need where the app does not.
+
+**Its look.** The Environment's branding sets the form's colors, fonts, radii, card and logo. `CanopyFormAppearance` lays your own over them: `colorScheme` (light, dark or the system's), `accent` (the button, links and focus ring), `buttonText`, `background`, `surface`, `text` (each a `CanopyColorPair` of a light and a dark color), `controlRadius`, `cardRadius`, `headingFontFamily`, `bodyFontFamily` and `logo`. Pass one to a single form as `appearance`, or set one for every form below a `CanopyFormAppearanceScope`. Each value is taken from the widget's `appearance` first, then from the nearest scope's, then from the Environment. The form never reads your app's theme: to draw it in your theme's colors, fill the appearance from your theme yourself.
+
+```dart
+import 'package:canopy_flutter/canopy_flutter.dart';
+import 'package:flutter/material.dart';
+
+final light = ThemeData(colorSchemeSeed: Colors.teal);
+final dark = ThemeData(
+  colorSchemeSeed: Colors.teal,
+  brightness: Brightness.dark,
+);
+
+MaterialApp(
+  theme: light,
+  darkTheme: dark,
+  // Every sign-in form in the app, in your theme's colors.
+  builder: (context, child) => CanopyFormAppearanceScope(
+    appearance: CanopyFormAppearance(
+      accent: CanopyColorPair(
+        light: light.colorScheme.primary,
+        dark: dark.colorScheme.primary,
+      ),
+      controlRadius: 8,
+    ),
+    child: child!,
+  ),
+  home: const HomeScreen(),
+);
+```
+
+The form is drawn dark or light by the appearance's `colorScheme` (`system` follows the device even where the Environment fixes a scheme), else the Environment's fixed scheme, else the device's setting.
+
+**What it hands to the system.** **Copy** puts a value on the clipboard (on Android marked sensitive, so the system does not show it in its preview), **Open authenticator app** opens the authenticator that takes the set-up link, and **Save or share** opens the share sheet. Lists, numbers and dates are written as the form's language writes them, by the device's own formatters.
+
+**Accessibility.** Every control is named and announced as its kind, refusals are announced as they appear, the form follows the device's text size and mirrors in a right-to-left language, the fields carry autofill hints (addresses, new and current passwords, one-time codes from SMS or email), and Return moves to the next field or sends the screen.
+
+## Account form
+
+`CanopyAccount` is Canopy's account form drawn as Flutter widgets in your own screen, in the Environment's look and wording, for the person signed in on a `CanopyDirectClient`. Its **Security** tab manages the address, the password, passkeys, linked social accounts, two-step verification (authenticator apps, security keys and recovery codes), signed-in devices and trusted devices; its **Profile** tab edits the name and the Environment's own profile fields. A change that needs fresh proof asks for it on the form, with the person's passkey, authenticator, recovery code, password or an emailed code, then carries on. It draws its own background, scrolls, keeps its content clear of the system's bars and above the keyboard, and never closes itself: it tells `onOutcome` when there is no session to show. On Android, on a change screen the system's back goes back to the security settings, as **Back to Security settings** does; on the tabs, back is the app's, as it is on the iPhone.
+
+```dart
+import 'package:canopy_flutter/canopy_flutter.dart';
+import 'package:flutter/widgets.dart';
+
+class AccountScreen extends StatelessWidget {
+  const AccountScreen({super.key, required this.client, required this.onSignedOut});
+
+  final CanopyDirectClient client;
+  final VoidCallback onSignedOut;
+
+  @override
+  Widget build(BuildContext context) => CanopyAccount(
+    client: client,
+    restorationId: 'account',
+    options: const CanopyAccountOptions(
+      // One of the Environment's SSO return URLs. Without it, linking a
+      // social account is absent.
+      returnUrl: 'com.example.app:/sso',
+    ),
+    onOutcome: (outcome) => onSignedOut(),
+  );
+}
+```
+
+- `options` sets the `language` to show where the Environment offers it (a new one shows the form's words in it, on the screen it is on), the tab it opens on (`initialScreen`: `CanopyAccountStart.security`, the default, or `CanopyAccountStart.profile`), the `returnUrl` linking comes back to, and `onScreenChange`, told each `CanopyAccountScreen` the form moves to.
+- `onOutcome` is told, once, `CanopyAccountOutcome.sessionEnded` when there is no session, or it ends while the form is open, and `CanopyAccountOutcome.signedOutEverywhere` after **Sign out everywhere else** with **Sign out this device too** ticked. The form then shows that the person is signed out; the app moves on.
+- A profile save sends the `version` it read. When someone else saved first, the form shows the current values with a notice saying so, and nothing is overwritten.
+- Adding a passkey or a security key runs the system's own prompt. Both are absent where the device cannot run a passkey (`deviceSupportsPasskeys()`) or the Environment has native passkeys off.
+- On a phone, a new address is confirmed by a code emailed to it; an authenticator is set up with **Open authenticator app** and a key to copy, with no QR code; new recovery codes offer **Copy** and **Save or share**.
+- `appearance`, `CanopyFormAppearanceScope`, `layout` and `avoidsInsets` work as they do for `CanopySignIn`.
+- The form keeps its screen, and what was typed, as the app rebuilds it, as the device turns and while the app is in the background. With a `restorationId`, under an app that restores its state, it also opens on the same tab, with the profile's unsaved edits, after the system ended the app's process. A change screen reopens on the **Security** tab, as the proof it was opened behind is not kept, and a password or a code is never kept. Taken out of the tree for good, the form drops the proof the client holds.
+- It works in a `MaterialApp`, a `CupertinoApp` or a bare `WidgetsApp`, and supplies what its text fields need where the app does not.
+
+## Account
+
+A signed-in `CanopyDirectClient` also manages the person's own account, through the Direct API client of `canopy-android` and `canopy-ios`. A call made while nobody is signed in throws `login_required` and sends nothing.
+
+- **Profile.** `getProfile()` reads the name, address, profile answers and `version`. `updateProfile(version: ...)` saves only what it is given (a `null` answer clears that field) and throws `CanopyVersionMismatchException` when the profile changed since it was read: read it again and show the new values.
+- **Security.** `getSecurity()` says what the person can do: add a second factor or a sign-in passkey, set or change a password, change the address, and which proofs a step-up takes (`stepUpProofs`). `changePassword`, `setPassword`, `requestEmailChange` and `confirmEmailChange` change the sign-in.
+- **Sessions and devices.** `listSessions(page: ..., take: ...)`, `revokeSession(id)`, `revokeOtherSessions()` (it returns how many ended), `revokeAllSessions()` (it ends this one too), `listTrustedDevices()`, `revokeTrustedDevice(id)` and `revokeAllTrustedDevices()`.
+- **Second factors and passkeys.** `listMfaFactors()`, `startTotpEnrollment()` then `verifyTotpEnrollment(...)`, `addSecurityKey(label: ...)`, `addSignInPasskey(label: ...)`, `removeMfaFactor(id: ...)` and `regenerateRecoveryCodes()`. The passkey prompt is the system's own.
+- **Step-up.** A change that needs fresh proof throws `mfa.step_up_required`. Prove it with `stepUpWithPasskey()`, `stepUpWithTotp(code)`, `stepUpWithRecoveryCode(code)`, `stepUpWithPassword(password)`, or `sendStepUpEmailCode()` then `stepUpWithEmailCode(code)`, and make the change again: the native client holds the proof until `expiresAt` and sends it with each change. `hasStepUp()` says whether one is held, and `clearStepUp()` forgets it.
+- **Linked accounts.** `listLinkedAccounts()`, `linkSocialAccount(provider: ..., returnUrl: ...)` (the browser opens over the app, as for social sign-in), and `unlinkSocialAccount(id: ...)`.
+
+```dart
+final profile = await client.getProfile();
+
+try {
+  await client.updateProfile(firstName: 'Ada', version: profile.version);
+} on CanopyVersionMismatchException {
+  // Someone else saved first: read the profile again.
+}
+```
+
 ## Errors
 
 Every failure is a `CanopyException`, carrying the same error codes as Canopy's other SDKs. Branch on `code`, never on a message.
 
-- `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response, and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently.
+- `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response, and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently. `CanopyVersionMismatchException` is the refusal of a save made over a record that changed since it was read (`version_mismatch`).
 - `CanopyUnreachableException`: no answer could be read. `url` names what was asked.
 - `CanopyCancelledException`: the person closed the sign-in without finishing. Nothing changed.
 - `CanopyUnsupportedRedirectException`: the redirect or sign-out address cannot receive an answer on this platform, such as an `http` address on Android.

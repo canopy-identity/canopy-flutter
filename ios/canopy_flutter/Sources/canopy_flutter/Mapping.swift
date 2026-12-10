@@ -20,13 +20,15 @@ func errorMessage(of error: any Error) -> ErrorMessage {
   }
 
   switch error {
-  case .refused(let code, let description, let status, let retryAfterSeconds):
+  case .refused(let code, let description, let status, let retryAfterSeconds, let details):
     return ErrorMessage(
       kind: .refused,
       code: code,
       detail: description,
       status: status.map { Int64($0) },
-      retryAfterSeconds: retryAfterSeconds
+      retryAfterSeconds: retryAfterSeconds,
+      signupFieldProblems: error.signupFieldProblems.map(\.channelMessage),
+      effectiveTo: details?.effectiveTo
     )
   case .unreachable(let url, let reason):
     return ErrorMessage(kind: .unreachable, url: url.absoluteString, reason: reason)

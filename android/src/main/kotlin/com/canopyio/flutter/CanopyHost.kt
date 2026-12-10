@@ -153,15 +153,26 @@ internal class CanopyHost(
         suspend fun askAll(
             client: CanopyClient,
             checks: List<CheckMessage>,
+        ): List<CheckResultMessage> = askAll(checks) { permission, nodeId ->
+            client.checkPermission(permission, nodeId)
+        }
+
+        /** [askAll] for any client's `checkPermission`: the hosted client's or the Direct one's. */
+        suspend fun askAll(
+            checks: List<CheckMessage>,
+            check: suspend (String, String?) -> Boolean,
         ): List<CheckResultMessage> = coroutineScope {
-            val answers = checks.map { check -> async { ask(client, check) } }
+            val answers = checks.map { message -> async { ask(message, check) } }
 
             answers.map { it.await() }
         }
 
-        private suspend fun ask(client: CanopyClient, check: CheckMessage): CheckResultMessage =
+        private suspend fun ask(
+            message: CheckMessage,
+            check: suspend (String, String?) -> Boolean,
+        ): CheckResultMessage =
             try {
-                CheckResultMessage(allowed = client.checkPermission(check.permission, check.nodeId))
+                CheckResultMessage(allowed = check(message.permission, message.nodeId))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
