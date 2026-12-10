@@ -220,6 +220,34 @@ enum OrganizationsStateKind: Int, CaseIterable {
   case error = 2
 }
 
+/// Which case of the native `SignInStep` a step is.
+enum SignInStepKind: Int, CaseIterable {
+  case signedIn = 0
+  case mfaRequired = 1
+  case mfaEnrollmentRequired = 2
+  case profileCompletionRequired = 3
+  case verifyEmail = 4
+}
+
+/// Which case of the native `DirectSignInResult` a result is.
+enum DirectSignInResultKind: Int, CaseIterable {
+  case step = 0
+  case signedOut = 1
+  case linked = 2
+  case error = 3
+}
+
+enum MfaCodeFactorMessage: Int, CaseIterable {
+  case totp = 0
+  case recoveryCode = 1
+  case emailOtp = 2
+}
+
+enum SsoTypeMessage: Int, CaseIterable {
+  case saml = 0
+  case oidc = 1
+}
+
 /// What a client is made from. Two clients with equal configurations share
 /// one native client.
 ///
@@ -291,6 +319,11 @@ struct ErrorMessage: Hashable, CustomStringConvertible {
   /// Unreachable: the address and why; unsupported redirect: the address.
   var url: String? = nil
   var reason: String? = nil
+  /// Refused: the sign-up fields the refusal names, from the Direct API.
+  var signupFieldProblems: [SignupFieldProblemMessage]? = nil
+  /// Refused: when the access an invitation offered ended, as an ISO 8601
+  /// time, for an invitation refused with `invite.window_ended`.
+  var effectiveTo: String? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -302,6 +335,8 @@ struct ErrorMessage: Hashable, CustomStringConvertible {
     let retryAfterSeconds: Double? = nilOrValue(pigeonVar_list[4])
     let url: String? = nilOrValue(pigeonVar_list[5])
     let reason: String? = nilOrValue(pigeonVar_list[6])
+    let signupFieldProblems: [SignupFieldProblemMessage]? = nilOrValue(pigeonVar_list[7])
+    let effectiveTo: String? = nilOrValue(pigeonVar_list[8])
 
     return ErrorMessage(
       kind: kind,
@@ -310,7 +345,9 @@ struct ErrorMessage: Hashable, CustomStringConvertible {
       status: status,
       retryAfterSeconds: retryAfterSeconds,
       url: url,
-      reason: reason
+      reason: reason,
+      signupFieldProblems: signupFieldProblems,
+      effectiveTo: effectiveTo
     )
   }
   func toList() -> [Any?] {
@@ -322,13 +359,15 @@ struct ErrorMessage: Hashable, CustomStringConvertible {
       retryAfterSeconds,
       url,
       reason,
+      signupFieldProblems,
+      effectiveTo,
     ]
   }
   static func == (lhs: ErrorMessage, rhs: ErrorMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.code, rhs.code) && MessagesPigeonInternal.deepEquals(lhs.detail, rhs.detail) && MessagesPigeonInternal.deepEquals(lhs.status, rhs.status) && MessagesPigeonInternal.deepEquals(lhs.retryAfterSeconds, rhs.retryAfterSeconds) && MessagesPigeonInternal.deepEquals(lhs.url, rhs.url) && MessagesPigeonInternal.deepEquals(lhs.reason, rhs.reason)
+    return MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.code, rhs.code) && MessagesPigeonInternal.deepEquals(lhs.detail, rhs.detail) && MessagesPigeonInternal.deepEquals(lhs.status, rhs.status) && MessagesPigeonInternal.deepEquals(lhs.retryAfterSeconds, rhs.retryAfterSeconds) && MessagesPigeonInternal.deepEquals(lhs.url, rhs.url) && MessagesPigeonInternal.deepEquals(lhs.reason, rhs.reason) && MessagesPigeonInternal.deepEquals(lhs.signupFieldProblems, rhs.signupFieldProblems) && MessagesPigeonInternal.deepEquals(lhs.effectiveTo, rhs.effectiveTo)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -340,10 +379,12 @@ struct ErrorMessage: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: retryAfterSeconds, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: url, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: reason, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: signupFieldProblems, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: effectiveTo, hasher: &hasher)
   }
 
   public var description: String {
-    return "ErrorMessage(kind: \(String(describing: kind)), code: \(String(describing: code)), detail: \(String(describing: detail)), status: \(String(describing: status)), retryAfterSeconds: \(String(describing: retryAfterSeconds)), url: \(String(describing: url)), reason: \(String(describing: reason)))"
+    return "ErrorMessage(kind: \(String(describing: kind)), code: \(String(describing: code)), detail: \(String(describing: detail)), status: \(String(describing: status)), retryAfterSeconds: \(String(describing: retryAfterSeconds)), url: \(String(describing: url)), reason: \(String(describing: reason)), signupFieldProblems: \(String(describing: signupFieldProblems)), effectiveTo: \(String(describing: effectiveTo)))"
   }
 }
 
@@ -715,6 +756,3589 @@ struct OrganizationsStateMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// What a Direct API client is made from. Two clients with equal
+/// configurations share one native client.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectConfigurationMessage: Hashable, CustomStringConvertible {
+  var publishableKey: String
+  var baseUrl: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectConfigurationMessage? {
+    let publishableKey = pigeonVar_list[0] as! String
+    let baseUrl = pigeonVar_list[1] as! String
+
+    return DirectConfigurationMessage(
+      publishableKey: publishableKey,
+      baseUrl: baseUrl
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      publishableKey,
+      baseUrl,
+    ]
+  }
+  static func == (lhs: DirectConfigurationMessage, rhs: DirectConfigurationMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.publishableKey, rhs.publishableKey) && MessagesPigeonInternal.deepEquals(lhs.baseUrl, rhs.baseUrl)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectConfigurationMessage")
+    MessagesPigeonInternal.deepHash(value: publishableKey, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: baseUrl, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectConfigurationMessage(publishableKey: \(String(describing: publishableKey)), baseUrl: \(String(describing: baseUrl)))"
+  }
+}
+
+/// The session of a Direct API client: the signed-in person, never a token.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectSnapshotMessage: Hashable, CustomStringConvertible {
+  var status: StatusMessage
+  var identity: DirectIdentityMessage? = nil
+  var error: ErrorMessage? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectSnapshotMessage? {
+    let status = pigeonVar_list[0] as! StatusMessage
+    let identity: DirectIdentityMessage? = nilOrValue(pigeonVar_list[1])
+    let error: ErrorMessage? = nilOrValue(pigeonVar_list[2])
+
+    return DirectSnapshotMessage(
+      status: status,
+      identity: identity,
+      error: error
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      status,
+      identity,
+      error,
+    ]
+  }
+  static func == (lhs: DirectSnapshotMessage, rhs: DirectSnapshotMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.status, rhs.status) && MessagesPigeonInternal.deepEquals(lhs.identity, rhs.identity) && MessagesPigeonInternal.deepEquals(lhs.error, rhs.error)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectSnapshotMessage")
+    MessagesPigeonInternal.deepHash(value: status, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: identity, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: error, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectSnapshotMessage(status: \(String(describing: status)), identity: \(String(describing: identity)), error: \(String(describing: error)))"
+  }
+}
+
+/// A sign-in step, with every field its case carries. The step tokens
+/// (`challengeToken`, `enrollmentToken`, `completionToken`) answer the next
+/// call; no session token is here.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SignInStepMessage: Hashable, CustomStringConvertible {
+  var kind: SignInStepKind
+  /// Every case but `verifyEmail`.
+  var identity: DirectIdentityMessage? = nil
+  /// `signedIn`.
+  var mfaEnrollmentPending: String? = nil
+  var deviceRemembered: Bool? = nil
+  /// `signedIn` and `profileCompletionRequired`.
+  var recoveryCodes: [String]? = nil
+  /// `mfaRequired` and `mfaEnrollmentRequired`.
+  var factors: [String]? = nil
+  /// `mfaRequired`.
+  var challengeToken: String? = nil
+  /// `mfaRequired` and `profileCompletionRequired`.
+  var expiresAt: String? = nil
+  /// `mfaEnrollmentRequired`.
+  var enrollmentToken: String? = nil
+  var totp: MfaEnrollmentTotpMessage? = nil
+  /// `profileCompletionRequired`.
+  var completionToken: String? = nil
+  var fields: [SignupFieldMessage]? = nil
+  /// `verifyEmail`.
+  var email: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SignInStepMessage? {
+    let kind = pigeonVar_list[0] as! SignInStepKind
+    let identity: DirectIdentityMessage? = nilOrValue(pigeonVar_list[1])
+    let mfaEnrollmentPending: String? = nilOrValue(pigeonVar_list[2])
+    let deviceRemembered: Bool? = nilOrValue(pigeonVar_list[3])
+    let recoveryCodes: [String]? = nilOrValue(pigeonVar_list[4])
+    let factors: [String]? = nilOrValue(pigeonVar_list[5])
+    let challengeToken: String? = nilOrValue(pigeonVar_list[6])
+    let expiresAt: String? = nilOrValue(pigeonVar_list[7])
+    let enrollmentToken: String? = nilOrValue(pigeonVar_list[8])
+    let totp: MfaEnrollmentTotpMessage? = nilOrValue(pigeonVar_list[9])
+    let completionToken: String? = nilOrValue(pigeonVar_list[10])
+    let fields: [SignupFieldMessage]? = nilOrValue(pigeonVar_list[11])
+    let email: String? = nilOrValue(pigeonVar_list[12])
+
+    return SignInStepMessage(
+      kind: kind,
+      identity: identity,
+      mfaEnrollmentPending: mfaEnrollmentPending,
+      deviceRemembered: deviceRemembered,
+      recoveryCodes: recoveryCodes,
+      factors: factors,
+      challengeToken: challengeToken,
+      expiresAt: expiresAt,
+      enrollmentToken: enrollmentToken,
+      totp: totp,
+      completionToken: completionToken,
+      fields: fields,
+      email: email
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      kind,
+      identity,
+      mfaEnrollmentPending,
+      deviceRemembered,
+      recoveryCodes,
+      factors,
+      challengeToken,
+      expiresAt,
+      enrollmentToken,
+      totp,
+      completionToken,
+      fields,
+      email,
+    ]
+  }
+  static func == (lhs: SignInStepMessage, rhs: SignInStepMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.identity, rhs.identity) && MessagesPigeonInternal.deepEquals(lhs.mfaEnrollmentPending, rhs.mfaEnrollmentPending) && MessagesPigeonInternal.deepEquals(lhs.deviceRemembered, rhs.deviceRemembered) && MessagesPigeonInternal.deepEquals(lhs.recoveryCodes, rhs.recoveryCodes) && MessagesPigeonInternal.deepEquals(lhs.factors, rhs.factors) && MessagesPigeonInternal.deepEquals(lhs.challengeToken, rhs.challengeToken) && MessagesPigeonInternal.deepEquals(lhs.expiresAt, rhs.expiresAt) && MessagesPigeonInternal.deepEquals(lhs.enrollmentToken, rhs.enrollmentToken) && MessagesPigeonInternal.deepEquals(lhs.totp, rhs.totp) && MessagesPigeonInternal.deepEquals(lhs.completionToken, rhs.completionToken) && MessagesPigeonInternal.deepEquals(lhs.fields, rhs.fields) && MessagesPigeonInternal.deepEquals(lhs.email, rhs.email)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SignInStepMessage")
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: identity, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: mfaEnrollmentPending, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: deviceRemembered, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: recoveryCodes, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: factors, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: challengeToken, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: expiresAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: enrollmentToken, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: totp, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: completionToken, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fields, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: email, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "SignInStepMessage(kind: \(String(describing: kind)), identity: \(String(describing: identity)), mfaEnrollmentPending: \(String(describing: mfaEnrollmentPending)), deviceRemembered: \(String(describing: deviceRemembered)), recoveryCodes: \(String(describing: recoveryCodes)), factors: \(String(describing: factors)), challengeToken: \(String(describing: challengeToken)), expiresAt: \(String(describing: expiresAt)), enrollmentToken: \(String(describing: enrollmentToken)), totp: \(String(describing: totp)), completionToken: \(String(describing: completionToken)), fields: \(String(describing: fields)), email: \(String(describing: email)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectSignInResultMessage: Hashable, CustomStringConvertible {
+  var kind: DirectSignInResultKind
+  var step: SignInStepMessage? = nil
+  var account: LinkedAccountMessage? = nil
+  var error: ErrorMessage? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectSignInResultMessage? {
+    let kind = pigeonVar_list[0] as! DirectSignInResultKind
+    let step: SignInStepMessage? = nilOrValue(pigeonVar_list[1])
+    let account: LinkedAccountMessage? = nilOrValue(pigeonVar_list[2])
+    let error: ErrorMessage? = nilOrValue(pigeonVar_list[3])
+
+    return DirectSignInResultMessage(
+      kind: kind,
+      step: step,
+      account: account,
+      error: error
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      kind,
+      step,
+      account,
+      error,
+    ]
+  }
+  static func == (lhs: DirectSignInResultMessage, rhs: DirectSignInResultMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.step, rhs.step) && MessagesPigeonInternal.deepEquals(lhs.account, rhs.account) && MessagesPigeonInternal.deepEquals(lhs.error, rhs.error)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectSignInResultMessage")
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: step, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: account, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: error, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectSignInResultMessage(kind: \(String(describing: kind)), step: \(String(describing: step)), account: \(String(describing: account)), error: \(String(describing: error)))"
+  }
+}
+
+/// An answer to a sign-up field: exactly one of the three is set.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SignupAnswerMessage: Hashable, CustomStringConvertible {
+  var text: String? = nil
+  var number: Double? = nil
+  var flag: Bool? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SignupAnswerMessage? {
+    let text: String? = nilOrValue(pigeonVar_list[0])
+    let number: Double? = nilOrValue(pigeonVar_list[1])
+    let flag: Bool? = nilOrValue(pigeonVar_list[2])
+
+    return SignupAnswerMessage(
+      text: text,
+      number: number,
+      flag: flag
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      text,
+      number,
+      flag,
+    ]
+  }
+  static func == (lhs: SignupAnswerMessage, rhs: SignupAnswerMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.text, rhs.text) && MessagesPigeonInternal.deepEquals(lhs.number, rhs.number) && MessagesPigeonInternal.deepEquals(lhs.flag, rhs.flag)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SignupAnswerMessage")
+    MessagesPigeonInternal.deepHash(value: text, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: number, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: flag, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "SignupAnswerMessage(text: \(String(describing: text)), number: \(String(describing: number)), flag: \(String(describing: flag)))"
+  }
+}
+
+/// `DirectAuthConfig`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthConfigMessage: Hashable, CustomStringConvertible {
+  var environmentId: String
+  var passwordLoginEnabled: Bool
+  var emailOtpLoginEnabled: Bool
+  var passkeyLoginEnabled: Bool
+  var nativePasskeysAvailable: Bool
+  var ssoLoginEnabled: Bool
+  var socialProviders: [SocialProviderMessage]
+  var allowSelfSignup: Bool
+  var organizationsCreateOnSignup: Bool
+  var organizationsMembershipRequired: Bool
+  var requireCaptchaLogin: Bool
+  var requireCaptchaSignup: Bool
+  var authLinksBaseUrl: String? = nil
+  var mfaTrustedDeviceDays: Int64
+  var passwordPolicy: PasswordPolicyMessage
+  var branding: DirectAuthBrandingMessage
+  var signupFields: [SignupFieldMessage]
+  var productDisplayName: String
+  var languages: [String]
+  var defaultLanguage: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthConfigMessage? {
+    let environmentId = pigeonVar_list[0] as! String
+    let passwordLoginEnabled = pigeonVar_list[1] as! Bool
+    let emailOtpLoginEnabled = pigeonVar_list[2] as! Bool
+    let passkeyLoginEnabled = pigeonVar_list[3] as! Bool
+    let nativePasskeysAvailable = pigeonVar_list[4] as! Bool
+    let ssoLoginEnabled = pigeonVar_list[5] as! Bool
+    let socialProviders = pigeonVar_list[6] as! [SocialProviderMessage]
+    let allowSelfSignup = pigeonVar_list[7] as! Bool
+    let organizationsCreateOnSignup = pigeonVar_list[8] as! Bool
+    let organizationsMembershipRequired = pigeonVar_list[9] as! Bool
+    let requireCaptchaLogin = pigeonVar_list[10] as! Bool
+    let requireCaptchaSignup = pigeonVar_list[11] as! Bool
+    let authLinksBaseUrl: String? = nilOrValue(pigeonVar_list[12])
+    let mfaTrustedDeviceDays = pigeonVar_list[13] as! Int64
+    let passwordPolicy = pigeonVar_list[14] as! PasswordPolicyMessage
+    let branding = pigeonVar_list[15] as! DirectAuthBrandingMessage
+    let signupFields = pigeonVar_list[16] as! [SignupFieldMessage]
+    let productDisplayName = pigeonVar_list[17] as! String
+    let languages = pigeonVar_list[18] as! [String]
+    let defaultLanguage = pigeonVar_list[19] as! String
+
+    return DirectAuthConfigMessage(
+      environmentId: environmentId,
+      passwordLoginEnabled: passwordLoginEnabled,
+      emailOtpLoginEnabled: emailOtpLoginEnabled,
+      passkeyLoginEnabled: passkeyLoginEnabled,
+      nativePasskeysAvailable: nativePasskeysAvailable,
+      ssoLoginEnabled: ssoLoginEnabled,
+      socialProviders: socialProviders,
+      allowSelfSignup: allowSelfSignup,
+      organizationsCreateOnSignup: organizationsCreateOnSignup,
+      organizationsMembershipRequired: organizationsMembershipRequired,
+      requireCaptchaLogin: requireCaptchaLogin,
+      requireCaptchaSignup: requireCaptchaSignup,
+      authLinksBaseUrl: authLinksBaseUrl,
+      mfaTrustedDeviceDays: mfaTrustedDeviceDays,
+      passwordPolicy: passwordPolicy,
+      branding: branding,
+      signupFields: signupFields,
+      productDisplayName: productDisplayName,
+      languages: languages,
+      defaultLanguage: defaultLanguage
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      environmentId,
+      passwordLoginEnabled,
+      emailOtpLoginEnabled,
+      passkeyLoginEnabled,
+      nativePasskeysAvailable,
+      ssoLoginEnabled,
+      socialProviders,
+      allowSelfSignup,
+      organizationsCreateOnSignup,
+      organizationsMembershipRequired,
+      requireCaptchaLogin,
+      requireCaptchaSignup,
+      authLinksBaseUrl,
+      mfaTrustedDeviceDays,
+      passwordPolicy,
+      branding,
+      signupFields,
+      productDisplayName,
+      languages,
+      defaultLanguage,
+    ]
+  }
+  static func == (lhs: DirectAuthConfigMessage, rhs: DirectAuthConfigMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.environmentId, rhs.environmentId) && MessagesPigeonInternal.deepEquals(lhs.passwordLoginEnabled, rhs.passwordLoginEnabled) && MessagesPigeonInternal.deepEquals(lhs.emailOtpLoginEnabled, rhs.emailOtpLoginEnabled) && MessagesPigeonInternal.deepEquals(lhs.passkeyLoginEnabled, rhs.passkeyLoginEnabled) && MessagesPigeonInternal.deepEquals(lhs.nativePasskeysAvailable, rhs.nativePasskeysAvailable) && MessagesPigeonInternal.deepEquals(lhs.ssoLoginEnabled, rhs.ssoLoginEnabled) && MessagesPigeonInternal.deepEquals(lhs.socialProviders, rhs.socialProviders) && MessagesPigeonInternal.deepEquals(lhs.allowSelfSignup, rhs.allowSelfSignup) && MessagesPigeonInternal.deepEquals(lhs.organizationsCreateOnSignup, rhs.organizationsCreateOnSignup) && MessagesPigeonInternal.deepEquals(lhs.organizationsMembershipRequired, rhs.organizationsMembershipRequired) && MessagesPigeonInternal.deepEquals(lhs.requireCaptchaLogin, rhs.requireCaptchaLogin) && MessagesPigeonInternal.deepEquals(lhs.requireCaptchaSignup, rhs.requireCaptchaSignup) && MessagesPigeonInternal.deepEquals(lhs.authLinksBaseUrl, rhs.authLinksBaseUrl) && MessagesPigeonInternal.deepEquals(lhs.mfaTrustedDeviceDays, rhs.mfaTrustedDeviceDays) && MessagesPigeonInternal.deepEquals(lhs.passwordPolicy, rhs.passwordPolicy) && MessagesPigeonInternal.deepEquals(lhs.branding, rhs.branding) && MessagesPigeonInternal.deepEquals(lhs.signupFields, rhs.signupFields) && MessagesPigeonInternal.deepEquals(lhs.productDisplayName, rhs.productDisplayName) && MessagesPigeonInternal.deepEquals(lhs.languages, rhs.languages) && MessagesPigeonInternal.deepEquals(lhs.defaultLanguage, rhs.defaultLanguage)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthConfigMessage")
+    MessagesPigeonInternal.deepHash(value: environmentId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: passwordLoginEnabled, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: emailOtpLoginEnabled, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: passkeyLoginEnabled, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: nativePasskeysAvailable, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: ssoLoginEnabled, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: socialProviders, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: allowSelfSignup, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: organizationsCreateOnSignup, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: organizationsMembershipRequired, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: requireCaptchaLogin, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: requireCaptchaSignup, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: authLinksBaseUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: mfaTrustedDeviceDays, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: passwordPolicy, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: branding, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: signupFields, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: productDisplayName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: languages, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: defaultLanguage, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthConfigMessage(environmentId: \(String(describing: environmentId)), passwordLoginEnabled: \(String(describing: passwordLoginEnabled)), emailOtpLoginEnabled: \(String(describing: emailOtpLoginEnabled)), passkeyLoginEnabled: \(String(describing: passkeyLoginEnabled)), nativePasskeysAvailable: \(String(describing: nativePasskeysAvailable)), ssoLoginEnabled: \(String(describing: ssoLoginEnabled)), socialProviders: \(String(describing: socialProviders)), allowSelfSignup: \(String(describing: allowSelfSignup)), organizationsCreateOnSignup: \(String(describing: organizationsCreateOnSignup)), organizationsMembershipRequired: \(String(describing: organizationsMembershipRequired)), requireCaptchaLogin: \(String(describing: requireCaptchaLogin)), requireCaptchaSignup: \(String(describing: requireCaptchaSignup)), authLinksBaseUrl: \(String(describing: authLinksBaseUrl)), mfaTrustedDeviceDays: \(String(describing: mfaTrustedDeviceDays)), passwordPolicy: \(String(describing: passwordPolicy)), branding: \(String(describing: branding)), signupFields: \(String(describing: signupFields)), productDisplayName: \(String(describing: productDisplayName)), languages: \(String(describing: languages)), defaultLanguage: \(String(describing: defaultLanguage)))"
+  }
+}
+
+/// `SocialProvider`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SocialProviderMessage: Hashable, CustomStringConvertible {
+  var slug: String
+  var kind: String
+  var displayName: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SocialProviderMessage? {
+    let slug = pigeonVar_list[0] as! String
+    let kind = pigeonVar_list[1] as! String
+    let displayName = pigeonVar_list[2] as! String
+
+    return SocialProviderMessage(
+      slug: slug,
+      kind: kind,
+      displayName: displayName
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      slug,
+      kind,
+      displayName,
+    ]
+  }
+  static func == (lhs: SocialProviderMessage, rhs: SocialProviderMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.slug, rhs.slug) && MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.displayName, rhs.displayName)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SocialProviderMessage")
+    MessagesPigeonInternal.deepHash(value: slug, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: displayName, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "SocialProviderMessage(slug: \(String(describing: slug)), kind: \(String(describing: kind)), displayName: \(String(describing: displayName)))"
+  }
+}
+
+/// `PasswordPolicy`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct PasswordPolicyMessage: Hashable, CustomStringConvertible {
+  var minLength: Int64
+  var maxLength: Int64
+  var requireUppercase: Bool
+  var requireLowercase: Bool
+  var requireNumbers: Bool
+  var requireSpecialChar: Bool
+  var breachCheck: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PasswordPolicyMessage? {
+    let minLength = pigeonVar_list[0] as! Int64
+    let maxLength = pigeonVar_list[1] as! Int64
+    let requireUppercase = pigeonVar_list[2] as! Bool
+    let requireLowercase = pigeonVar_list[3] as! Bool
+    let requireNumbers = pigeonVar_list[4] as! Bool
+    let requireSpecialChar = pigeonVar_list[5] as! Bool
+    let breachCheck = pigeonVar_list[6] as! Bool
+
+    return PasswordPolicyMessage(
+      minLength: minLength,
+      maxLength: maxLength,
+      requireUppercase: requireUppercase,
+      requireLowercase: requireLowercase,
+      requireNumbers: requireNumbers,
+      requireSpecialChar: requireSpecialChar,
+      breachCheck: breachCheck
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      minLength,
+      maxLength,
+      requireUppercase,
+      requireLowercase,
+      requireNumbers,
+      requireSpecialChar,
+      breachCheck,
+    ]
+  }
+  static func == (lhs: PasswordPolicyMessage, rhs: PasswordPolicyMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.minLength, rhs.minLength) && MessagesPigeonInternal.deepEquals(lhs.maxLength, rhs.maxLength) && MessagesPigeonInternal.deepEquals(lhs.requireUppercase, rhs.requireUppercase) && MessagesPigeonInternal.deepEquals(lhs.requireLowercase, rhs.requireLowercase) && MessagesPigeonInternal.deepEquals(lhs.requireNumbers, rhs.requireNumbers) && MessagesPigeonInternal.deepEquals(lhs.requireSpecialChar, rhs.requireSpecialChar) && MessagesPigeonInternal.deepEquals(lhs.breachCheck, rhs.breachCheck)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PasswordPolicyMessage")
+    MessagesPigeonInternal.deepHash(value: minLength, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: maxLength, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: requireUppercase, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: requireLowercase, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: requireNumbers, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: requireSpecialChar, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: breachCheck, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "PasswordPolicyMessage(minLength: \(String(describing: minLength)), maxLength: \(String(describing: maxLength)), requireUppercase: \(String(describing: requireUppercase)), requireLowercase: \(String(describing: requireLowercase)), requireNumbers: \(String(describing: requireNumbers)), requireSpecialChar: \(String(describing: requireSpecialChar)), breachCheck: \(String(describing: breachCheck)))"
+  }
+}
+
+/// `DirectAuthBranding`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthBrandingMessage: Hashable, CustomStringConvertible {
+  var productName: String? = nil
+  var logoUrl: String? = nil
+  var logoKind: String
+  var hostedProductName: String
+  var hostedLogo: String
+  var logoDarkUrl: String? = nil
+  var faviconUrl: String? = nil
+  var colorScheme: String
+  var primaryColor: String
+  var backgroundColor: String? = nil
+  var textColor: String? = nil
+  var surfaceColor: String? = nil
+  var primaryDarkColor: String? = nil
+  var backgroundDarkColor: String? = nil
+  var textDarkColor: String? = nil
+  var surfaceDarkColor: String? = nil
+  var layout: String
+  var backgroundStyle: String
+  var gradientStartColor: String? = nil
+  var gradientEndColor: String? = nil
+  var gradientStartDarkColor: String? = nil
+  var gradientEndDarkColor: String? = nil
+  var backgroundImageUrl: String? = nil
+  var backgroundImageDarkUrl: String? = nil
+  var panelHeading: String? = nil
+  var panelText: String? = nil
+  var panelImageUrl: String? = nil
+  var panelImageDarkUrl: String? = nil
+  var cornerRadius: String
+  var cardStyle: String
+  var cardShadow: String
+  var headingFont: String? = nil
+  var bodyFont: String? = nil
+  var supportUrl: String? = nil
+  var termsUrl: String? = nil
+  var privacyUrl: String? = nil
+  var noticeHtml: String? = nil
+  var footerHtml: String? = nil
+  var attribution: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthBrandingMessage? {
+    let productName: String? = nilOrValue(pigeonVar_list[0])
+    let logoUrl: String? = nilOrValue(pigeonVar_list[1])
+    let logoKind = pigeonVar_list[2] as! String
+    let hostedProductName = pigeonVar_list[3] as! String
+    let hostedLogo = pigeonVar_list[4] as! String
+    let logoDarkUrl: String? = nilOrValue(pigeonVar_list[5])
+    let faviconUrl: String? = nilOrValue(pigeonVar_list[6])
+    let colorScheme = pigeonVar_list[7] as! String
+    let primaryColor = pigeonVar_list[8] as! String
+    let backgroundColor: String? = nilOrValue(pigeonVar_list[9])
+    let textColor: String? = nilOrValue(pigeonVar_list[10])
+    let surfaceColor: String? = nilOrValue(pigeonVar_list[11])
+    let primaryDarkColor: String? = nilOrValue(pigeonVar_list[12])
+    let backgroundDarkColor: String? = nilOrValue(pigeonVar_list[13])
+    let textDarkColor: String? = nilOrValue(pigeonVar_list[14])
+    let surfaceDarkColor: String? = nilOrValue(pigeonVar_list[15])
+    let layout = pigeonVar_list[16] as! String
+    let backgroundStyle = pigeonVar_list[17] as! String
+    let gradientStartColor: String? = nilOrValue(pigeonVar_list[18])
+    let gradientEndColor: String? = nilOrValue(pigeonVar_list[19])
+    let gradientStartDarkColor: String? = nilOrValue(pigeonVar_list[20])
+    let gradientEndDarkColor: String? = nilOrValue(pigeonVar_list[21])
+    let backgroundImageUrl: String? = nilOrValue(pigeonVar_list[22])
+    let backgroundImageDarkUrl: String? = nilOrValue(pigeonVar_list[23])
+    let panelHeading: String? = nilOrValue(pigeonVar_list[24])
+    let panelText: String? = nilOrValue(pigeonVar_list[25])
+    let panelImageUrl: String? = nilOrValue(pigeonVar_list[26])
+    let panelImageDarkUrl: String? = nilOrValue(pigeonVar_list[27])
+    let cornerRadius = pigeonVar_list[28] as! String
+    let cardStyle = pigeonVar_list[29] as! String
+    let cardShadow = pigeonVar_list[30] as! String
+    let headingFont: String? = nilOrValue(pigeonVar_list[31])
+    let bodyFont: String? = nilOrValue(pigeonVar_list[32])
+    let supportUrl: String? = nilOrValue(pigeonVar_list[33])
+    let termsUrl: String? = nilOrValue(pigeonVar_list[34])
+    let privacyUrl: String? = nilOrValue(pigeonVar_list[35])
+    let noticeHtml: String? = nilOrValue(pigeonVar_list[36])
+    let footerHtml: String? = nilOrValue(pigeonVar_list[37])
+    let attribution = pigeonVar_list[38] as! Bool
+
+    return DirectAuthBrandingMessage(
+      productName: productName,
+      logoUrl: logoUrl,
+      logoKind: logoKind,
+      hostedProductName: hostedProductName,
+      hostedLogo: hostedLogo,
+      logoDarkUrl: logoDarkUrl,
+      faviconUrl: faviconUrl,
+      colorScheme: colorScheme,
+      primaryColor: primaryColor,
+      backgroundColor: backgroundColor,
+      textColor: textColor,
+      surfaceColor: surfaceColor,
+      primaryDarkColor: primaryDarkColor,
+      backgroundDarkColor: backgroundDarkColor,
+      textDarkColor: textDarkColor,
+      surfaceDarkColor: surfaceDarkColor,
+      layout: layout,
+      backgroundStyle: backgroundStyle,
+      gradientStartColor: gradientStartColor,
+      gradientEndColor: gradientEndColor,
+      gradientStartDarkColor: gradientStartDarkColor,
+      gradientEndDarkColor: gradientEndDarkColor,
+      backgroundImageUrl: backgroundImageUrl,
+      backgroundImageDarkUrl: backgroundImageDarkUrl,
+      panelHeading: panelHeading,
+      panelText: panelText,
+      panelImageUrl: panelImageUrl,
+      panelImageDarkUrl: panelImageDarkUrl,
+      cornerRadius: cornerRadius,
+      cardStyle: cardStyle,
+      cardShadow: cardShadow,
+      headingFont: headingFont,
+      bodyFont: bodyFont,
+      supportUrl: supportUrl,
+      termsUrl: termsUrl,
+      privacyUrl: privacyUrl,
+      noticeHtml: noticeHtml,
+      footerHtml: footerHtml,
+      attribution: attribution
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      productName,
+      logoUrl,
+      logoKind,
+      hostedProductName,
+      hostedLogo,
+      logoDarkUrl,
+      faviconUrl,
+      colorScheme,
+      primaryColor,
+      backgroundColor,
+      textColor,
+      surfaceColor,
+      primaryDarkColor,
+      backgroundDarkColor,
+      textDarkColor,
+      surfaceDarkColor,
+      layout,
+      backgroundStyle,
+      gradientStartColor,
+      gradientEndColor,
+      gradientStartDarkColor,
+      gradientEndDarkColor,
+      backgroundImageUrl,
+      backgroundImageDarkUrl,
+      panelHeading,
+      panelText,
+      panelImageUrl,
+      panelImageDarkUrl,
+      cornerRadius,
+      cardStyle,
+      cardShadow,
+      headingFont,
+      bodyFont,
+      supportUrl,
+      termsUrl,
+      privacyUrl,
+      noticeHtml,
+      footerHtml,
+      attribution,
+    ]
+  }
+  static func == (lhs: DirectAuthBrandingMessage, rhs: DirectAuthBrandingMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.productName, rhs.productName) && MessagesPigeonInternal.deepEquals(lhs.logoUrl, rhs.logoUrl) && MessagesPigeonInternal.deepEquals(lhs.logoKind, rhs.logoKind) && MessagesPigeonInternal.deepEquals(lhs.hostedProductName, rhs.hostedProductName) && MessagesPigeonInternal.deepEquals(lhs.hostedLogo, rhs.hostedLogo) && MessagesPigeonInternal.deepEquals(lhs.logoDarkUrl, rhs.logoDarkUrl) && MessagesPigeonInternal.deepEquals(lhs.faviconUrl, rhs.faviconUrl) && MessagesPigeonInternal.deepEquals(lhs.colorScheme, rhs.colorScheme) && MessagesPigeonInternal.deepEquals(lhs.primaryColor, rhs.primaryColor) && MessagesPigeonInternal.deepEquals(lhs.backgroundColor, rhs.backgroundColor) && MessagesPigeonInternal.deepEquals(lhs.textColor, rhs.textColor) && MessagesPigeonInternal.deepEquals(lhs.surfaceColor, rhs.surfaceColor) && MessagesPigeonInternal.deepEquals(lhs.primaryDarkColor, rhs.primaryDarkColor) && MessagesPigeonInternal.deepEquals(lhs.backgroundDarkColor, rhs.backgroundDarkColor) && MessagesPigeonInternal.deepEquals(lhs.textDarkColor, rhs.textDarkColor) && MessagesPigeonInternal.deepEquals(lhs.surfaceDarkColor, rhs.surfaceDarkColor) && MessagesPigeonInternal.deepEquals(lhs.layout, rhs.layout) && MessagesPigeonInternal.deepEquals(lhs.backgroundStyle, rhs.backgroundStyle) && MessagesPigeonInternal.deepEquals(lhs.gradientStartColor, rhs.gradientStartColor) && MessagesPigeonInternal.deepEquals(lhs.gradientEndColor, rhs.gradientEndColor) && MessagesPigeonInternal.deepEquals(lhs.gradientStartDarkColor, rhs.gradientStartDarkColor) && MessagesPigeonInternal.deepEquals(lhs.gradientEndDarkColor, rhs.gradientEndDarkColor) && MessagesPigeonInternal.deepEquals(lhs.backgroundImageUrl, rhs.backgroundImageUrl) && MessagesPigeonInternal.deepEquals(lhs.backgroundImageDarkUrl, rhs.backgroundImageDarkUrl) && MessagesPigeonInternal.deepEquals(lhs.panelHeading, rhs.panelHeading) && MessagesPigeonInternal.deepEquals(lhs.panelText, rhs.panelText) && MessagesPigeonInternal.deepEquals(lhs.panelImageUrl, rhs.panelImageUrl) && MessagesPigeonInternal.deepEquals(lhs.panelImageDarkUrl, rhs.panelImageDarkUrl) && MessagesPigeonInternal.deepEquals(lhs.cornerRadius, rhs.cornerRadius) && MessagesPigeonInternal.deepEquals(lhs.cardStyle, rhs.cardStyle) && MessagesPigeonInternal.deepEquals(lhs.cardShadow, rhs.cardShadow) && MessagesPigeonInternal.deepEquals(lhs.headingFont, rhs.headingFont) && MessagesPigeonInternal.deepEquals(lhs.bodyFont, rhs.bodyFont) && MessagesPigeonInternal.deepEquals(lhs.supportUrl, rhs.supportUrl) && MessagesPigeonInternal.deepEquals(lhs.termsUrl, rhs.termsUrl) && MessagesPigeonInternal.deepEquals(lhs.privacyUrl, rhs.privacyUrl) && MessagesPigeonInternal.deepEquals(lhs.noticeHtml, rhs.noticeHtml) && MessagesPigeonInternal.deepEquals(lhs.footerHtml, rhs.footerHtml) && MessagesPigeonInternal.deepEquals(lhs.attribution, rhs.attribution)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthBrandingMessage")
+    MessagesPigeonInternal.deepHash(value: productName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: logoUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: logoKind, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: hostedProductName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: hostedLogo, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: logoDarkUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: faviconUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: colorScheme, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: primaryColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: backgroundColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: textColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: surfaceColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: primaryDarkColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: backgroundDarkColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: textDarkColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: surfaceDarkColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: layout, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: backgroundStyle, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gradientStartColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gradientEndColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gradientStartDarkColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gradientEndDarkColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: backgroundImageUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: backgroundImageDarkUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: panelHeading, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: panelText, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: panelImageUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: panelImageDarkUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cornerRadius, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardStyle, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardShadow, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: headingFont, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: bodyFont, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: supportUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: termsUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: privacyUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: noticeHtml, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: footerHtml, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: attribution, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthBrandingMessage(productName: \(String(describing: productName)), logoUrl: \(String(describing: logoUrl)), logoKind: \(String(describing: logoKind)), hostedProductName: \(String(describing: hostedProductName)), hostedLogo: \(String(describing: hostedLogo)), logoDarkUrl: \(String(describing: logoDarkUrl)), faviconUrl: \(String(describing: faviconUrl)), colorScheme: \(String(describing: colorScheme)), primaryColor: \(String(describing: primaryColor)), backgroundColor: \(String(describing: backgroundColor)), textColor: \(String(describing: textColor)), surfaceColor: \(String(describing: surfaceColor)), primaryDarkColor: \(String(describing: primaryDarkColor)), backgroundDarkColor: \(String(describing: backgroundDarkColor)), textDarkColor: \(String(describing: textDarkColor)), surfaceDarkColor: \(String(describing: surfaceDarkColor)), layout: \(String(describing: layout)), backgroundStyle: \(String(describing: backgroundStyle)), gradientStartColor: \(String(describing: gradientStartColor)), gradientEndColor: \(String(describing: gradientEndColor)), gradientStartDarkColor: \(String(describing: gradientStartDarkColor)), gradientEndDarkColor: \(String(describing: gradientEndDarkColor)), backgroundImageUrl: \(String(describing: backgroundImageUrl)), backgroundImageDarkUrl: \(String(describing: backgroundImageDarkUrl)), panelHeading: \(String(describing: panelHeading)), panelText: \(String(describing: panelText)), panelImageUrl: \(String(describing: panelImageUrl)), panelImageDarkUrl: \(String(describing: panelImageDarkUrl)), cornerRadius: \(String(describing: cornerRadius)), cardStyle: \(String(describing: cardStyle)), cardShadow: \(String(describing: cardShadow)), headingFont: \(String(describing: headingFont)), bodyFont: \(String(describing: bodyFont)), supportUrl: \(String(describing: supportUrl)), termsUrl: \(String(describing: termsUrl)), privacyUrl: \(String(describing: privacyUrl)), noticeHtml: \(String(describing: noticeHtml)), footerHtml: \(String(describing: footerHtml)), attribution: \(String(describing: attribution)))"
+  }
+}
+
+/// `SignupField`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SignupFieldMessage: Hashable, CustomStringConvertible {
+  var key: String
+  var type: String
+  var required: Bool
+  var label: String? = nil
+  var helpText: String? = nil
+  var personCanSee: Bool? = nil
+  var personCanEdit: Bool? = nil
+  var choices: [SignupFieldChoiceMessage]? = nil
+  var maxLength: Int64? = nil
+  var min: Double? = nil
+  var max: Double? = nil
+  var pattern: String? = nil
+  var patternMessage: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SignupFieldMessage? {
+    let key = pigeonVar_list[0] as! String
+    let type = pigeonVar_list[1] as! String
+    let required = pigeonVar_list[2] as! Bool
+    let label: String? = nilOrValue(pigeonVar_list[3])
+    let helpText: String? = nilOrValue(pigeonVar_list[4])
+    let personCanSee: Bool? = nilOrValue(pigeonVar_list[5])
+    let personCanEdit: Bool? = nilOrValue(pigeonVar_list[6])
+    let choices: [SignupFieldChoiceMessage]? = nilOrValue(pigeonVar_list[7])
+    let maxLength: Int64? = nilOrValue(pigeonVar_list[8])
+    let min: Double? = nilOrValue(pigeonVar_list[9])
+    let max: Double? = nilOrValue(pigeonVar_list[10])
+    let pattern: String? = nilOrValue(pigeonVar_list[11])
+    let patternMessage: String? = nilOrValue(pigeonVar_list[12])
+
+    return SignupFieldMessage(
+      key: key,
+      type: type,
+      required: required,
+      label: label,
+      helpText: helpText,
+      personCanSee: personCanSee,
+      personCanEdit: personCanEdit,
+      choices: choices,
+      maxLength: maxLength,
+      min: min,
+      max: max,
+      pattern: pattern,
+      patternMessage: patternMessage
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      key,
+      type,
+      required,
+      label,
+      helpText,
+      personCanSee,
+      personCanEdit,
+      choices,
+      maxLength,
+      min,
+      max,
+      pattern,
+      patternMessage,
+    ]
+  }
+  static func == (lhs: SignupFieldMessage, rhs: SignupFieldMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.key, rhs.key) && MessagesPigeonInternal.deepEquals(lhs.type, rhs.type) && MessagesPigeonInternal.deepEquals(lhs.required, rhs.required) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label) && MessagesPigeonInternal.deepEquals(lhs.helpText, rhs.helpText) && MessagesPigeonInternal.deepEquals(lhs.personCanSee, rhs.personCanSee) && MessagesPigeonInternal.deepEquals(lhs.personCanEdit, rhs.personCanEdit) && MessagesPigeonInternal.deepEquals(lhs.choices, rhs.choices) && MessagesPigeonInternal.deepEquals(lhs.maxLength, rhs.maxLength) && MessagesPigeonInternal.deepEquals(lhs.min, rhs.min) && MessagesPigeonInternal.deepEquals(lhs.max, rhs.max) && MessagesPigeonInternal.deepEquals(lhs.pattern, rhs.pattern) && MessagesPigeonInternal.deepEquals(lhs.patternMessage, rhs.patternMessage)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SignupFieldMessage")
+    MessagesPigeonInternal.deepHash(value: key, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: type, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: required, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: helpText, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: personCanSee, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: personCanEdit, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: choices, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: maxLength, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: min, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: max, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: pattern, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: patternMessage, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "SignupFieldMessage(key: \(String(describing: key)), type: \(String(describing: type)), required: \(String(describing: required)), label: \(String(describing: label)), helpText: \(String(describing: helpText)), personCanSee: \(String(describing: personCanSee)), personCanEdit: \(String(describing: personCanEdit)), choices: \(String(describing: choices)), maxLength: \(String(describing: maxLength)), min: \(String(describing: min)), max: \(String(describing: max)), pattern: \(String(describing: pattern)), patternMessage: \(String(describing: patternMessage)))"
+  }
+}
+
+/// `SignupFieldChoice`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SignupFieldChoiceMessage: Hashable, CustomStringConvertible {
+  var value: String
+  var label: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SignupFieldChoiceMessage? {
+    let value = pigeonVar_list[0] as! String
+    let label = pigeonVar_list[1] as! String
+
+    return SignupFieldChoiceMessage(
+      value: value,
+      label: label
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      value,
+      label,
+    ]
+  }
+  static func == (lhs: SignupFieldChoiceMessage, rhs: SignupFieldChoiceMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.value, rhs.value) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SignupFieldChoiceMessage")
+    MessagesPigeonInternal.deepHash(value: value, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "SignupFieldChoiceMessage(value: \(String(describing: value)), label: \(String(describing: label)))"
+  }
+}
+
+/// `DirectAuthText`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthTextMessage: Hashable, CustomStringConvertible {
+  var language: String
+  var direction: String
+  var texts: [String: String]
+  var refusals: [String: String]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthTextMessage? {
+    let language = pigeonVar_list[0] as! String
+    let direction = pigeonVar_list[1] as! String
+    let texts = pigeonVar_list[2] as! [String: String]
+    let refusals = pigeonVar_list[3] as! [String: String]
+
+    return DirectAuthTextMessage(
+      language: language,
+      direction: direction,
+      texts: texts,
+      refusals: refusals
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      language,
+      direction,
+      texts,
+      refusals,
+    ]
+  }
+  static func == (lhs: DirectAuthTextMessage, rhs: DirectAuthTextMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.language, rhs.language) && MessagesPigeonInternal.deepEquals(lhs.direction, rhs.direction) && MessagesPigeonInternal.deepEquals(lhs.texts, rhs.texts) && MessagesPigeonInternal.deepEquals(lhs.refusals, rhs.refusals)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthTextMessage")
+    MessagesPigeonInternal.deepHash(value: language, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: direction, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: texts, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: refusals, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthTextMessage(language: \(String(describing: language)), direction: \(String(describing: direction)), texts: \(String(describing: texts)), refusals: \(String(describing: refusals)))"
+  }
+}
+
+/// `DirectAuthTheme`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeMessage: Hashable, CustomStringConvertible {
+  var colorScheme: String
+  var light: DirectAuthThemeColorsMessage
+  var dark: DirectAuthThemeColorsMessage
+  var radius: DirectAuthThemeRadiusMessage
+  var card: DirectAuthThemeCardMessage
+  var fonts: DirectAuthThemeFontsMessage
+  var brand: DirectAuthThemeBrandMessage? = nil
+  var metrics: DirectAuthThemeMetricsMessage
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeMessage? {
+    let colorScheme = pigeonVar_list[0] as! String
+    let light = pigeonVar_list[1] as! DirectAuthThemeColorsMessage
+    let dark = pigeonVar_list[2] as! DirectAuthThemeColorsMessage
+    let radius = pigeonVar_list[3] as! DirectAuthThemeRadiusMessage
+    let card = pigeonVar_list[4] as! DirectAuthThemeCardMessage
+    let fonts = pigeonVar_list[5] as! DirectAuthThemeFontsMessage
+    let brand: DirectAuthThemeBrandMessage? = nilOrValue(pigeonVar_list[6])
+    let metrics = pigeonVar_list[7] as! DirectAuthThemeMetricsMessage
+
+    return DirectAuthThemeMessage(
+      colorScheme: colorScheme,
+      light: light,
+      dark: dark,
+      radius: radius,
+      card: card,
+      fonts: fonts,
+      brand: brand,
+      metrics: metrics
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      colorScheme,
+      light,
+      dark,
+      radius,
+      card,
+      fonts,
+      brand,
+      metrics,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeMessage, rhs: DirectAuthThemeMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.colorScheme, rhs.colorScheme) && MessagesPigeonInternal.deepEquals(lhs.light, rhs.light) && MessagesPigeonInternal.deepEquals(lhs.dark, rhs.dark) && MessagesPigeonInternal.deepEquals(lhs.radius, rhs.radius) && MessagesPigeonInternal.deepEquals(lhs.card, rhs.card) && MessagesPigeonInternal.deepEquals(lhs.fonts, rhs.fonts) && MessagesPigeonInternal.deepEquals(lhs.brand, rhs.brand) && MessagesPigeonInternal.deepEquals(lhs.metrics, rhs.metrics)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeMessage")
+    MessagesPigeonInternal.deepHash(value: colorScheme, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: light, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: dark, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: radius, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: card, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fonts, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: brand, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: metrics, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeMessage(colorScheme: \(String(describing: colorScheme)), light: \(String(describing: light)), dark: \(String(describing: dark)), radius: \(String(describing: radius)), card: \(String(describing: card)), fonts: \(String(describing: fonts)), brand: \(String(describing: brand)), metrics: \(String(describing: metrics)))"
+  }
+}
+
+/// `DirectAuthThemeColors`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeColorsMessage: Hashable, CustomStringConvertible {
+  var background: String
+  var footer: String
+  var surface: String
+  var surface2: String
+  var surface3: String
+  var fieldBackground: String
+  var text: String
+  var textSecondary: String
+  var textMuted: String
+  var line: String
+  var fieldBorder: String
+  var button: String
+  var buttonText: String
+  var buttonHover: String
+  var link: String
+  var focus: String
+  var tint: String
+  var tintStrong: String
+  var error: String
+  var dangerButton: String
+  var dangerButtonText: String
+  var status: DirectAuthThemeStatusesMessage
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeColorsMessage? {
+    let background = pigeonVar_list[0] as! String
+    let footer = pigeonVar_list[1] as! String
+    let surface = pigeonVar_list[2] as! String
+    let surface2 = pigeonVar_list[3] as! String
+    let surface3 = pigeonVar_list[4] as! String
+    let fieldBackground = pigeonVar_list[5] as! String
+    let text = pigeonVar_list[6] as! String
+    let textSecondary = pigeonVar_list[7] as! String
+    let textMuted = pigeonVar_list[8] as! String
+    let line = pigeonVar_list[9] as! String
+    let fieldBorder = pigeonVar_list[10] as! String
+    let button = pigeonVar_list[11] as! String
+    let buttonText = pigeonVar_list[12] as! String
+    let buttonHover = pigeonVar_list[13] as! String
+    let link = pigeonVar_list[14] as! String
+    let focus = pigeonVar_list[15] as! String
+    let tint = pigeonVar_list[16] as! String
+    let tintStrong = pigeonVar_list[17] as! String
+    let error = pigeonVar_list[18] as! String
+    let dangerButton = pigeonVar_list[19] as! String
+    let dangerButtonText = pigeonVar_list[20] as! String
+    let status = pigeonVar_list[21] as! DirectAuthThemeStatusesMessage
+
+    return DirectAuthThemeColorsMessage(
+      background: background,
+      footer: footer,
+      surface: surface,
+      surface2: surface2,
+      surface3: surface3,
+      fieldBackground: fieldBackground,
+      text: text,
+      textSecondary: textSecondary,
+      textMuted: textMuted,
+      line: line,
+      fieldBorder: fieldBorder,
+      button: button,
+      buttonText: buttonText,
+      buttonHover: buttonHover,
+      link: link,
+      focus: focus,
+      tint: tint,
+      tintStrong: tintStrong,
+      error: error,
+      dangerButton: dangerButton,
+      dangerButtonText: dangerButtonText,
+      status: status
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      background,
+      footer,
+      surface,
+      surface2,
+      surface3,
+      fieldBackground,
+      text,
+      textSecondary,
+      textMuted,
+      line,
+      fieldBorder,
+      button,
+      buttonText,
+      buttonHover,
+      link,
+      focus,
+      tint,
+      tintStrong,
+      error,
+      dangerButton,
+      dangerButtonText,
+      status,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeColorsMessage, rhs: DirectAuthThemeColorsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.background, rhs.background) && MessagesPigeonInternal.deepEquals(lhs.footer, rhs.footer) && MessagesPigeonInternal.deepEquals(lhs.surface, rhs.surface) && MessagesPigeonInternal.deepEquals(lhs.surface2, rhs.surface2) && MessagesPigeonInternal.deepEquals(lhs.surface3, rhs.surface3) && MessagesPigeonInternal.deepEquals(lhs.fieldBackground, rhs.fieldBackground) && MessagesPigeonInternal.deepEquals(lhs.text, rhs.text) && MessagesPigeonInternal.deepEquals(lhs.textSecondary, rhs.textSecondary) && MessagesPigeonInternal.deepEquals(lhs.textMuted, rhs.textMuted) && MessagesPigeonInternal.deepEquals(lhs.line, rhs.line) && MessagesPigeonInternal.deepEquals(lhs.fieldBorder, rhs.fieldBorder) && MessagesPigeonInternal.deepEquals(lhs.button, rhs.button) && MessagesPigeonInternal.deepEquals(lhs.buttonText, rhs.buttonText) && MessagesPigeonInternal.deepEquals(lhs.buttonHover, rhs.buttonHover) && MessagesPigeonInternal.deepEquals(lhs.link, rhs.link) && MessagesPigeonInternal.deepEquals(lhs.focus, rhs.focus) && MessagesPigeonInternal.deepEquals(lhs.tint, rhs.tint) && MessagesPigeonInternal.deepEquals(lhs.tintStrong, rhs.tintStrong) && MessagesPigeonInternal.deepEquals(lhs.error, rhs.error) && MessagesPigeonInternal.deepEquals(lhs.dangerButton, rhs.dangerButton) && MessagesPigeonInternal.deepEquals(lhs.dangerButtonText, rhs.dangerButtonText) && MessagesPigeonInternal.deepEquals(lhs.status, rhs.status)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeColorsMessage")
+    MessagesPigeonInternal.deepHash(value: background, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: footer, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: surface, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: surface2, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: surface3, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fieldBackground, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: text, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: textSecondary, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: textMuted, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: line, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fieldBorder, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: button, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: buttonText, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: buttonHover, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: link, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: focus, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: tint, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: tintStrong, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: error, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: dangerButton, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: dangerButtonText, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: status, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeColorsMessage(background: \(String(describing: background)), footer: \(String(describing: footer)), surface: \(String(describing: surface)), surface2: \(String(describing: surface2)), surface3: \(String(describing: surface3)), fieldBackground: \(String(describing: fieldBackground)), text: \(String(describing: text)), textSecondary: \(String(describing: textSecondary)), textMuted: \(String(describing: textMuted)), line: \(String(describing: line)), fieldBorder: \(String(describing: fieldBorder)), button: \(String(describing: button)), buttonText: \(String(describing: buttonText)), buttonHover: \(String(describing: buttonHover)), link: \(String(describing: link)), focus: \(String(describing: focus)), tint: \(String(describing: tint)), tintStrong: \(String(describing: tintStrong)), error: \(String(describing: error)), dangerButton: \(String(describing: dangerButton)), dangerButtonText: \(String(describing: dangerButtonText)), status: \(String(describing: status)))"
+  }
+}
+
+/// `DirectAuthThemeStatuses`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeStatusesMessage: Hashable, CustomStringConvertible {
+  var red: DirectAuthThemeStatusMessage
+  var green: DirectAuthThemeStatusMessage
+  var amber: DirectAuthThemeStatusMessage
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeStatusesMessage? {
+    let red = pigeonVar_list[0] as! DirectAuthThemeStatusMessage
+    let green = pigeonVar_list[1] as! DirectAuthThemeStatusMessage
+    let amber = pigeonVar_list[2] as! DirectAuthThemeStatusMessage
+
+    return DirectAuthThemeStatusesMessage(
+      red: red,
+      green: green,
+      amber: amber
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      red,
+      green,
+      amber,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeStatusesMessage, rhs: DirectAuthThemeStatusesMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.red, rhs.red) && MessagesPigeonInternal.deepEquals(lhs.green, rhs.green) && MessagesPigeonInternal.deepEquals(lhs.amber, rhs.amber)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeStatusesMessage")
+    MessagesPigeonInternal.deepHash(value: red, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: green, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: amber, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeStatusesMessage(red: \(String(describing: red)), green: \(String(describing: green)), amber: \(String(describing: amber)))"
+  }
+}
+
+/// `DirectAuthThemeStatus`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeStatusMessage: Hashable, CustomStringConvertible {
+  var accent: String
+  var tint: String
+  var line: String
+  var ink: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeStatusMessage? {
+    let accent = pigeonVar_list[0] as! String
+    let tint = pigeonVar_list[1] as! String
+    let line = pigeonVar_list[2] as! String
+    let ink = pigeonVar_list[3] as! String
+
+    return DirectAuthThemeStatusMessage(
+      accent: accent,
+      tint: tint,
+      line: line,
+      ink: ink
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      accent,
+      tint,
+      line,
+      ink,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeStatusMessage, rhs: DirectAuthThemeStatusMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.accent, rhs.accent) && MessagesPigeonInternal.deepEquals(lhs.tint, rhs.tint) && MessagesPigeonInternal.deepEquals(lhs.line, rhs.line) && MessagesPigeonInternal.deepEquals(lhs.ink, rhs.ink)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeStatusMessage")
+    MessagesPigeonInternal.deepHash(value: accent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: tint, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: line, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: ink, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeStatusMessage(accent: \(String(describing: accent)), tint: \(String(describing: tint)), line: \(String(describing: line)), ink: \(String(describing: ink)))"
+  }
+}
+
+/// `DirectAuthThemeRadius`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeRadiusMessage: Hashable, CustomStringConvertible {
+  var card: Double
+  var mark: Double
+  var panel: Double
+  var icon: Double
+  var control: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeRadiusMessage? {
+    let card = pigeonVar_list[0] as! Double
+    let mark = pigeonVar_list[1] as! Double
+    let panel = pigeonVar_list[2] as! Double
+    let icon = pigeonVar_list[3] as! Double
+    let control = pigeonVar_list[4] as! Double
+
+    return DirectAuthThemeRadiusMessage(
+      card: card,
+      mark: mark,
+      panel: panel,
+      icon: icon,
+      control: control
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      card,
+      mark,
+      panel,
+      icon,
+      control,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeRadiusMessage, rhs: DirectAuthThemeRadiusMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.card, rhs.card) && MessagesPigeonInternal.deepEquals(lhs.mark, rhs.mark) && MessagesPigeonInternal.deepEquals(lhs.panel, rhs.panel) && MessagesPigeonInternal.deepEquals(lhs.icon, rhs.icon) && MessagesPigeonInternal.deepEquals(lhs.control, rhs.control)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeRadiusMessage")
+    MessagesPigeonInternal.deepHash(value: card, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: mark, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: panel, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: icon, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: control, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeRadiusMessage(card: \(String(describing: card)), mark: \(String(describing: mark)), panel: \(String(describing: panel)), icon: \(String(describing: icon)), control: \(String(describing: control)))"
+  }
+}
+
+/// `DirectAuthThemeCard`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeCardMessage: Hashable, CustomStringConvertible {
+  var bordered: Bool
+  var borderWidth: Double
+  var shadow: [DirectAuthThemeShadowLayerMessage]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeCardMessage? {
+    let bordered = pigeonVar_list[0] as! Bool
+    let borderWidth = pigeonVar_list[1] as! Double
+    let shadow = pigeonVar_list[2] as! [DirectAuthThemeShadowLayerMessage]
+
+    return DirectAuthThemeCardMessage(
+      bordered: bordered,
+      borderWidth: borderWidth,
+      shadow: shadow
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      bordered,
+      borderWidth,
+      shadow,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeCardMessage, rhs: DirectAuthThemeCardMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.bordered, rhs.bordered) && MessagesPigeonInternal.deepEquals(lhs.borderWidth, rhs.borderWidth) && MessagesPigeonInternal.deepEquals(lhs.shadow, rhs.shadow)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeCardMessage")
+    MessagesPigeonInternal.deepHash(value: bordered, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: borderWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: shadow, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeCardMessage(bordered: \(String(describing: bordered)), borderWidth: \(String(describing: borderWidth)), shadow: \(String(describing: shadow)))"
+  }
+}
+
+/// `DirectAuthThemeShadowLayer`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeShadowLayerMessage: Hashable, CustomStringConvertible {
+  var x: Double
+  var y: Double
+  var blur: Double
+  var spread: Double
+  var color: String
+  var opacity: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeShadowLayerMessage? {
+    let x = pigeonVar_list[0] as! Double
+    let y = pigeonVar_list[1] as! Double
+    let blur = pigeonVar_list[2] as! Double
+    let spread = pigeonVar_list[3] as! Double
+    let color = pigeonVar_list[4] as! String
+    let opacity = pigeonVar_list[5] as! Double
+
+    return DirectAuthThemeShadowLayerMessage(
+      x: x,
+      y: y,
+      blur: blur,
+      spread: spread,
+      color: color,
+      opacity: opacity
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      x,
+      y,
+      blur,
+      spread,
+      color,
+      opacity,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeShadowLayerMessage, rhs: DirectAuthThemeShadowLayerMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.x, rhs.x) && MessagesPigeonInternal.deepEquals(lhs.y, rhs.y) && MessagesPigeonInternal.deepEquals(lhs.blur, rhs.blur) && MessagesPigeonInternal.deepEquals(lhs.spread, rhs.spread) && MessagesPigeonInternal.deepEquals(lhs.color, rhs.color) && MessagesPigeonInternal.deepEquals(lhs.opacity, rhs.opacity)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeShadowLayerMessage")
+    MessagesPigeonInternal.deepHash(value: x, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: y, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: blur, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: spread, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: color, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: opacity, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeShadowLayerMessage(x: \(String(describing: x)), y: \(String(describing: y)), blur: \(String(describing: blur)), spread: \(String(describing: spread)), color: \(String(describing: color)), opacity: \(String(describing: opacity)))"
+  }
+}
+
+/// `DirectAuthThemeFonts`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeFontsMessage: Hashable, CustomStringConvertible {
+  var body: DirectAuthThemeFontMessage? = nil
+  var heading: DirectAuthThemeFontMessage? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeFontsMessage? {
+    let body: DirectAuthThemeFontMessage? = nilOrValue(pigeonVar_list[0])
+    let heading: DirectAuthThemeFontMessage? = nilOrValue(pigeonVar_list[1])
+
+    return DirectAuthThemeFontsMessage(
+      body: body,
+      heading: heading
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      body,
+      heading,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeFontsMessage, rhs: DirectAuthThemeFontsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.body, rhs.body) && MessagesPigeonInternal.deepEquals(lhs.heading, rhs.heading)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeFontsMessage")
+    MessagesPigeonInternal.deepHash(value: body, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: heading, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeFontsMessage(body: \(String(describing: body)), heading: \(String(describing: heading)))"
+  }
+}
+
+/// `DirectAuthThemeFont`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeFontMessage: Hashable, CustomStringConvertible {
+  var family: String
+  var kind: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeFontMessage? {
+    let family = pigeonVar_list[0] as! String
+    let kind = pigeonVar_list[1] as! String
+
+    return DirectAuthThemeFontMessage(
+      family: family,
+      kind: kind
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      family,
+      kind,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeFontMessage, rhs: DirectAuthThemeFontMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.family, rhs.family) && MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeFontMessage")
+    MessagesPigeonInternal.deepHash(value: family, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeFontMessage(family: \(String(describing: family)), kind: \(String(describing: kind)))"
+  }
+}
+
+/// `DirectAuthThemeBrand`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeBrandMessage: Hashable, CustomStringConvertible {
+  var logo: DirectAuthThemeLogoMessage? = nil
+  var name: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeBrandMessage? {
+    let logo: DirectAuthThemeLogoMessage? = nilOrValue(pigeonVar_list[0])
+    let name: String? = nilOrValue(pigeonVar_list[1])
+
+    return DirectAuthThemeBrandMessage(
+      logo: logo,
+      name: name
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      logo,
+      name,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeBrandMessage, rhs: DirectAuthThemeBrandMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.logo, rhs.logo) && MessagesPigeonInternal.deepEquals(lhs.name, rhs.name)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeBrandMessage")
+    MessagesPigeonInternal.deepHash(value: logo, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: name, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeBrandMessage(logo: \(String(describing: logo)), name: \(String(describing: name)))"
+  }
+}
+
+/// `DirectAuthThemeLogo`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeLogoMessage: Hashable, CustomStringConvertible {
+  var kind: String
+  var url: String
+  var darkUrl: String
+  var alt: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeLogoMessage? {
+    let kind = pigeonVar_list[0] as! String
+    let url = pigeonVar_list[1] as! String
+    let darkUrl = pigeonVar_list[2] as! String
+    let alt = pigeonVar_list[3] as! String
+
+    return DirectAuthThemeLogoMessage(
+      kind: kind,
+      url: url,
+      darkUrl: darkUrl,
+      alt: alt
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      kind,
+      url,
+      darkUrl,
+      alt,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeLogoMessage, rhs: DirectAuthThemeLogoMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.url, rhs.url) && MessagesPigeonInternal.deepEquals(lhs.darkUrl, rhs.darkUrl) && MessagesPigeonInternal.deepEquals(lhs.alt, rhs.alt)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeLogoMessage")
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: url, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: darkUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: alt, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeLogoMessage(kind: \(String(describing: kind)), url: \(String(describing: url)), darkUrl: \(String(describing: darkUrl)), alt: \(String(describing: alt)))"
+  }
+}
+
+/// `DirectAuthThemeMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeMetricsMessage: Hashable, CustomStringConvertible {
+  var text: DirectAuthThemeTextMetricsMessage
+  var card: DirectAuthThemeCardMetricsMessage
+  var brand: DirectAuthThemeBrandMetricsMessage
+  var heading: DirectAuthThemeHeadingMetricsMessage
+  var spacing: DirectAuthThemeSpacingMetricsMessage
+  var fields: DirectAuthThemeFieldsMetricsMessage
+  var buttons: DirectAuthThemeButtonsMetricsMessage
+  var links: DirectAuthThemeLinksMetricsMessage
+  var alerts: DirectAuthThemeAlertsMetricsMessage
+  var checkbox: DirectAuthThemeCheckboxMetricsMessage
+  var methodRows: DirectAuthThemeMethodRowsMetricsMessage
+  var codes: DirectAuthThemeCodesMetricsMessage
+  var qr: DirectAuthThemeQrMetricsMessage
+  var tabs: DirectAuthThemeTabsMetricsMessage
+  var footer: DirectAuthThemeFooterMetricsMessage
+  var compact: DirectAuthThemeCompactMetricsMessage
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeMetricsMessage? {
+    let text = pigeonVar_list[0] as! DirectAuthThemeTextMetricsMessage
+    let card = pigeonVar_list[1] as! DirectAuthThemeCardMetricsMessage
+    let brand = pigeonVar_list[2] as! DirectAuthThemeBrandMetricsMessage
+    let heading = pigeonVar_list[3] as! DirectAuthThemeHeadingMetricsMessage
+    let spacing = pigeonVar_list[4] as! DirectAuthThemeSpacingMetricsMessage
+    let fields = pigeonVar_list[5] as! DirectAuthThemeFieldsMetricsMessage
+    let buttons = pigeonVar_list[6] as! DirectAuthThemeButtonsMetricsMessage
+    let links = pigeonVar_list[7] as! DirectAuthThemeLinksMetricsMessage
+    let alerts = pigeonVar_list[8] as! DirectAuthThemeAlertsMetricsMessage
+    let checkbox = pigeonVar_list[9] as! DirectAuthThemeCheckboxMetricsMessage
+    let methodRows = pigeonVar_list[10] as! DirectAuthThemeMethodRowsMetricsMessage
+    let codes = pigeonVar_list[11] as! DirectAuthThemeCodesMetricsMessage
+    let qr = pigeonVar_list[12] as! DirectAuthThemeQrMetricsMessage
+    let tabs = pigeonVar_list[13] as! DirectAuthThemeTabsMetricsMessage
+    let footer = pigeonVar_list[14] as! DirectAuthThemeFooterMetricsMessage
+    let compact = pigeonVar_list[15] as! DirectAuthThemeCompactMetricsMessage
+
+    return DirectAuthThemeMetricsMessage(
+      text: text,
+      card: card,
+      brand: brand,
+      heading: heading,
+      spacing: spacing,
+      fields: fields,
+      buttons: buttons,
+      links: links,
+      alerts: alerts,
+      checkbox: checkbox,
+      methodRows: methodRows,
+      codes: codes,
+      qr: qr,
+      tabs: tabs,
+      footer: footer,
+      compact: compact
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      text,
+      card,
+      brand,
+      heading,
+      spacing,
+      fields,
+      buttons,
+      links,
+      alerts,
+      checkbox,
+      methodRows,
+      codes,
+      qr,
+      tabs,
+      footer,
+      compact,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeMetricsMessage, rhs: DirectAuthThemeMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.text, rhs.text) && MessagesPigeonInternal.deepEquals(lhs.card, rhs.card) && MessagesPigeonInternal.deepEquals(lhs.brand, rhs.brand) && MessagesPigeonInternal.deepEquals(lhs.heading, rhs.heading) && MessagesPigeonInternal.deepEquals(lhs.spacing, rhs.spacing) && MessagesPigeonInternal.deepEquals(lhs.fields, rhs.fields) && MessagesPigeonInternal.deepEquals(lhs.buttons, rhs.buttons) && MessagesPigeonInternal.deepEquals(lhs.links, rhs.links) && MessagesPigeonInternal.deepEquals(lhs.alerts, rhs.alerts) && MessagesPigeonInternal.deepEquals(lhs.checkbox, rhs.checkbox) && MessagesPigeonInternal.deepEquals(lhs.methodRows, rhs.methodRows) && MessagesPigeonInternal.deepEquals(lhs.codes, rhs.codes) && MessagesPigeonInternal.deepEquals(lhs.qr, rhs.qr) && MessagesPigeonInternal.deepEquals(lhs.tabs, rhs.tabs) && MessagesPigeonInternal.deepEquals(lhs.footer, rhs.footer) && MessagesPigeonInternal.deepEquals(lhs.compact, rhs.compact)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: text, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: card, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: brand, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: heading, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: spacing, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fields, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: buttons, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: links, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: alerts, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: checkbox, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: methodRows, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: codes, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: qr, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: tabs, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: footer, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: compact, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeMetricsMessage(text: \(String(describing: text)), card: \(String(describing: card)), brand: \(String(describing: brand)), heading: \(String(describing: heading)), spacing: \(String(describing: spacing)), fields: \(String(describing: fields)), buttons: \(String(describing: buttons)), links: \(String(describing: links)), alerts: \(String(describing: alerts)), checkbox: \(String(describing: checkbox)), methodRows: \(String(describing: methodRows)), codes: \(String(describing: codes)), qr: \(String(describing: qr)), tabs: \(String(describing: tabs)), footer: \(String(describing: footer)), compact: \(String(describing: compact)))"
+  }
+}
+
+/// `DirectAuthThemeTextMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeTextMetricsMessage: Hashable, CustomStringConvertible {
+  var fontSize: Double
+  var lineHeight: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeTextMetricsMessage? {
+    let fontSize = pigeonVar_list[0] as! Double
+    let lineHeight = pigeonVar_list[1] as! Double
+
+    return DirectAuthThemeTextMetricsMessage(
+      fontSize: fontSize,
+      lineHeight: lineHeight
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      fontSize,
+      lineHeight,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeTextMetricsMessage, rhs: DirectAuthThemeTextMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.lineHeight, rhs.lineHeight)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeTextMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lineHeight, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeTextMetricsMessage(fontSize: \(String(describing: fontSize)), lineHeight: \(String(describing: lineHeight)))"
+  }
+}
+
+/// `DirectAuthThemeCardMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeCardMetricsMessage: Hashable, CustomStringConvertible {
+  var paddingTop: Double
+  var paddingInline: Double
+  var paddingBottom: Double
+  var maxWidth: Double
+  var wideMaxWidth: Double
+  var columnGap: Double
+  var pagePaddingBlock: Double
+  var pagePaddingInline: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeCardMetricsMessage? {
+    let paddingTop = pigeonVar_list[0] as! Double
+    let paddingInline = pigeonVar_list[1] as! Double
+    let paddingBottom = pigeonVar_list[2] as! Double
+    let maxWidth = pigeonVar_list[3] as! Double
+    let wideMaxWidth = pigeonVar_list[4] as! Double
+    let columnGap = pigeonVar_list[5] as! Double
+    let pagePaddingBlock = pigeonVar_list[6] as! Double
+    let pagePaddingInline = pigeonVar_list[7] as! Double
+
+    return DirectAuthThemeCardMetricsMessage(
+      paddingTop: paddingTop,
+      paddingInline: paddingInline,
+      paddingBottom: paddingBottom,
+      maxWidth: maxWidth,
+      wideMaxWidth: wideMaxWidth,
+      columnGap: columnGap,
+      pagePaddingBlock: pagePaddingBlock,
+      pagePaddingInline: pagePaddingInline
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      paddingTop,
+      paddingInline,
+      paddingBottom,
+      maxWidth,
+      wideMaxWidth,
+      columnGap,
+      pagePaddingBlock,
+      pagePaddingInline,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeCardMetricsMessage, rhs: DirectAuthThemeCardMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.paddingTop, rhs.paddingTop) && MessagesPigeonInternal.deepEquals(lhs.paddingInline, rhs.paddingInline) && MessagesPigeonInternal.deepEquals(lhs.paddingBottom, rhs.paddingBottom) && MessagesPigeonInternal.deepEquals(lhs.maxWidth, rhs.maxWidth) && MessagesPigeonInternal.deepEquals(lhs.wideMaxWidth, rhs.wideMaxWidth) && MessagesPigeonInternal.deepEquals(lhs.columnGap, rhs.columnGap) && MessagesPigeonInternal.deepEquals(lhs.pagePaddingBlock, rhs.pagePaddingBlock) && MessagesPigeonInternal.deepEquals(lhs.pagePaddingInline, rhs.pagePaddingInline)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeCardMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: paddingTop, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingInline, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingBottom, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: maxWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: wideMaxWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: columnGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: pagePaddingBlock, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: pagePaddingInline, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeCardMetricsMessage(paddingTop: \(String(describing: paddingTop)), paddingInline: \(String(describing: paddingInline)), paddingBottom: \(String(describing: paddingBottom)), maxWidth: \(String(describing: maxWidth)), wideMaxWidth: \(String(describing: wideMaxWidth)), columnGap: \(String(describing: columnGap)), pagePaddingBlock: \(String(describing: pagePaddingBlock)), pagePaddingInline: \(String(describing: pagePaddingInline)))"
+  }
+}
+
+/// `DirectAuthThemeBrandMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeBrandMetricsMessage: Hashable, CustomStringConvertible {
+  var marginBottom: Double
+  var logoMaxHeight: Double
+  var logoMaxWidth: Double
+  var iconSize: Double
+  var iconGap: Double
+  var wordmarkFontSize: Double
+  var wordmarkFontWeight: Int64
+  var wordmarkLetterSpacing: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeBrandMetricsMessage? {
+    let marginBottom = pigeonVar_list[0] as! Double
+    let logoMaxHeight = pigeonVar_list[1] as! Double
+    let logoMaxWidth = pigeonVar_list[2] as! Double
+    let iconSize = pigeonVar_list[3] as! Double
+    let iconGap = pigeonVar_list[4] as! Double
+    let wordmarkFontSize = pigeonVar_list[5] as! Double
+    let wordmarkFontWeight = pigeonVar_list[6] as! Int64
+    let wordmarkLetterSpacing = pigeonVar_list[7] as! Double
+
+    return DirectAuthThemeBrandMetricsMessage(
+      marginBottom: marginBottom,
+      logoMaxHeight: logoMaxHeight,
+      logoMaxWidth: logoMaxWidth,
+      iconSize: iconSize,
+      iconGap: iconGap,
+      wordmarkFontSize: wordmarkFontSize,
+      wordmarkFontWeight: wordmarkFontWeight,
+      wordmarkLetterSpacing: wordmarkLetterSpacing
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      marginBottom,
+      logoMaxHeight,
+      logoMaxWidth,
+      iconSize,
+      iconGap,
+      wordmarkFontSize,
+      wordmarkFontWeight,
+      wordmarkLetterSpacing,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeBrandMetricsMessage, rhs: DirectAuthThemeBrandMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.marginBottom, rhs.marginBottom) && MessagesPigeonInternal.deepEquals(lhs.logoMaxHeight, rhs.logoMaxHeight) && MessagesPigeonInternal.deepEquals(lhs.logoMaxWidth, rhs.logoMaxWidth) && MessagesPigeonInternal.deepEquals(lhs.iconSize, rhs.iconSize) && MessagesPigeonInternal.deepEquals(lhs.iconGap, rhs.iconGap) && MessagesPigeonInternal.deepEquals(lhs.wordmarkFontSize, rhs.wordmarkFontSize) && MessagesPigeonInternal.deepEquals(lhs.wordmarkFontWeight, rhs.wordmarkFontWeight) && MessagesPigeonInternal.deepEquals(lhs.wordmarkLetterSpacing, rhs.wordmarkLetterSpacing)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeBrandMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: marginBottom, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: logoMaxHeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: logoMaxWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: iconSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: iconGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: wordmarkFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: wordmarkFontWeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: wordmarkLetterSpacing, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeBrandMetricsMessage(marginBottom: \(String(describing: marginBottom)), logoMaxHeight: \(String(describing: logoMaxHeight)), logoMaxWidth: \(String(describing: logoMaxWidth)), iconSize: \(String(describing: iconSize)), iconGap: \(String(describing: iconGap)), wordmarkFontSize: \(String(describing: wordmarkFontSize)), wordmarkFontWeight: \(String(describing: wordmarkFontWeight)), wordmarkLetterSpacing: \(String(describing: wordmarkLetterSpacing)))"
+  }
+}
+
+/// `DirectAuthThemeHeadingMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeHeadingMetricsMessage: Hashable, CustomStringConvertible {
+  var fontSize: Double
+  var fontWeight: Int64
+  var lineHeight: Double
+  var letterSpacing: Double
+  var subtitleGap: Double
+  var markSize: Double
+  var markIconSize: Double
+  var markGap: Double
+  var contextFontSize: Double
+  var contextGap: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeHeadingMetricsMessage? {
+    let fontSize = pigeonVar_list[0] as! Double
+    let fontWeight = pigeonVar_list[1] as! Int64
+    let lineHeight = pigeonVar_list[2] as! Double
+    let letterSpacing = pigeonVar_list[3] as! Double
+    let subtitleGap = pigeonVar_list[4] as! Double
+    let markSize = pigeonVar_list[5] as! Double
+    let markIconSize = pigeonVar_list[6] as! Double
+    let markGap = pigeonVar_list[7] as! Double
+    let contextFontSize = pigeonVar_list[8] as! Double
+    let contextGap = pigeonVar_list[9] as! Double
+
+    return DirectAuthThemeHeadingMetricsMessage(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      lineHeight: lineHeight,
+      letterSpacing: letterSpacing,
+      subtitleGap: subtitleGap,
+      markSize: markSize,
+      markIconSize: markIconSize,
+      markGap: markGap,
+      contextFontSize: contextFontSize,
+      contextGap: contextGap
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      fontSize,
+      fontWeight,
+      lineHeight,
+      letterSpacing,
+      subtitleGap,
+      markSize,
+      markIconSize,
+      markGap,
+      contextFontSize,
+      contextGap,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeHeadingMetricsMessage, rhs: DirectAuthThemeHeadingMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.fontWeight, rhs.fontWeight) && MessagesPigeonInternal.deepEquals(lhs.lineHeight, rhs.lineHeight) && MessagesPigeonInternal.deepEquals(lhs.letterSpacing, rhs.letterSpacing) && MessagesPigeonInternal.deepEquals(lhs.subtitleGap, rhs.subtitleGap) && MessagesPigeonInternal.deepEquals(lhs.markSize, rhs.markSize) && MessagesPigeonInternal.deepEquals(lhs.markIconSize, rhs.markIconSize) && MessagesPigeonInternal.deepEquals(lhs.markGap, rhs.markGap) && MessagesPigeonInternal.deepEquals(lhs.contextFontSize, rhs.contextFontSize) && MessagesPigeonInternal.deepEquals(lhs.contextGap, rhs.contextGap)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeHeadingMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontWeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lineHeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: letterSpacing, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: subtitleGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: markSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: markIconSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: markGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: contextFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: contextGap, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeHeadingMetricsMessage(fontSize: \(String(describing: fontSize)), fontWeight: \(String(describing: fontWeight)), lineHeight: \(String(describing: lineHeight)), letterSpacing: \(String(describing: letterSpacing)), subtitleGap: \(String(describing: subtitleGap)), markSize: \(String(describing: markSize)), markIconSize: \(String(describing: markIconSize)), markGap: \(String(describing: markGap)), contextFontSize: \(String(describing: contextFontSize)), contextGap: \(String(describing: contextGap)))"
+  }
+}
+
+/// `DirectAuthThemeSpacingMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeSpacingMetricsMessage: Hashable, CustomStringConvertible {
+  var bodyGap: Double
+  var fieldGap: Double
+  var alertGap: Double
+  var alertBodyGap: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeSpacingMetricsMessage? {
+    let bodyGap = pigeonVar_list[0] as! Double
+    let fieldGap = pigeonVar_list[1] as! Double
+    let alertGap = pigeonVar_list[2] as! Double
+    let alertBodyGap = pigeonVar_list[3] as! Double
+
+    return DirectAuthThemeSpacingMetricsMessage(
+      bodyGap: bodyGap,
+      fieldGap: fieldGap,
+      alertGap: alertGap,
+      alertBodyGap: alertBodyGap
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      bodyGap,
+      fieldGap,
+      alertGap,
+      alertBodyGap,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeSpacingMetricsMessage, rhs: DirectAuthThemeSpacingMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.bodyGap, rhs.bodyGap) && MessagesPigeonInternal.deepEquals(lhs.fieldGap, rhs.fieldGap) && MessagesPigeonInternal.deepEquals(lhs.alertGap, rhs.alertGap) && MessagesPigeonInternal.deepEquals(lhs.alertBodyGap, rhs.alertBodyGap)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeSpacingMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: bodyGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fieldGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: alertGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: alertBodyGap, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeSpacingMetricsMessage(bodyGap: \(String(describing: bodyGap)), fieldGap: \(String(describing: fieldGap)), alertGap: \(String(describing: alertGap)), alertBodyGap: \(String(describing: alertBodyGap)))"
+  }
+}
+
+/// `DirectAuthThemeFieldsMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeFieldsMetricsMessage: Hashable, CustomStringConvertible {
+  var labelFontSize: Double
+  var labelFontWeight: Int64
+  var labelGap: Double
+  var height: Double
+  var borderWidth: Double
+  var paddingBlock: Double
+  var paddingInline: Double
+  var fontSize: Double
+  var codeLetterSpacing: Double
+  var focusRingWidth: Double
+  var focusHaloWidth: Double
+  var hintFontSize: Double
+  var hintGap: Double
+  var errorFontSize: Double
+  var errorFontWeight: Int64
+  var errorGap: Double
+  var errorIconSize: Double
+  var pairGap: Double
+  var pairColumns: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeFieldsMetricsMessage? {
+    let labelFontSize = pigeonVar_list[0] as! Double
+    let labelFontWeight = pigeonVar_list[1] as! Int64
+    let labelGap = pigeonVar_list[2] as! Double
+    let height = pigeonVar_list[3] as! Double
+    let borderWidth = pigeonVar_list[4] as! Double
+    let paddingBlock = pigeonVar_list[5] as! Double
+    let paddingInline = pigeonVar_list[6] as! Double
+    let fontSize = pigeonVar_list[7] as! Double
+    let codeLetterSpacing = pigeonVar_list[8] as! Double
+    let focusRingWidth = pigeonVar_list[9] as! Double
+    let focusHaloWidth = pigeonVar_list[10] as! Double
+    let hintFontSize = pigeonVar_list[11] as! Double
+    let hintGap = pigeonVar_list[12] as! Double
+    let errorFontSize = pigeonVar_list[13] as! Double
+    let errorFontWeight = pigeonVar_list[14] as! Int64
+    let errorGap = pigeonVar_list[15] as! Double
+    let errorIconSize = pigeonVar_list[16] as! Double
+    let pairGap = pigeonVar_list[17] as! Double
+    let pairColumns = pigeonVar_list[18] as! Int64
+
+    return DirectAuthThemeFieldsMetricsMessage(
+      labelFontSize: labelFontSize,
+      labelFontWeight: labelFontWeight,
+      labelGap: labelGap,
+      height: height,
+      borderWidth: borderWidth,
+      paddingBlock: paddingBlock,
+      paddingInline: paddingInline,
+      fontSize: fontSize,
+      codeLetterSpacing: codeLetterSpacing,
+      focusRingWidth: focusRingWidth,
+      focusHaloWidth: focusHaloWidth,
+      hintFontSize: hintFontSize,
+      hintGap: hintGap,
+      errorFontSize: errorFontSize,
+      errorFontWeight: errorFontWeight,
+      errorGap: errorGap,
+      errorIconSize: errorIconSize,
+      pairGap: pairGap,
+      pairColumns: pairColumns
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      labelFontSize,
+      labelFontWeight,
+      labelGap,
+      height,
+      borderWidth,
+      paddingBlock,
+      paddingInline,
+      fontSize,
+      codeLetterSpacing,
+      focusRingWidth,
+      focusHaloWidth,
+      hintFontSize,
+      hintGap,
+      errorFontSize,
+      errorFontWeight,
+      errorGap,
+      errorIconSize,
+      pairGap,
+      pairColumns,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeFieldsMetricsMessage, rhs: DirectAuthThemeFieldsMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.labelFontSize, rhs.labelFontSize) && MessagesPigeonInternal.deepEquals(lhs.labelFontWeight, rhs.labelFontWeight) && MessagesPigeonInternal.deepEquals(lhs.labelGap, rhs.labelGap) && MessagesPigeonInternal.deepEquals(lhs.height, rhs.height) && MessagesPigeonInternal.deepEquals(lhs.borderWidth, rhs.borderWidth) && MessagesPigeonInternal.deepEquals(lhs.paddingBlock, rhs.paddingBlock) && MessagesPigeonInternal.deepEquals(lhs.paddingInline, rhs.paddingInline) && MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.codeLetterSpacing, rhs.codeLetterSpacing) && MessagesPigeonInternal.deepEquals(lhs.focusRingWidth, rhs.focusRingWidth) && MessagesPigeonInternal.deepEquals(lhs.focusHaloWidth, rhs.focusHaloWidth) && MessagesPigeonInternal.deepEquals(lhs.hintFontSize, rhs.hintFontSize) && MessagesPigeonInternal.deepEquals(lhs.hintGap, rhs.hintGap) && MessagesPigeonInternal.deepEquals(lhs.errorFontSize, rhs.errorFontSize) && MessagesPigeonInternal.deepEquals(lhs.errorFontWeight, rhs.errorFontWeight) && MessagesPigeonInternal.deepEquals(lhs.errorGap, rhs.errorGap) && MessagesPigeonInternal.deepEquals(lhs.errorIconSize, rhs.errorIconSize) && MessagesPigeonInternal.deepEquals(lhs.pairGap, rhs.pairGap) && MessagesPigeonInternal.deepEquals(lhs.pairColumns, rhs.pairColumns)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeFieldsMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: labelFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: labelFontWeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: labelGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: height, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: borderWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingBlock, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingInline, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: codeLetterSpacing, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: focusRingWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: focusHaloWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: hintFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: hintGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: errorFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: errorFontWeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: errorGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: errorIconSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: pairGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: pairColumns, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeFieldsMetricsMessage(labelFontSize: \(String(describing: labelFontSize)), labelFontWeight: \(String(describing: labelFontWeight)), labelGap: \(String(describing: labelGap)), height: \(String(describing: height)), borderWidth: \(String(describing: borderWidth)), paddingBlock: \(String(describing: paddingBlock)), paddingInline: \(String(describing: paddingInline)), fontSize: \(String(describing: fontSize)), codeLetterSpacing: \(String(describing: codeLetterSpacing)), focusRingWidth: \(String(describing: focusRingWidth)), focusHaloWidth: \(String(describing: focusHaloWidth)), hintFontSize: \(String(describing: hintFontSize)), hintGap: \(String(describing: hintGap)), errorFontSize: \(String(describing: errorFontSize)), errorFontWeight: \(String(describing: errorFontWeight)), errorGap: \(String(describing: errorGap)), errorIconSize: \(String(describing: errorIconSize)), pairGap: \(String(describing: pairGap)), pairColumns: \(String(describing: pairColumns)))"
+  }
+}
+
+/// `DirectAuthThemeButtonsMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeButtonsMetricsMessage: Hashable, CustomStringConvertible {
+  var height: Double
+  var paddingBlock: Double
+  var paddingInline: Double
+  var fontSize: Double
+  var fontWeight: Int64
+  var gap: Double
+  var iconSize: Double
+  var borderWidth: Double
+  var smallHeight: Double
+  var smallPaddingBlock: Double
+  var smallPaddingInline: Double
+  var smallFontSize: Double
+  var socialGap: Double
+  var socialIconSize: Double
+  var socialIconGap: Double
+  var actionsGap: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeButtonsMetricsMessage? {
+    let height = pigeonVar_list[0] as! Double
+    let paddingBlock = pigeonVar_list[1] as! Double
+    let paddingInline = pigeonVar_list[2] as! Double
+    let fontSize = pigeonVar_list[3] as! Double
+    let fontWeight = pigeonVar_list[4] as! Int64
+    let gap = pigeonVar_list[5] as! Double
+    let iconSize = pigeonVar_list[6] as! Double
+    let borderWidth = pigeonVar_list[7] as! Double
+    let smallHeight = pigeonVar_list[8] as! Double
+    let smallPaddingBlock = pigeonVar_list[9] as! Double
+    let smallPaddingInline = pigeonVar_list[10] as! Double
+    let smallFontSize = pigeonVar_list[11] as! Double
+    let socialGap = pigeonVar_list[12] as! Double
+    let socialIconSize = pigeonVar_list[13] as! Double
+    let socialIconGap = pigeonVar_list[14] as! Double
+    let actionsGap = pigeonVar_list[15] as! Double
+
+    return DirectAuthThemeButtonsMetricsMessage(
+      height: height,
+      paddingBlock: paddingBlock,
+      paddingInline: paddingInline,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      gap: gap,
+      iconSize: iconSize,
+      borderWidth: borderWidth,
+      smallHeight: smallHeight,
+      smallPaddingBlock: smallPaddingBlock,
+      smallPaddingInline: smallPaddingInline,
+      smallFontSize: smallFontSize,
+      socialGap: socialGap,
+      socialIconSize: socialIconSize,
+      socialIconGap: socialIconGap,
+      actionsGap: actionsGap
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      height,
+      paddingBlock,
+      paddingInline,
+      fontSize,
+      fontWeight,
+      gap,
+      iconSize,
+      borderWidth,
+      smallHeight,
+      smallPaddingBlock,
+      smallPaddingInline,
+      smallFontSize,
+      socialGap,
+      socialIconSize,
+      socialIconGap,
+      actionsGap,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeButtonsMetricsMessage, rhs: DirectAuthThemeButtonsMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.height, rhs.height) && MessagesPigeonInternal.deepEquals(lhs.paddingBlock, rhs.paddingBlock) && MessagesPigeonInternal.deepEquals(lhs.paddingInline, rhs.paddingInline) && MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.fontWeight, rhs.fontWeight) && MessagesPigeonInternal.deepEquals(lhs.gap, rhs.gap) && MessagesPigeonInternal.deepEquals(lhs.iconSize, rhs.iconSize) && MessagesPigeonInternal.deepEquals(lhs.borderWidth, rhs.borderWidth) && MessagesPigeonInternal.deepEquals(lhs.smallHeight, rhs.smallHeight) && MessagesPigeonInternal.deepEquals(lhs.smallPaddingBlock, rhs.smallPaddingBlock) && MessagesPigeonInternal.deepEquals(lhs.smallPaddingInline, rhs.smallPaddingInline) && MessagesPigeonInternal.deepEquals(lhs.smallFontSize, rhs.smallFontSize) && MessagesPigeonInternal.deepEquals(lhs.socialGap, rhs.socialGap) && MessagesPigeonInternal.deepEquals(lhs.socialIconSize, rhs.socialIconSize) && MessagesPigeonInternal.deepEquals(lhs.socialIconGap, rhs.socialIconGap) && MessagesPigeonInternal.deepEquals(lhs.actionsGap, rhs.actionsGap)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeButtonsMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: height, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingBlock, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingInline, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontWeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: iconSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: borderWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: smallHeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: smallPaddingBlock, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: smallPaddingInline, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: smallFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: socialGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: socialIconSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: socialIconGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: actionsGap, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeButtonsMetricsMessage(height: \(String(describing: height)), paddingBlock: \(String(describing: paddingBlock)), paddingInline: \(String(describing: paddingInline)), fontSize: \(String(describing: fontSize)), fontWeight: \(String(describing: fontWeight)), gap: \(String(describing: gap)), iconSize: \(String(describing: iconSize)), borderWidth: \(String(describing: borderWidth)), smallHeight: \(String(describing: smallHeight)), smallPaddingBlock: \(String(describing: smallPaddingBlock)), smallPaddingInline: \(String(describing: smallPaddingInline)), smallFontSize: \(String(describing: smallFontSize)), socialGap: \(String(describing: socialGap)), socialIconSize: \(String(describing: socialIconSize)), socialIconGap: \(String(describing: socialIconGap)), actionsGap: \(String(describing: actionsGap)))"
+  }
+}
+
+/// `DirectAuthThemeLinksMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeLinksMetricsMessage: Hashable, CustomStringConvertible {
+  var fontSize: Double
+  var fontWeight: Int64
+  var gap: Double
+  var underlineOffset: Double
+  var underlineThickness: Double
+  var dividerFontSize: Double
+  var dividerGap: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeLinksMetricsMessage? {
+    let fontSize = pigeonVar_list[0] as! Double
+    let fontWeight = pigeonVar_list[1] as! Int64
+    let gap = pigeonVar_list[2] as! Double
+    let underlineOffset = pigeonVar_list[3] as! Double
+    let underlineThickness = pigeonVar_list[4] as! Double
+    let dividerFontSize = pigeonVar_list[5] as! Double
+    let dividerGap = pigeonVar_list[6] as! Double
+
+    return DirectAuthThemeLinksMetricsMessage(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      gap: gap,
+      underlineOffset: underlineOffset,
+      underlineThickness: underlineThickness,
+      dividerFontSize: dividerFontSize,
+      dividerGap: dividerGap
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      fontSize,
+      fontWeight,
+      gap,
+      underlineOffset,
+      underlineThickness,
+      dividerFontSize,
+      dividerGap,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeLinksMetricsMessage, rhs: DirectAuthThemeLinksMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.fontWeight, rhs.fontWeight) && MessagesPigeonInternal.deepEquals(lhs.gap, rhs.gap) && MessagesPigeonInternal.deepEquals(lhs.underlineOffset, rhs.underlineOffset) && MessagesPigeonInternal.deepEquals(lhs.underlineThickness, rhs.underlineThickness) && MessagesPigeonInternal.deepEquals(lhs.dividerFontSize, rhs.dividerFontSize) && MessagesPigeonInternal.deepEquals(lhs.dividerGap, rhs.dividerGap)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeLinksMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontWeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: underlineOffset, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: underlineThickness, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: dividerFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: dividerGap, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeLinksMetricsMessage(fontSize: \(String(describing: fontSize)), fontWeight: \(String(describing: fontWeight)), gap: \(String(describing: gap)), underlineOffset: \(String(describing: underlineOffset)), underlineThickness: \(String(describing: underlineThickness)), dividerFontSize: \(String(describing: dividerFontSize)), dividerGap: \(String(describing: dividerGap)))"
+  }
+}
+
+/// `DirectAuthThemeAlertsMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeAlertsMetricsMessage: Hashable, CustomStringConvertible {
+  var paddingBlock: Double
+  var paddingInline: Double
+  var fontSize: Double
+  var lineHeight: Double
+  var gap: Double
+  var iconSize: Double
+  var titleFontWeight: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeAlertsMetricsMessage? {
+    let paddingBlock = pigeonVar_list[0] as! Double
+    let paddingInline = pigeonVar_list[1] as! Double
+    let fontSize = pigeonVar_list[2] as! Double
+    let lineHeight = pigeonVar_list[3] as! Double
+    let gap = pigeonVar_list[4] as! Double
+    let iconSize = pigeonVar_list[5] as! Double
+    let titleFontWeight = pigeonVar_list[6] as! Int64
+
+    return DirectAuthThemeAlertsMetricsMessage(
+      paddingBlock: paddingBlock,
+      paddingInline: paddingInline,
+      fontSize: fontSize,
+      lineHeight: lineHeight,
+      gap: gap,
+      iconSize: iconSize,
+      titleFontWeight: titleFontWeight
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      paddingBlock,
+      paddingInline,
+      fontSize,
+      lineHeight,
+      gap,
+      iconSize,
+      titleFontWeight,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeAlertsMetricsMessage, rhs: DirectAuthThemeAlertsMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.paddingBlock, rhs.paddingBlock) && MessagesPigeonInternal.deepEquals(lhs.paddingInline, rhs.paddingInline) && MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.lineHeight, rhs.lineHeight) && MessagesPigeonInternal.deepEquals(lhs.gap, rhs.gap) && MessagesPigeonInternal.deepEquals(lhs.iconSize, rhs.iconSize) && MessagesPigeonInternal.deepEquals(lhs.titleFontWeight, rhs.titleFontWeight)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeAlertsMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: paddingBlock, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingInline, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lineHeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: iconSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: titleFontWeight, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeAlertsMetricsMessage(paddingBlock: \(String(describing: paddingBlock)), paddingInline: \(String(describing: paddingInline)), fontSize: \(String(describing: fontSize)), lineHeight: \(String(describing: lineHeight)), gap: \(String(describing: gap)), iconSize: \(String(describing: iconSize)), titleFontWeight: \(String(describing: titleFontWeight)))"
+  }
+}
+
+/// `DirectAuthThemeCheckboxMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeCheckboxMetricsMessage: Hashable, CustomStringConvertible {
+  var size: Double
+  var gap: Double
+  var fontSize: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeCheckboxMetricsMessage? {
+    let size = pigeonVar_list[0] as! Double
+    let gap = pigeonVar_list[1] as! Double
+    let fontSize = pigeonVar_list[2] as! Double
+
+    return DirectAuthThemeCheckboxMetricsMessage(
+      size: size,
+      gap: gap,
+      fontSize: fontSize
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      size,
+      gap,
+      fontSize,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeCheckboxMetricsMessage, rhs: DirectAuthThemeCheckboxMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.size, rhs.size) && MessagesPigeonInternal.deepEquals(lhs.gap, rhs.gap) && MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeCheckboxMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: size, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeCheckboxMetricsMessage(size: \(String(describing: size)), gap: \(String(describing: gap)), fontSize: \(String(describing: fontSize)))"
+  }
+}
+
+/// `DirectAuthThemeMethodRowsMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeMethodRowsMetricsMessage: Hashable, CustomStringConvertible {
+  var gap: Double
+  var minHeight: Double
+  var paddingBlock: Double
+  var paddingInline: Double
+  var contentGap: Double
+  var iconSize: Double
+  var iconGlyphSize: Double
+  var titleFontSize: Double
+  var titleFontWeight: Int64
+  var detailFontSize: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeMethodRowsMetricsMessage? {
+    let gap = pigeonVar_list[0] as! Double
+    let minHeight = pigeonVar_list[1] as! Double
+    let paddingBlock = pigeonVar_list[2] as! Double
+    let paddingInline = pigeonVar_list[3] as! Double
+    let contentGap = pigeonVar_list[4] as! Double
+    let iconSize = pigeonVar_list[5] as! Double
+    let iconGlyphSize = pigeonVar_list[6] as! Double
+    let titleFontSize = pigeonVar_list[7] as! Double
+    let titleFontWeight = pigeonVar_list[8] as! Int64
+    let detailFontSize = pigeonVar_list[9] as! Double
+
+    return DirectAuthThemeMethodRowsMetricsMessage(
+      gap: gap,
+      minHeight: minHeight,
+      paddingBlock: paddingBlock,
+      paddingInline: paddingInline,
+      contentGap: contentGap,
+      iconSize: iconSize,
+      iconGlyphSize: iconGlyphSize,
+      titleFontSize: titleFontSize,
+      titleFontWeight: titleFontWeight,
+      detailFontSize: detailFontSize
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      gap,
+      minHeight,
+      paddingBlock,
+      paddingInline,
+      contentGap,
+      iconSize,
+      iconGlyphSize,
+      titleFontSize,
+      titleFontWeight,
+      detailFontSize,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeMethodRowsMetricsMessage, rhs: DirectAuthThemeMethodRowsMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.gap, rhs.gap) && MessagesPigeonInternal.deepEquals(lhs.minHeight, rhs.minHeight) && MessagesPigeonInternal.deepEquals(lhs.paddingBlock, rhs.paddingBlock) && MessagesPigeonInternal.deepEquals(lhs.paddingInline, rhs.paddingInline) && MessagesPigeonInternal.deepEquals(lhs.contentGap, rhs.contentGap) && MessagesPigeonInternal.deepEquals(lhs.iconSize, rhs.iconSize) && MessagesPigeonInternal.deepEquals(lhs.iconGlyphSize, rhs.iconGlyphSize) && MessagesPigeonInternal.deepEquals(lhs.titleFontSize, rhs.titleFontSize) && MessagesPigeonInternal.deepEquals(lhs.titleFontWeight, rhs.titleFontWeight) && MessagesPigeonInternal.deepEquals(lhs.detailFontSize, rhs.detailFontSize)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeMethodRowsMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: gap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: minHeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingBlock, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingInline, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: contentGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: iconSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: iconGlyphSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: titleFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: titleFontWeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: detailFontSize, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeMethodRowsMetricsMessage(gap: \(String(describing: gap)), minHeight: \(String(describing: minHeight)), paddingBlock: \(String(describing: paddingBlock)), paddingInline: \(String(describing: paddingInline)), contentGap: \(String(describing: contentGap)), iconSize: \(String(describing: iconSize)), iconGlyphSize: \(String(describing: iconGlyphSize)), titleFontSize: \(String(describing: titleFontSize)), titleFontWeight: \(String(describing: titleFontWeight)), detailFontSize: \(String(describing: detailFontSize)))"
+  }
+}
+
+/// `DirectAuthThemeCodesMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeCodesMetricsMessage: Hashable, CustomStringConvertible {
+  var columns: Int64
+  var fontSize: Double
+  var rowGap: Double
+  var columnGap: Double
+  var paddingBlock: Double
+  var paddingInline: Double
+  var keyFontSize: Double
+  var keyLetterSpacing: Double
+  var keyPaddingBlock: Double
+  var keyPaddingInline: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeCodesMetricsMessage? {
+    let columns = pigeonVar_list[0] as! Int64
+    let fontSize = pigeonVar_list[1] as! Double
+    let rowGap = pigeonVar_list[2] as! Double
+    let columnGap = pigeonVar_list[3] as! Double
+    let paddingBlock = pigeonVar_list[4] as! Double
+    let paddingInline = pigeonVar_list[5] as! Double
+    let keyFontSize = pigeonVar_list[6] as! Double
+    let keyLetterSpacing = pigeonVar_list[7] as! Double
+    let keyPaddingBlock = pigeonVar_list[8] as! Double
+    let keyPaddingInline = pigeonVar_list[9] as! Double
+
+    return DirectAuthThemeCodesMetricsMessage(
+      columns: columns,
+      fontSize: fontSize,
+      rowGap: rowGap,
+      columnGap: columnGap,
+      paddingBlock: paddingBlock,
+      paddingInline: paddingInline,
+      keyFontSize: keyFontSize,
+      keyLetterSpacing: keyLetterSpacing,
+      keyPaddingBlock: keyPaddingBlock,
+      keyPaddingInline: keyPaddingInline
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      columns,
+      fontSize,
+      rowGap,
+      columnGap,
+      paddingBlock,
+      paddingInline,
+      keyFontSize,
+      keyLetterSpacing,
+      keyPaddingBlock,
+      keyPaddingInline,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeCodesMetricsMessage, rhs: DirectAuthThemeCodesMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.columns, rhs.columns) && MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.rowGap, rhs.rowGap) && MessagesPigeonInternal.deepEquals(lhs.columnGap, rhs.columnGap) && MessagesPigeonInternal.deepEquals(lhs.paddingBlock, rhs.paddingBlock) && MessagesPigeonInternal.deepEquals(lhs.paddingInline, rhs.paddingInline) && MessagesPigeonInternal.deepEquals(lhs.keyFontSize, rhs.keyFontSize) && MessagesPigeonInternal.deepEquals(lhs.keyLetterSpacing, rhs.keyLetterSpacing) && MessagesPigeonInternal.deepEquals(lhs.keyPaddingBlock, rhs.keyPaddingBlock) && MessagesPigeonInternal.deepEquals(lhs.keyPaddingInline, rhs.keyPaddingInline)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeCodesMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: columns, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: rowGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: columnGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingBlock, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: paddingInline, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: keyFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: keyLetterSpacing, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: keyPaddingBlock, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: keyPaddingInline, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeCodesMetricsMessage(columns: \(String(describing: columns)), fontSize: \(String(describing: fontSize)), rowGap: \(String(describing: rowGap)), columnGap: \(String(describing: columnGap)), paddingBlock: \(String(describing: paddingBlock)), paddingInline: \(String(describing: paddingInline)), keyFontSize: \(String(describing: keyFontSize)), keyLetterSpacing: \(String(describing: keyLetterSpacing)), keyPaddingBlock: \(String(describing: keyPaddingBlock)), keyPaddingInline: \(String(describing: keyPaddingInline)))"
+  }
+}
+
+/// `DirectAuthThemeQrMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeQrMetricsMessage: Hashable, CustomStringConvertible {
+  var background: String
+  var size: Double
+  var gap: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeQrMetricsMessage? {
+    let background = pigeonVar_list[0] as! String
+    let size = pigeonVar_list[1] as! Double
+    let gap = pigeonVar_list[2] as! Double
+
+    return DirectAuthThemeQrMetricsMessage(
+      background: background,
+      size: size,
+      gap: gap
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      background,
+      size,
+      gap,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeQrMetricsMessage, rhs: DirectAuthThemeQrMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.background, rhs.background) && MessagesPigeonInternal.deepEquals(lhs.size, rhs.size) && MessagesPigeonInternal.deepEquals(lhs.gap, rhs.gap)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeQrMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: background, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: size, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gap, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeQrMetricsMessage(background: \(String(describing: background)), size: \(String(describing: size)), gap: \(String(describing: gap)))"
+  }
+}
+
+/// `DirectAuthThemeTabsMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeTabsMetricsMessage: Hashable, CustomStringConvertible {
+  var marginTop: Double
+  var padding: Double
+  var gap: Double
+  var minHeight: Double
+  var fontSize: Double
+  var fontWeight: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeTabsMetricsMessage? {
+    let marginTop = pigeonVar_list[0] as! Double
+    let padding = pigeonVar_list[1] as! Double
+    let gap = pigeonVar_list[2] as! Double
+    let minHeight = pigeonVar_list[3] as! Double
+    let fontSize = pigeonVar_list[4] as! Double
+    let fontWeight = pigeonVar_list[5] as! Int64
+
+    return DirectAuthThemeTabsMetricsMessage(
+      marginTop: marginTop,
+      padding: padding,
+      gap: gap,
+      minHeight: minHeight,
+      fontSize: fontSize,
+      fontWeight: fontWeight
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      marginTop,
+      padding,
+      gap,
+      minHeight,
+      fontSize,
+      fontWeight,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeTabsMetricsMessage, rhs: DirectAuthThemeTabsMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.marginTop, rhs.marginTop) && MessagesPigeonInternal.deepEquals(lhs.padding, rhs.padding) && MessagesPigeonInternal.deepEquals(lhs.gap, rhs.gap) && MessagesPigeonInternal.deepEquals(lhs.minHeight, rhs.minHeight) && MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.fontWeight, rhs.fontWeight)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeTabsMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: marginTop, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: padding, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: gap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: minHeight, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fontWeight, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeTabsMetricsMessage(marginTop: \(String(describing: marginTop)), padding: \(String(describing: padding)), gap: \(String(describing: gap)), minHeight: \(String(describing: minHeight)), fontSize: \(String(describing: fontSize)), fontWeight: \(String(describing: fontWeight)))"
+  }
+}
+
+/// `DirectAuthThemeFooterMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeFooterMetricsMessage: Hashable, CustomStringConvertible {
+  var fontSize: Double
+  var rowGap: Double
+  var columnGap: Double
+  var attributionSize: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeFooterMetricsMessage? {
+    let fontSize = pigeonVar_list[0] as! Double
+    let rowGap = pigeonVar_list[1] as! Double
+    let columnGap = pigeonVar_list[2] as! Double
+    let attributionSize = pigeonVar_list[3] as! Double
+
+    return DirectAuthThemeFooterMetricsMessage(
+      fontSize: fontSize,
+      rowGap: rowGap,
+      columnGap: columnGap,
+      attributionSize: attributionSize
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      fontSize,
+      rowGap,
+      columnGap,
+      attributionSize,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeFooterMetricsMessage, rhs: DirectAuthThemeFooterMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.fontSize, rhs.fontSize) && MessagesPigeonInternal.deepEquals(lhs.rowGap, rhs.rowGap) && MessagesPigeonInternal.deepEquals(lhs.columnGap, rhs.columnGap) && MessagesPigeonInternal.deepEquals(lhs.attributionSize, rhs.attributionSize)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeFooterMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: fontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: rowGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: columnGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: attributionSize, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeFooterMetricsMessage(fontSize: \(String(describing: fontSize)), rowGap: \(String(describing: rowGap)), columnGap: \(String(describing: columnGap)), attributionSize: \(String(describing: attributionSize)))"
+  }
+}
+
+/// `DirectAuthThemeCompactMetrics`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectAuthThemeCompactMetricsMessage: Hashable, CustomStringConvertible {
+  var breakpoint: Int64
+  var cardShadow: [DirectAuthThemeShadowLayerMessage]
+  var pagePaddingBottom: Double
+  var columnGap: Double
+  var cardRadius: Double
+  var cardBorderWidth: Double
+  var cardBorderBottomWidth: Double
+  var cardPaddingTop: Double
+  var cardPaddingInline: Double
+  var cardPaddingBottom: Double
+  var headingFontSize: Double
+  var fieldPairColumns: Int64
+  var codesColumns: Int64
+  var codesFontSize: Double
+  var codesLetterSpacing: Double
+  var codesPadding: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectAuthThemeCompactMetricsMessage? {
+    let breakpoint = pigeonVar_list[0] as! Int64
+    let cardShadow = pigeonVar_list[1] as! [DirectAuthThemeShadowLayerMessage]
+    let pagePaddingBottom = pigeonVar_list[2] as! Double
+    let columnGap = pigeonVar_list[3] as! Double
+    let cardRadius = pigeonVar_list[4] as! Double
+    let cardBorderWidth = pigeonVar_list[5] as! Double
+    let cardBorderBottomWidth = pigeonVar_list[6] as! Double
+    let cardPaddingTop = pigeonVar_list[7] as! Double
+    let cardPaddingInline = pigeonVar_list[8] as! Double
+    let cardPaddingBottom = pigeonVar_list[9] as! Double
+    let headingFontSize = pigeonVar_list[10] as! Double
+    let fieldPairColumns = pigeonVar_list[11] as! Int64
+    let codesColumns = pigeonVar_list[12] as! Int64
+    let codesFontSize = pigeonVar_list[13] as! Double
+    let codesLetterSpacing = pigeonVar_list[14] as! Double
+    let codesPadding = pigeonVar_list[15] as! Double
+
+    return DirectAuthThemeCompactMetricsMessage(
+      breakpoint: breakpoint,
+      cardShadow: cardShadow,
+      pagePaddingBottom: pagePaddingBottom,
+      columnGap: columnGap,
+      cardRadius: cardRadius,
+      cardBorderWidth: cardBorderWidth,
+      cardBorderBottomWidth: cardBorderBottomWidth,
+      cardPaddingTop: cardPaddingTop,
+      cardPaddingInline: cardPaddingInline,
+      cardPaddingBottom: cardPaddingBottom,
+      headingFontSize: headingFontSize,
+      fieldPairColumns: fieldPairColumns,
+      codesColumns: codesColumns,
+      codesFontSize: codesFontSize,
+      codesLetterSpacing: codesLetterSpacing,
+      codesPadding: codesPadding
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      breakpoint,
+      cardShadow,
+      pagePaddingBottom,
+      columnGap,
+      cardRadius,
+      cardBorderWidth,
+      cardBorderBottomWidth,
+      cardPaddingTop,
+      cardPaddingInline,
+      cardPaddingBottom,
+      headingFontSize,
+      fieldPairColumns,
+      codesColumns,
+      codesFontSize,
+      codesLetterSpacing,
+      codesPadding,
+    ]
+  }
+  static func == (lhs: DirectAuthThemeCompactMetricsMessage, rhs: DirectAuthThemeCompactMetricsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.breakpoint, rhs.breakpoint) && MessagesPigeonInternal.deepEquals(lhs.cardShadow, rhs.cardShadow) && MessagesPigeonInternal.deepEquals(lhs.pagePaddingBottom, rhs.pagePaddingBottom) && MessagesPigeonInternal.deepEquals(lhs.columnGap, rhs.columnGap) && MessagesPigeonInternal.deepEquals(lhs.cardRadius, rhs.cardRadius) && MessagesPigeonInternal.deepEquals(lhs.cardBorderWidth, rhs.cardBorderWidth) && MessagesPigeonInternal.deepEquals(lhs.cardBorderBottomWidth, rhs.cardBorderBottomWidth) && MessagesPigeonInternal.deepEquals(lhs.cardPaddingTop, rhs.cardPaddingTop) && MessagesPigeonInternal.deepEquals(lhs.cardPaddingInline, rhs.cardPaddingInline) && MessagesPigeonInternal.deepEquals(lhs.cardPaddingBottom, rhs.cardPaddingBottom) && MessagesPigeonInternal.deepEquals(lhs.headingFontSize, rhs.headingFontSize) && MessagesPigeonInternal.deepEquals(lhs.fieldPairColumns, rhs.fieldPairColumns) && MessagesPigeonInternal.deepEquals(lhs.codesColumns, rhs.codesColumns) && MessagesPigeonInternal.deepEquals(lhs.codesFontSize, rhs.codesFontSize) && MessagesPigeonInternal.deepEquals(lhs.codesLetterSpacing, rhs.codesLetterSpacing) && MessagesPigeonInternal.deepEquals(lhs.codesPadding, rhs.codesPadding)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectAuthThemeCompactMetricsMessage")
+    MessagesPigeonInternal.deepHash(value: breakpoint, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardShadow, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: pagePaddingBottom, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: columnGap, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardRadius, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardBorderWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardBorderBottomWidth, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardPaddingTop, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardPaddingInline, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: cardPaddingBottom, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: headingFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: fieldPairColumns, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: codesColumns, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: codesFontSize, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: codesLetterSpacing, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: codesPadding, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectAuthThemeCompactMetricsMessage(breakpoint: \(String(describing: breakpoint)), cardShadow: \(String(describing: cardShadow)), pagePaddingBottom: \(String(describing: pagePaddingBottom)), columnGap: \(String(describing: columnGap)), cardRadius: \(String(describing: cardRadius)), cardBorderWidth: \(String(describing: cardBorderWidth)), cardBorderBottomWidth: \(String(describing: cardBorderBottomWidth)), cardPaddingTop: \(String(describing: cardPaddingTop)), cardPaddingInline: \(String(describing: cardPaddingInline)), cardPaddingBottom: \(String(describing: cardPaddingBottom)), headingFontSize: \(String(describing: headingFontSize)), fieldPairColumns: \(String(describing: fieldPairColumns)), codesColumns: \(String(describing: codesColumns)), codesFontSize: \(String(describing: codesFontSize)), codesLetterSpacing: \(String(describing: codesLetterSpacing)), codesPadding: \(String(describing: codesPadding)))"
+  }
+}
+
+/// `EmailVerificationLink`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct EmailVerificationLinkMessage: Hashable, CustomStringConvertible {
+  var state: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> EmailVerificationLinkMessage? {
+    let state = pigeonVar_list[0] as! String
+
+    return EmailVerificationLinkMessage(
+      state: state
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      state
+    ]
+  }
+  static func == (lhs: EmailVerificationLinkMessage, rhs: EmailVerificationLinkMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.state, rhs.state)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("EmailVerificationLinkMessage")
+    MessagesPigeonInternal.deepHash(value: state, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "EmailVerificationLinkMessage(state: \(String(describing: state)))"
+  }
+}
+
+/// `PasswordResetLink`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct PasswordResetLinkMessage: Hashable, CustomStringConvertible {
+  var state: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PasswordResetLinkMessage? {
+    let state = pigeonVar_list[0] as! String
+
+    return PasswordResetLinkMessage(
+      state: state
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      state
+    ]
+  }
+  static func == (lhs: PasswordResetLinkMessage, rhs: PasswordResetLinkMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.state, rhs.state)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PasswordResetLinkMessage")
+    MessagesPigeonInternal.deepHash(value: state, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "PasswordResetLinkMessage(state: \(String(describing: state)))"
+  }
+}
+
+/// `InvitationInfo`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct InvitationInfoMessage: Hashable, CustomStringConvertible {
+  var email: String
+  var intent: String
+  var organizationName: String? = nil
+  var nodeName: String? = nil
+  var roleName: String? = nil
+  var effectiveFrom: String? = nil
+  var effectiveTo: String? = nil
+  var inviterName: String? = nil
+  var proofMethods: [String]
+  var firstName: String
+  var lastName: String
+  var appName: String
+  var inviterEmail: String? = nil
+  var ssoAvailable: Bool? = nil
+  var existingLogin: Bool? = nil
+  var requiresSso: Bool
+  var signupFields: [SignupFieldMessage]? = nil
+  var signedInAsInvitee: Bool? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> InvitationInfoMessage? {
+    let email = pigeonVar_list[0] as! String
+    let intent = pigeonVar_list[1] as! String
+    let organizationName: String? = nilOrValue(pigeonVar_list[2])
+    let nodeName: String? = nilOrValue(pigeonVar_list[3])
+    let roleName: String? = nilOrValue(pigeonVar_list[4])
+    let effectiveFrom: String? = nilOrValue(pigeonVar_list[5])
+    let effectiveTo: String? = nilOrValue(pigeonVar_list[6])
+    let inviterName: String? = nilOrValue(pigeonVar_list[7])
+    let proofMethods = pigeonVar_list[8] as! [String]
+    let firstName = pigeonVar_list[9] as! String
+    let lastName = pigeonVar_list[10] as! String
+    let appName = pigeonVar_list[11] as! String
+    let inviterEmail: String? = nilOrValue(pigeonVar_list[12])
+    let ssoAvailable: Bool? = nilOrValue(pigeonVar_list[13])
+    let existingLogin: Bool? = nilOrValue(pigeonVar_list[14])
+    let requiresSso = pigeonVar_list[15] as! Bool
+    let signupFields: [SignupFieldMessage]? = nilOrValue(pigeonVar_list[16])
+    let signedInAsInvitee: Bool? = nilOrValue(pigeonVar_list[17])
+
+    return InvitationInfoMessage(
+      email: email,
+      intent: intent,
+      organizationName: organizationName,
+      nodeName: nodeName,
+      roleName: roleName,
+      effectiveFrom: effectiveFrom,
+      effectiveTo: effectiveTo,
+      inviterName: inviterName,
+      proofMethods: proofMethods,
+      firstName: firstName,
+      lastName: lastName,
+      appName: appName,
+      inviterEmail: inviterEmail,
+      ssoAvailable: ssoAvailable,
+      existingLogin: existingLogin,
+      requiresSso: requiresSso,
+      signupFields: signupFields,
+      signedInAsInvitee: signedInAsInvitee
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      email,
+      intent,
+      organizationName,
+      nodeName,
+      roleName,
+      effectiveFrom,
+      effectiveTo,
+      inviterName,
+      proofMethods,
+      firstName,
+      lastName,
+      appName,
+      inviterEmail,
+      ssoAvailable,
+      existingLogin,
+      requiresSso,
+      signupFields,
+      signedInAsInvitee,
+    ]
+  }
+  static func == (lhs: InvitationInfoMessage, rhs: InvitationInfoMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.email, rhs.email) && MessagesPigeonInternal.deepEquals(lhs.intent, rhs.intent) && MessagesPigeonInternal.deepEquals(lhs.organizationName, rhs.organizationName) && MessagesPigeonInternal.deepEquals(lhs.nodeName, rhs.nodeName) && MessagesPigeonInternal.deepEquals(lhs.roleName, rhs.roleName) && MessagesPigeonInternal.deepEquals(lhs.effectiveFrom, rhs.effectiveFrom) && MessagesPigeonInternal.deepEquals(lhs.effectiveTo, rhs.effectiveTo) && MessagesPigeonInternal.deepEquals(lhs.inviterName, rhs.inviterName) && MessagesPigeonInternal.deepEquals(lhs.proofMethods, rhs.proofMethods) && MessagesPigeonInternal.deepEquals(lhs.firstName, rhs.firstName) && MessagesPigeonInternal.deepEquals(lhs.lastName, rhs.lastName) && MessagesPigeonInternal.deepEquals(lhs.appName, rhs.appName) && MessagesPigeonInternal.deepEquals(lhs.inviterEmail, rhs.inviterEmail) && MessagesPigeonInternal.deepEquals(lhs.ssoAvailable, rhs.ssoAvailable) && MessagesPigeonInternal.deepEquals(lhs.existingLogin, rhs.existingLogin) && MessagesPigeonInternal.deepEquals(lhs.requiresSso, rhs.requiresSso) && MessagesPigeonInternal.deepEquals(lhs.signupFields, rhs.signupFields) && MessagesPigeonInternal.deepEquals(lhs.signedInAsInvitee, rhs.signedInAsInvitee)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("InvitationInfoMessage")
+    MessagesPigeonInternal.deepHash(value: email, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: intent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: organizationName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: nodeName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: roleName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: effectiveFrom, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: effectiveTo, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: inviterName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: proofMethods, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: firstName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lastName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: appName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: inviterEmail, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: ssoAvailable, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: existingLogin, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: requiresSso, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: signupFields, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: signedInAsInvitee, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "InvitationInfoMessage(email: \(String(describing: email)), intent: \(String(describing: intent)), organizationName: \(String(describing: organizationName)), nodeName: \(String(describing: nodeName)), roleName: \(String(describing: roleName)), effectiveFrom: \(String(describing: effectiveFrom)), effectiveTo: \(String(describing: effectiveTo)), inviterName: \(String(describing: inviterName)), proofMethods: \(String(describing: proofMethods)), firstName: \(String(describing: firstName)), lastName: \(String(describing: lastName)), appName: \(String(describing: appName)), inviterEmail: \(String(describing: inviterEmail)), ssoAvailable: \(String(describing: ssoAvailable)), existingLogin: \(String(describing: existingLogin)), requiresSso: \(String(describing: requiresSso)), signupFields: \(String(describing: signupFields)), signedInAsInvitee: \(String(describing: signedInAsInvitee)))"
+  }
+}
+
+/// `AcceptedInvitation`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AcceptedInvitationMessage: Hashable, CustomStringConvertible {
+  var intent: String
+  var appName: String? = nil
+  var organizationName: String? = nil
+  var nodeName: String? = nil
+  var roleName: String? = nil
+  var effectiveFrom: String? = nil
+  var alreadyMember: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AcceptedInvitationMessage? {
+    let intent = pigeonVar_list[0] as! String
+    let appName: String? = nilOrValue(pigeonVar_list[1])
+    let organizationName: String? = nilOrValue(pigeonVar_list[2])
+    let nodeName: String? = nilOrValue(pigeonVar_list[3])
+    let roleName: String? = nilOrValue(pigeonVar_list[4])
+    let effectiveFrom: String? = nilOrValue(pigeonVar_list[5])
+    let alreadyMember = pigeonVar_list[6] as! Bool
+
+    return AcceptedInvitationMessage(
+      intent: intent,
+      appName: appName,
+      organizationName: organizationName,
+      nodeName: nodeName,
+      roleName: roleName,
+      effectiveFrom: effectiveFrom,
+      alreadyMember: alreadyMember
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      intent,
+      appName,
+      organizationName,
+      nodeName,
+      roleName,
+      effectiveFrom,
+      alreadyMember,
+    ]
+  }
+  static func == (lhs: AcceptedInvitationMessage, rhs: AcceptedInvitationMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.intent, rhs.intent) && MessagesPigeonInternal.deepEquals(lhs.appName, rhs.appName) && MessagesPigeonInternal.deepEquals(lhs.organizationName, rhs.organizationName) && MessagesPigeonInternal.deepEquals(lhs.nodeName, rhs.nodeName) && MessagesPigeonInternal.deepEquals(lhs.roleName, rhs.roleName) && MessagesPigeonInternal.deepEquals(lhs.effectiveFrom, rhs.effectiveFrom) && MessagesPigeonInternal.deepEquals(lhs.alreadyMember, rhs.alreadyMember)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AcceptedInvitationMessage")
+    MessagesPigeonInternal.deepHash(value: intent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: appName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: organizationName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: nodeName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: roleName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: effectiveFrom, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: alreadyMember, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AcceptedInvitationMessage(intent: \(String(describing: intent)), appName: \(String(describing: appName)), organizationName: \(String(describing: organizationName)), nodeName: \(String(describing: nodeName)), roleName: \(String(describing: roleName)), effectiveFrom: \(String(describing: effectiveFrom)), alreadyMember: \(String(describing: alreadyMember)))"
+  }
+}
+
+/// `SsoRoute`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SsoRouteMessage: Hashable, CustomStringConvertible {
+  var ssoAvailable: Bool
+  var connectionId: String? = nil
+  var type: String? = nil
+  var allowedMethods: [String]? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SsoRouteMessage? {
+    let ssoAvailable = pigeonVar_list[0] as! Bool
+    let connectionId: String? = nilOrValue(pigeonVar_list[1])
+    let type: String? = nilOrValue(pigeonVar_list[2])
+    let allowedMethods: [String]? = nilOrValue(pigeonVar_list[3])
+
+    return SsoRouteMessage(
+      ssoAvailable: ssoAvailable,
+      connectionId: connectionId,
+      type: type,
+      allowedMethods: allowedMethods
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      ssoAvailable,
+      connectionId,
+      type,
+      allowedMethods,
+    ]
+  }
+  static func == (lhs: SsoRouteMessage, rhs: SsoRouteMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.ssoAvailable, rhs.ssoAvailable) && MessagesPigeonInternal.deepEquals(lhs.connectionId, rhs.connectionId) && MessagesPigeonInternal.deepEquals(lhs.type, rhs.type) && MessagesPigeonInternal.deepEquals(lhs.allowedMethods, rhs.allowedMethods)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SsoRouteMessage")
+    MessagesPigeonInternal.deepHash(value: ssoAvailable, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: connectionId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: type, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: allowedMethods, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "SsoRouteMessage(ssoAvailable: \(String(describing: ssoAvailable)), connectionId: \(String(describing: connectionId)), type: \(String(describing: type)), allowedMethods: \(String(describing: allowedMethods)))"
+  }
+}
+
+/// `LinkedAccount`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct LinkedAccountMessage: Hashable, CustomStringConvertible {
+  var id: String
+  var label: String
+  var slug: String? = nil
+  var kind: String? = nil
+  var email: String? = nil
+  var linkedAt: String
+  var lastUsedAt: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> LinkedAccountMessage? {
+    let id = pigeonVar_list[0] as! String
+    let label = pigeonVar_list[1] as! String
+    let slug: String? = nilOrValue(pigeonVar_list[2])
+    let kind: String? = nilOrValue(pigeonVar_list[3])
+    let email: String? = nilOrValue(pigeonVar_list[4])
+    let linkedAt = pigeonVar_list[5] as! String
+    let lastUsedAt: String? = nilOrValue(pigeonVar_list[6])
+
+    return LinkedAccountMessage(
+      id: id,
+      label: label,
+      slug: slug,
+      kind: kind,
+      email: email,
+      linkedAt: linkedAt,
+      lastUsedAt: lastUsedAt
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      label,
+      slug,
+      kind,
+      email,
+      linkedAt,
+      lastUsedAt,
+    ]
+  }
+  static func == (lhs: LinkedAccountMessage, rhs: LinkedAccountMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label) && MessagesPigeonInternal.deepEquals(lhs.slug, rhs.slug) && MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.email, rhs.email) && MessagesPigeonInternal.deepEquals(lhs.linkedAt, rhs.linkedAt) && MessagesPigeonInternal.deepEquals(lhs.lastUsedAt, rhs.lastUsedAt)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("LinkedAccountMessage")
+    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: slug, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: email, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: linkedAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lastUsedAt, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "LinkedAccountMessage(id: \(String(describing: id)), label: \(String(describing: label)), slug: \(String(describing: slug)), kind: \(String(describing: kind)), email: \(String(describing: email)), linkedAt: \(String(describing: linkedAt)), lastUsedAt: \(String(describing: lastUsedAt)))"
+  }
+}
+
+/// `DirectIdentity`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DirectIdentityMessage: Hashable, CustomStringConvertible {
+  var id: String
+  var email: String
+  var firstName: String
+  var lastName: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DirectIdentityMessage? {
+    let id = pigeonVar_list[0] as! String
+    let email = pigeonVar_list[1] as! String
+    let firstName = pigeonVar_list[2] as! String
+    let lastName = pigeonVar_list[3] as! String
+
+    return DirectIdentityMessage(
+      id: id,
+      email: email,
+      firstName: firstName,
+      lastName: lastName
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      email,
+      firstName,
+      lastName,
+    ]
+  }
+  static func == (lhs: DirectIdentityMessage, rhs: DirectIdentityMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.email, rhs.email) && MessagesPigeonInternal.deepEquals(lhs.firstName, rhs.firstName) && MessagesPigeonInternal.deepEquals(lhs.lastName, rhs.lastName)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DirectIdentityMessage")
+    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: email, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: firstName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lastName, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DirectIdentityMessage(id: \(String(describing: id)), email: \(String(describing: email)), firstName: \(String(describing: firstName)), lastName: \(String(describing: lastName)))"
+  }
+}
+
+/// `MfaEnrollmentTotp`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct MfaEnrollmentTotpMessage: Hashable, CustomStringConvertible {
+  var otpauthUri: String
+  var manualEntryKey: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> MfaEnrollmentTotpMessage? {
+    let otpauthUri = pigeonVar_list[0] as! String
+    let manualEntryKey = pigeonVar_list[1] as! String
+
+    return MfaEnrollmentTotpMessage(
+      otpauthUri: otpauthUri,
+      manualEntryKey: manualEntryKey
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      otpauthUri,
+      manualEntryKey,
+    ]
+  }
+  static func == (lhs: MfaEnrollmentTotpMessage, rhs: MfaEnrollmentTotpMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.otpauthUri, rhs.otpauthUri) && MessagesPigeonInternal.deepEquals(lhs.manualEntryKey, rhs.manualEntryKey)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("MfaEnrollmentTotpMessage")
+    MessagesPigeonInternal.deepHash(value: otpauthUri, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: manualEntryKey, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "MfaEnrollmentTotpMessage(otpauthUri: \(String(describing: otpauthUri)), manualEntryKey: \(String(describing: manualEntryKey)))"
+  }
+}
+
+/// `SignupFieldProblem`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SignupFieldProblemMessage: Hashable, CustomStringConvertible {
+  var key: String
+  var code: String
+  var maxLength: Int64? = nil
+  var min: Double? = nil
+  var max: Double? = nil
+  var message: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SignupFieldProblemMessage? {
+    let key = pigeonVar_list[0] as! String
+    let code = pigeonVar_list[1] as! String
+    let maxLength: Int64? = nilOrValue(pigeonVar_list[2])
+    let min: Double? = nilOrValue(pigeonVar_list[3])
+    let max: Double? = nilOrValue(pigeonVar_list[4])
+    let message = pigeonVar_list[5] as! String
+
+    return SignupFieldProblemMessage(
+      key: key,
+      code: code,
+      maxLength: maxLength,
+      min: min,
+      max: max,
+      message: message
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      key,
+      code,
+      maxLength,
+      min,
+      max,
+      message,
+    ]
+  }
+  static func == (lhs: SignupFieldProblemMessage, rhs: SignupFieldProblemMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.key, rhs.key) && MessagesPigeonInternal.deepEquals(lhs.code, rhs.code) && MessagesPigeonInternal.deepEquals(lhs.maxLength, rhs.maxLength) && MessagesPigeonInternal.deepEquals(lhs.min, rhs.min) && MessagesPigeonInternal.deepEquals(lhs.max, rhs.max) && MessagesPigeonInternal.deepEquals(lhs.message, rhs.message)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SignupFieldProblemMessage")
+    MessagesPigeonInternal.deepHash(value: key, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: code, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: maxLength, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: min, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: max, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: message, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "SignupFieldProblemMessage(key: \(String(describing: key)), code: \(String(describing: code)), maxLength: \(String(describing: maxLength)), min: \(String(describing: min)), max: \(String(describing: max)), message: \(String(describing: message)))"
+  }
+}
+
+/// Names to write as one "or" list.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct FormListMessage: Hashable, CustomStringConvertible {
+  var names: [String]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> FormListMessage? {
+    let names = pigeonVar_list[0] as! [String]
+
+    return FormListMessage(
+      names: names
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      names
+    ]
+  }
+  static func == (lhs: FormListMessage, rhs: FormListMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.names, rhs.names)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("FormListMessage")
+    MessagesPigeonInternal.deepHash(value: names, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "FormListMessage(names: \(String(describing: names)))"
+  }
+}
+
+/// The values the sign-in form asks the device to write in one language,
+/// each kind in its own list.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct FormFormatsMessage: Hashable, CustomStringConvertible {
+  /// The form's language, as the text read names it.
+  var language: String
+  var orLists: [FormListMessage]
+  var numbers: [Double]
+  /// Days, each as the milliseconds since 1970 to its midnight in UTC.
+  var days: [Int64]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> FormFormatsMessage? {
+    let language = pigeonVar_list[0] as! String
+    let orLists = pigeonVar_list[1] as! [FormListMessage]
+    let numbers = pigeonVar_list[2] as! [Double]
+    let days = pigeonVar_list[3] as! [Int64]
+
+    return FormFormatsMessage(
+      language: language,
+      orLists: orLists,
+      numbers: numbers,
+      days: days
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      language,
+      orLists,
+      numbers,
+      days,
+    ]
+  }
+  static func == (lhs: FormFormatsMessage, rhs: FormFormatsMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.language, rhs.language) && MessagesPigeonInternal.deepEquals(lhs.orLists, rhs.orLists) && MessagesPigeonInternal.deepEquals(lhs.numbers, rhs.numbers) && MessagesPigeonInternal.deepEquals(lhs.days, rhs.days)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("FormFormatsMessage")
+    MessagesPigeonInternal.deepHash(value: language, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: orLists, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: numbers, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: days, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "FormFormatsMessage(language: \(String(describing: language)), orLists: \(String(describing: orLists)), numbers: \(String(describing: numbers)), days: \(String(describing: days)))"
+  }
+}
+
+/// What the device wrote, in the order asked; `null` where it has no format
+/// for the language.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct FormFormattedMessage: Hashable, CustomStringConvertible {
+  var orLists: [String?]
+  var numbers: [String?]
+  var days: [String?]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> FormFormattedMessage? {
+    let orLists = pigeonVar_list[0] as! [String?]
+    let numbers = pigeonVar_list[1] as! [String?]
+    let days = pigeonVar_list[2] as! [String?]
+
+    return FormFormattedMessage(
+      orLists: orLists,
+      numbers: numbers,
+      days: days
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      orLists,
+      numbers,
+      days,
+    ]
+  }
+  static func == (lhs: FormFormattedMessage, rhs: FormFormattedMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.orLists, rhs.orLists) && MessagesPigeonInternal.deepEquals(lhs.numbers, rhs.numbers) && MessagesPigeonInternal.deepEquals(lhs.days, rhs.days)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("FormFormattedMessage")
+    MessagesPigeonInternal.deepHash(value: orLists, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: numbers, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: days, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "FormFormattedMessage(orLists: \(String(describing: orLists)), numbers: \(String(describing: numbers)), days: \(String(describing: days)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -749,25 +4373,153 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       }
       return nil
     case 134:
-      return ConfigurationMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return SignInStepKind(rawValue: enumResultAsInt)
+      }
+      return nil
     case 135:
-      return ErrorMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return DirectSignInResultKind(rawValue: enumResultAsInt)
+      }
+      return nil
     case 136:
-      return SnapshotMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return MfaCodeFactorMessage(rawValue: enumResultAsInt)
+      }
+      return nil
     case 137:
-      return SignInMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return SsoTypeMessage(rawValue: enumResultAsInt)
+      }
+      return nil
     case 138:
-      return CheckMessage.fromList(self.readValue() as! [Any?])
+      return ConfigurationMessage.fromList(self.readValue() as! [Any?])
     case 139:
-      return CheckResultMessage.fromList(self.readValue() as! [Any?])
+      return ErrorMessage.fromList(self.readValue() as! [Any?])
     case 140:
-      return PermissionStateMessage.fromList(self.readValue() as! [Any?])
+      return SnapshotMessage.fromList(self.readValue() as! [Any?])
     case 141:
-      return RoleMessage.fromList(self.readValue() as! [Any?])
+      return SignInMessage.fromList(self.readValue() as! [Any?])
     case 142:
-      return OrganizationMessage.fromList(self.readValue() as! [Any?])
+      return CheckMessage.fromList(self.readValue() as! [Any?])
     case 143:
+      return CheckResultMessage.fromList(self.readValue() as! [Any?])
+    case 144:
+      return PermissionStateMessage.fromList(self.readValue() as! [Any?])
+    case 145:
+      return RoleMessage.fromList(self.readValue() as! [Any?])
+    case 146:
+      return OrganizationMessage.fromList(self.readValue() as! [Any?])
+    case 147:
       return OrganizationsStateMessage.fromList(self.readValue() as! [Any?])
+    case 148:
+      return DirectConfigurationMessage.fromList(self.readValue() as! [Any?])
+    case 149:
+      return DirectSnapshotMessage.fromList(self.readValue() as! [Any?])
+    case 150:
+      return SignInStepMessage.fromList(self.readValue() as! [Any?])
+    case 151:
+      return DirectSignInResultMessage.fromList(self.readValue() as! [Any?])
+    case 152:
+      return SignupAnswerMessage.fromList(self.readValue() as! [Any?])
+    case 153:
+      return DirectAuthConfigMessage.fromList(self.readValue() as! [Any?])
+    case 154:
+      return SocialProviderMessage.fromList(self.readValue() as! [Any?])
+    case 155:
+      return PasswordPolicyMessage.fromList(self.readValue() as! [Any?])
+    case 156:
+      return DirectAuthBrandingMessage.fromList(self.readValue() as! [Any?])
+    case 157:
+      return SignupFieldMessage.fromList(self.readValue() as! [Any?])
+    case 158:
+      return SignupFieldChoiceMessage.fromList(self.readValue() as! [Any?])
+    case 159:
+      return DirectAuthTextMessage.fromList(self.readValue() as! [Any?])
+    case 160:
+      return DirectAuthThemeMessage.fromList(self.readValue() as! [Any?])
+    case 161:
+      return DirectAuthThemeColorsMessage.fromList(self.readValue() as! [Any?])
+    case 162:
+      return DirectAuthThemeStatusesMessage.fromList(self.readValue() as! [Any?])
+    case 163:
+      return DirectAuthThemeStatusMessage.fromList(self.readValue() as! [Any?])
+    case 164:
+      return DirectAuthThemeRadiusMessage.fromList(self.readValue() as! [Any?])
+    case 165:
+      return DirectAuthThemeCardMessage.fromList(self.readValue() as! [Any?])
+    case 166:
+      return DirectAuthThemeShadowLayerMessage.fromList(self.readValue() as! [Any?])
+    case 167:
+      return DirectAuthThemeFontsMessage.fromList(self.readValue() as! [Any?])
+    case 168:
+      return DirectAuthThemeFontMessage.fromList(self.readValue() as! [Any?])
+    case 169:
+      return DirectAuthThemeBrandMessage.fromList(self.readValue() as! [Any?])
+    case 170:
+      return DirectAuthThemeLogoMessage.fromList(self.readValue() as! [Any?])
+    case 171:
+      return DirectAuthThemeMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 172:
+      return DirectAuthThemeTextMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 173:
+      return DirectAuthThemeCardMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 174:
+      return DirectAuthThemeBrandMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 175:
+      return DirectAuthThemeHeadingMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 176:
+      return DirectAuthThemeSpacingMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 177:
+      return DirectAuthThemeFieldsMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 178:
+      return DirectAuthThemeButtonsMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 179:
+      return DirectAuthThemeLinksMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 180:
+      return DirectAuthThemeAlertsMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 181:
+      return DirectAuthThemeCheckboxMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 182:
+      return DirectAuthThemeMethodRowsMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 183:
+      return DirectAuthThemeCodesMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 184:
+      return DirectAuthThemeQrMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 185:
+      return DirectAuthThemeTabsMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 186:
+      return DirectAuthThemeFooterMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 187:
+      return DirectAuthThemeCompactMetricsMessage.fromList(self.readValue() as! [Any?])
+    case 188:
+      return EmailVerificationLinkMessage.fromList(self.readValue() as! [Any?])
+    case 189:
+      return PasswordResetLinkMessage.fromList(self.readValue() as! [Any?])
+    case 190:
+      return InvitationInfoMessage.fromList(self.readValue() as! [Any?])
+    case 191:
+      return AcceptedInvitationMessage.fromList(self.readValue() as! [Any?])
+    case 192:
+      return SsoRouteMessage.fromList(self.readValue() as! [Any?])
+    case 193:
+      return LinkedAccountMessage.fromList(self.readValue() as! [Any?])
+    case 194:
+      return DirectIdentityMessage.fromList(self.readValue() as! [Any?])
+    case 195:
+      return MfaEnrollmentTotpMessage.fromList(self.readValue() as! [Any?])
+    case 196:
+      return SignupFieldProblemMessage.fromList(self.readValue() as! [Any?])
+    case 197:
+      return FormListMessage.fromList(self.readValue() as! [Any?])
+    case 198:
+      return FormFormatsMessage.fromList(self.readValue() as! [Any?])
+    case 199:
+      return FormFormattedMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -791,35 +4543,203 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? OrganizationsStateKind {
       super.writeByte(133)
       super.writeValue(value.rawValue)
-    } else if let value = value as? ConfigurationMessage {
+    } else if let value = value as? SignInStepKind {
       super.writeByte(134)
-      super.writeValue(value.toList())
-    } else if let value = value as? ErrorMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? DirectSignInResultKind {
       super.writeByte(135)
-      super.writeValue(value.toList())
-    } else if let value = value as? SnapshotMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? MfaCodeFactorMessage {
       super.writeByte(136)
-      super.writeValue(value.toList())
-    } else if let value = value as? SignInMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? SsoTypeMessage {
       super.writeByte(137)
-      super.writeValue(value.toList())
-    } else if let value = value as? CheckMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? ConfigurationMessage {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? CheckResultMessage {
+    } else if let value = value as? ErrorMessage {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? PermissionStateMessage {
+    } else if let value = value as? SnapshotMessage {
       super.writeByte(140)
       super.writeValue(value.toList())
-    } else if let value = value as? RoleMessage {
+    } else if let value = value as? SignInMessage {
       super.writeByte(141)
       super.writeValue(value.toList())
-    } else if let value = value as? OrganizationMessage {
+    } else if let value = value as? CheckMessage {
       super.writeByte(142)
       super.writeValue(value.toList())
-    } else if let value = value as? OrganizationsStateMessage {
+    } else if let value = value as? CheckResultMessage {
       super.writeByte(143)
+      super.writeValue(value.toList())
+    } else if let value = value as? PermissionStateMessage {
+      super.writeByte(144)
+      super.writeValue(value.toList())
+    } else if let value = value as? RoleMessage {
+      super.writeByte(145)
+      super.writeValue(value.toList())
+    } else if let value = value as? OrganizationMessage {
+      super.writeByte(146)
+      super.writeValue(value.toList())
+    } else if let value = value as? OrganizationsStateMessage {
+      super.writeByte(147)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectConfigurationMessage {
+      super.writeByte(148)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectSnapshotMessage {
+      super.writeByte(149)
+      super.writeValue(value.toList())
+    } else if let value = value as? SignInStepMessage {
+      super.writeByte(150)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectSignInResultMessage {
+      super.writeByte(151)
+      super.writeValue(value.toList())
+    } else if let value = value as? SignupAnswerMessage {
+      super.writeByte(152)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthConfigMessage {
+      super.writeByte(153)
+      super.writeValue(value.toList())
+    } else if let value = value as? SocialProviderMessage {
+      super.writeByte(154)
+      super.writeValue(value.toList())
+    } else if let value = value as? PasswordPolicyMessage {
+      super.writeByte(155)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthBrandingMessage {
+      super.writeByte(156)
+      super.writeValue(value.toList())
+    } else if let value = value as? SignupFieldMessage {
+      super.writeByte(157)
+      super.writeValue(value.toList())
+    } else if let value = value as? SignupFieldChoiceMessage {
+      super.writeByte(158)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthTextMessage {
+      super.writeByte(159)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeMessage {
+      super.writeByte(160)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeColorsMessage {
+      super.writeByte(161)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeStatusesMessage {
+      super.writeByte(162)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeStatusMessage {
+      super.writeByte(163)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeRadiusMessage {
+      super.writeByte(164)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeCardMessage {
+      super.writeByte(165)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeShadowLayerMessage {
+      super.writeByte(166)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeFontsMessage {
+      super.writeByte(167)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeFontMessage {
+      super.writeByte(168)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeBrandMessage {
+      super.writeByte(169)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeLogoMessage {
+      super.writeByte(170)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeMetricsMessage {
+      super.writeByte(171)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeTextMetricsMessage {
+      super.writeByte(172)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeCardMetricsMessage {
+      super.writeByte(173)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeBrandMetricsMessage {
+      super.writeByte(174)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeHeadingMetricsMessage {
+      super.writeByte(175)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeSpacingMetricsMessage {
+      super.writeByte(176)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeFieldsMetricsMessage {
+      super.writeByte(177)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeButtonsMetricsMessage {
+      super.writeByte(178)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeLinksMetricsMessage {
+      super.writeByte(179)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeAlertsMetricsMessage {
+      super.writeByte(180)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeCheckboxMetricsMessage {
+      super.writeByte(181)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeMethodRowsMetricsMessage {
+      super.writeByte(182)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeCodesMetricsMessage {
+      super.writeByte(183)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeQrMetricsMessage {
+      super.writeByte(184)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeTabsMetricsMessage {
+      super.writeByte(185)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeFooterMetricsMessage {
+      super.writeByte(186)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectAuthThemeCompactMetricsMessage {
+      super.writeByte(187)
+      super.writeValue(value.toList())
+    } else if let value = value as? EmailVerificationLinkMessage {
+      super.writeByte(188)
+      super.writeValue(value.toList())
+    } else if let value = value as? PasswordResetLinkMessage {
+      super.writeByte(189)
+      super.writeValue(value.toList())
+    } else if let value = value as? InvitationInfoMessage {
+      super.writeByte(190)
+      super.writeValue(value.toList())
+    } else if let value = value as? AcceptedInvitationMessage {
+      super.writeByte(191)
+      super.writeValue(value.toList())
+    } else if let value = value as? SsoRouteMessage {
+      super.writeByte(192)
+      super.writeValue(value.toList())
+    } else if let value = value as? LinkedAccountMessage {
+      super.writeByte(193)
+      super.writeValue(value.toList())
+    } else if let value = value as? DirectIdentityMessage {
+      super.writeByte(194)
+      super.writeValue(value.toList())
+    } else if let value = value as? MfaEnrollmentTotpMessage {
+      super.writeByte(195)
+      super.writeValue(value.toList())
+    } else if let value = value as? SignupFieldProblemMessage {
+      super.writeByte(196)
+      super.writeValue(value.toList())
+    } else if let value = value as? FormListMessage {
+      super.writeByte(197)
+      super.writeValue(value.toList())
+    } else if let value = value as? FormFormatsMessage {
+      super.writeByte(198)
+      super.writeValue(value.toList())
+    } else if let value = value as? FormFormattedMessage {
+      super.writeByte(199)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -1199,6 +5119,1164 @@ class CanopyFlutterApi: CanopyFlutterApiProtocol {
           continuation.resume()
         }
       }
+    }
+  }
+}
+/// Calls from Dart to the native Direct API client. Every call names its
+/// client by the handle `open` returned, and fails as `CanopyHostApi`'s do.
+/// Nothing here sends a request of its own: each call is the native client's
+/// call of the same name.
+///
+/// Generated protocol from Pigeon that represents a handler of messages from Flutter.
+protocol CanopyDirectHostApi {
+  /// The handle of the native Direct API client for `configuration`, made the
+  /// first time it is asked for. The calling engine receives its changes from
+  /// then on.
+  func open(configuration: DirectConfigurationMessage) throws -> Int64
+  /// Whether this device can run a passkey: Android 9 and later through
+  /// Credential Manager, iOS 16 and later through iCloud Keychain. Read from
+  /// the device; it sends nothing and needs no client.
+  func deviceSupportsPasskeys() throws -> Bool
+  func start(client: Int64, url: String?) async throws -> DirectSignInResultMessage
+  func getConfig(client: Int64) async throws -> DirectAuthConfigMessage
+  func getText(client: Int64, language: String?, form: String?) async throws -> DirectAuthTextMessage
+  func getTheme(client: Int64) async throws -> DirectAuthThemeMessage
+  func solveCaptcha(client: Int64) async throws -> String
+  func signInWithPassword(client: Int64, email: String, password: String, captchaToken: String?, organization: String?) async throws -> SignInStepMessage
+  func signInWithSsoRecoveryCode(client: Int64, email: String, code: String) async throws -> SignInStepMessage
+  func signUp(client: Int64, email: String, password: String, firstName: String?, lastName: String?, profile: [String: SignupAnswerMessage]?, captchaToken: String?, language: String?) async throws -> SignInStepMessage
+  func requestEmailCode(client: Int64, email: String, captchaToken: String?, language: String?) async throws
+  func signInWithEmailCode(client: Int64, email: String, code: String, organization: String?) async throws -> SignInStepMessage
+  func verifyMfaCode(client: Int64, challengeToken: String, factor: MfaCodeFactorMessage, code: String, rememberDevice: Bool?) async throws -> SignInStepMessage
+  func verifyMfaWebAuthn(client: Int64, challengeToken: String, rememberDevice: Bool?) async throws -> SignInStepMessage
+  func sendMfaEmailCode(client: Int64, challengeToken: String, language: String?) async throws
+  func enrollTotp(client: Int64, enrollmentToken: String, code: String, label: String?) async throws -> SignInStepMessage
+  func enrollWebAuthn(client: Int64, enrollmentToken: String, label: String?) async throws -> SignInStepMessage
+  func signInWithPasskey(client: Int64, organization: String?) async throws -> SignInStepMessage
+  func completeProfile(client: Int64, completionToken: String, firstName: String?, lastName: String?, profile: [String: SignupAnswerMessage]?) async throws -> SignInStepMessage
+  func switchOrganization(client: Int64, organizationId: String) async throws -> SignInStepMessage
+  func signOut(client: Int64) async throws
+  func verifyEmail(client: Int64, token: String) async throws
+  func verifyEmailCode(client: Int64, email: String, code: String) async throws
+  func resendVerificationEmail(client: Int64, email: String, language: String?) async throws
+  func checkEmailVerificationLink(client: Int64, token: String) async throws -> EmailVerificationLinkMessage
+  func resendVerificationLink(client: Int64, token: String, language: String?) async throws
+  func requestPasswordReset(client: Int64, email: String, language: String?) async throws
+  func requestPasswordResetCode(client: Int64, email: String, language: String?) async throws
+  func checkPasswordResetLink(client: Int64, token: String) async throws -> PasswordResetLinkMessage
+  func resetPassword(client: Int64, token: String, password: String) async throws
+  func resetPasswordWithCode(client: Int64, email: String, code: String, password: String) async throws
+  func getAccessToken(client: Int64) async throws -> String?
+  func refresh(client: Int64) async throws
+  func getSnapshot(client: Int64) async throws -> DirectSnapshotMessage
+  func isSignedIn(client: Int64) async throws -> Bool
+  func getIdentity(client: Int64) async throws -> DirectIdentityMessage?
+  func getAccessTokenClaims(client: Int64) async throws -> [String: Any?]?
+  /// Every check of one Dart frame, asked of the native client at once and
+  /// answered in order, as `CanopyHostApi.checkPermissions` is.
+  func checkPermissions(client: Int64, checks: [CheckMessage]) async throws -> [CheckResultMessage]
+  func getPermissionState(client: Int64, check: CheckMessage) async throws -> PermissionStateMessage
+  func listPermissions(client: Int64) async throws -> [String]
+  func listOrganizations(client: Int64) async throws -> [OrganizationMessage]
+  func getOrganizationsState(client: Int64) async throws -> OrganizationsStateMessage
+  func getInvitation(client: Int64, token: String) async throws -> InvitationInfoMessage
+  func acceptInvitation(client: Int64, token: String, firstName: String?, lastName: String?, profile: [String: SignupAnswerMessage]?, password: String?, language: String?) async throws -> AcceptedInvitationMessage
+  func resolveSso(client: Int64, email: String) async throws -> SsoRouteMessage
+  func ssoSignInUrl(client: Int64, connectionId: String, type: SsoTypeMessage, returnUrl: String, organization: String?, language: String?) async throws -> String
+  func socialSignInUrl(client: Int64, provider: String, returnUrl: String, organization: String?, language: String?) async throws -> String
+  func signInWithSso(client: Int64, connectionId: String, type: SsoTypeMessage, returnUrl: String, organization: String?, language: String?) async throws -> DirectSignInResultMessage
+  func signInWithSocial(client: Int64, provider: String, returnUrl: String, organization: String?, language: String?) async throws -> DirectSignInResultMessage
+}
+
+/// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
+class CanopyDirectHostApiSetup {
+  static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
+  /// Sets up an instance of `CanopyDirectHostApi` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: CanopyDirectHostApi?, messageChannelSuffix: String = "") {
+    let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+    /// The handle of the native Direct API client for `configuration`, made the
+    /// first time it is asked for. The calling engine receives its changes from
+    /// then on.
+    let openChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.open\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let configurationArg = args[0] as! DirectConfigurationMessage
+        do {
+          let result = try api.open(configuration: configurationArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      openChannel.setMessageHandler(nil)
+    }
+    /// Whether this device can run a passkey: Android 9 and later through
+    /// Credential Manager, iOS 16 and later through iCloud Keychain. Read from
+    /// the device; it sends nothing and needs no client.
+    let deviceSupportsPasskeysChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.deviceSupportsPasskeys\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      deviceSupportsPasskeysChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.deviceSupportsPasskeys()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      deviceSupportsPasskeysChannel.setMessageHandler(nil)
+    }
+    let startChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.start\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let urlArg: String? = nilOrValue(args[1])
+        Task { @MainActor in
+          do {
+            let result = try await api.start(client: clientArg, url: urlArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startChannel.setMessageHandler(nil)
+    }
+    let getConfigChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getConfig\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getConfigChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getConfig(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getConfigChannel.setMessageHandler(nil)
+    }
+    let getTextChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getText\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getTextChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let languageArg: String? = nilOrValue(args[1])
+        let formArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            let result = try await api.getText(client: clientArg, language: languageArg, form: formArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getTextChannel.setMessageHandler(nil)
+    }
+    let getThemeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getTheme\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getThemeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getTheme(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getThemeChannel.setMessageHandler(nil)
+    }
+    let solveCaptchaChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.solveCaptcha\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      solveCaptchaChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.solveCaptcha(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      solveCaptchaChannel.setMessageHandler(nil)
+    }
+    let signInWithPasswordChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithPassword\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      signInWithPasswordChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let passwordArg = args[2] as! String
+        let captchaTokenArg: String? = nilOrValue(args[3])
+        let organizationArg: String? = nilOrValue(args[4])
+        Task { @MainActor in
+          do {
+            let result = try await api.signInWithPassword(client: clientArg, email: emailArg, password: passwordArg, captchaToken: captchaTokenArg, organization: organizationArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      signInWithPasswordChannel.setMessageHandler(nil)
+    }
+    let signInWithSsoRecoveryCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithSsoRecoveryCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      signInWithSsoRecoveryCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let codeArg = args[2] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.signInWithSsoRecoveryCode(client: clientArg, email: emailArg, code: codeArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      signInWithSsoRecoveryCodeChannel.setMessageHandler(nil)
+    }
+    let signUpChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signUp\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      signUpChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let passwordArg = args[2] as! String
+        let firstNameArg: String? = nilOrValue(args[3])
+        let lastNameArg: String? = nilOrValue(args[4])
+        let profileArg: [String: SignupAnswerMessage]? = nilOrValue(args[5])
+        let captchaTokenArg: String? = nilOrValue(args[6])
+        let languageArg: String? = nilOrValue(args[7])
+        Task { @MainActor in
+          do {
+            let result = try await api.signUp(client: clientArg, email: emailArg, password: passwordArg, firstName: firstNameArg, lastName: lastNameArg, profile: profileArg, captchaToken: captchaTokenArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      signUpChannel.setMessageHandler(nil)
+    }
+    let requestEmailCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestEmailCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      requestEmailCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let captchaTokenArg: String? = nilOrValue(args[2])
+        let languageArg: String? = nilOrValue(args[3])
+        Task { @MainActor in
+          do {
+            try await api.requestEmailCode(client: clientArg, email: emailArg, captchaToken: captchaTokenArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      requestEmailCodeChannel.setMessageHandler(nil)
+    }
+    let signInWithEmailCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithEmailCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      signInWithEmailCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let codeArg = args[2] as! String
+        let organizationArg: String? = nilOrValue(args[3])
+        Task { @MainActor in
+          do {
+            let result = try await api.signInWithEmailCode(client: clientArg, email: emailArg, code: codeArg, organization: organizationArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      signInWithEmailCodeChannel.setMessageHandler(nil)
+    }
+    let verifyMfaCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyMfaCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      verifyMfaCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let challengeTokenArg = args[1] as! String
+        let factorArg = args[2] as! MfaCodeFactorMessage
+        let codeArg = args[3] as! String
+        let rememberDeviceArg: Bool? = nilOrValue(args[4])
+        Task { @MainActor in
+          do {
+            let result = try await api.verifyMfaCode(client: clientArg, challengeToken: challengeTokenArg, factor: factorArg, code: codeArg, rememberDevice: rememberDeviceArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      verifyMfaCodeChannel.setMessageHandler(nil)
+    }
+    let verifyMfaWebAuthnChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyMfaWebAuthn\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      verifyMfaWebAuthnChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let challengeTokenArg = args[1] as! String
+        let rememberDeviceArg: Bool? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            let result = try await api.verifyMfaWebAuthn(client: clientArg, challengeToken: challengeTokenArg, rememberDevice: rememberDeviceArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      verifyMfaWebAuthnChannel.setMessageHandler(nil)
+    }
+    let sendMfaEmailCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.sendMfaEmailCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      sendMfaEmailCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let challengeTokenArg = args[1] as! String
+        let languageArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            try await api.sendMfaEmailCode(client: clientArg, challengeToken: challengeTokenArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      sendMfaEmailCodeChannel.setMessageHandler(nil)
+    }
+    let enrollTotpChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.enrollTotp\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      enrollTotpChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let enrollmentTokenArg = args[1] as! String
+        let codeArg = args[2] as! String
+        let labelArg: String? = nilOrValue(args[3])
+        Task { @MainActor in
+          do {
+            let result = try await api.enrollTotp(client: clientArg, enrollmentToken: enrollmentTokenArg, code: codeArg, label: labelArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      enrollTotpChannel.setMessageHandler(nil)
+    }
+    let enrollWebAuthnChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.enrollWebAuthn\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      enrollWebAuthnChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let enrollmentTokenArg = args[1] as! String
+        let labelArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            let result = try await api.enrollWebAuthn(client: clientArg, enrollmentToken: enrollmentTokenArg, label: labelArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      enrollWebAuthnChannel.setMessageHandler(nil)
+    }
+    let signInWithPasskeyChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithPasskey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      signInWithPasskeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let organizationArg: String? = nilOrValue(args[1])
+        Task { @MainActor in
+          do {
+            let result = try await api.signInWithPasskey(client: clientArg, organization: organizationArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      signInWithPasskeyChannel.setMessageHandler(nil)
+    }
+    let completeProfileChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.completeProfile\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      completeProfileChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let completionTokenArg = args[1] as! String
+        let firstNameArg: String? = nilOrValue(args[2])
+        let lastNameArg: String? = nilOrValue(args[3])
+        let profileArg: [String: SignupAnswerMessage]? = nilOrValue(args[4])
+        Task { @MainActor in
+          do {
+            let result = try await api.completeProfile(client: clientArg, completionToken: completionTokenArg, firstName: firstNameArg, lastName: lastNameArg, profile: profileArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      completeProfileChannel.setMessageHandler(nil)
+    }
+    let switchOrganizationChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.switchOrganization\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      switchOrganizationChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let organizationIdArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.switchOrganization(client: clientArg, organizationId: organizationIdArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      switchOrganizationChannel.setMessageHandler(nil)
+    }
+    let signOutChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signOut\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      signOutChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            try await api.signOut(client: clientArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      signOutChannel.setMessageHandler(nil)
+    }
+    let verifyEmailChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyEmail\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      verifyEmailChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let tokenArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            try await api.verifyEmail(client: clientArg, token: tokenArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      verifyEmailChannel.setMessageHandler(nil)
+    }
+    let verifyEmailCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyEmailCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      verifyEmailCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let codeArg = args[2] as! String
+        Task { @MainActor in
+          do {
+            try await api.verifyEmailCode(client: clientArg, email: emailArg, code: codeArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      verifyEmailCodeChannel.setMessageHandler(nil)
+    }
+    let resendVerificationEmailChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resendVerificationEmail\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      resendVerificationEmailChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let languageArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            try await api.resendVerificationEmail(client: clientArg, email: emailArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      resendVerificationEmailChannel.setMessageHandler(nil)
+    }
+    let checkEmailVerificationLinkChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.checkEmailVerificationLink\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      checkEmailVerificationLinkChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let tokenArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.checkEmailVerificationLink(client: clientArg, token: tokenArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      checkEmailVerificationLinkChannel.setMessageHandler(nil)
+    }
+    let resendVerificationLinkChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resendVerificationLink\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      resendVerificationLinkChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let tokenArg = args[1] as! String
+        let languageArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            try await api.resendVerificationLink(client: clientArg, token: tokenArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      resendVerificationLinkChannel.setMessageHandler(nil)
+    }
+    let requestPasswordResetChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestPasswordReset\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      requestPasswordResetChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let languageArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            try await api.requestPasswordReset(client: clientArg, email: emailArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      requestPasswordResetChannel.setMessageHandler(nil)
+    }
+    let requestPasswordResetCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestPasswordResetCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      requestPasswordResetCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let languageArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            try await api.requestPasswordResetCode(client: clientArg, email: emailArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      requestPasswordResetCodeChannel.setMessageHandler(nil)
+    }
+    let checkPasswordResetLinkChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.checkPasswordResetLink\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      checkPasswordResetLinkChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let tokenArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.checkPasswordResetLink(client: clientArg, token: tokenArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      checkPasswordResetLinkChannel.setMessageHandler(nil)
+    }
+    let resetPasswordChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resetPassword\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      resetPasswordChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let tokenArg = args[1] as! String
+        let passwordArg = args[2] as! String
+        Task { @MainActor in
+          do {
+            try await api.resetPassword(client: clientArg, token: tokenArg, password: passwordArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      resetPasswordChannel.setMessageHandler(nil)
+    }
+    let resetPasswordWithCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resetPasswordWithCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      resetPasswordWithCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        let codeArg = args[2] as! String
+        let passwordArg = args[3] as! String
+        Task { @MainActor in
+          do {
+            try await api.resetPasswordWithCode(client: clientArg, email: emailArg, code: codeArg, password: passwordArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      resetPasswordWithCodeChannel.setMessageHandler(nil)
+    }
+    let getAccessTokenChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getAccessToken\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getAccessTokenChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getAccessToken(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getAccessTokenChannel.setMessageHandler(nil)
+    }
+    let refreshChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.refresh\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      refreshChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            try await api.refresh(client: clientArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      refreshChannel.setMessageHandler(nil)
+    }
+    let getSnapshotChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getSnapshot\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getSnapshotChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getSnapshot(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getSnapshotChannel.setMessageHandler(nil)
+    }
+    let isSignedInChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.isSignedIn\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      isSignedInChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.isSignedIn(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      isSignedInChannel.setMessageHandler(nil)
+    }
+    let getIdentityChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getIdentity\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getIdentityChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getIdentity(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getIdentityChannel.setMessageHandler(nil)
+    }
+    let getAccessTokenClaimsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getAccessTokenClaims\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getAccessTokenClaimsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getAccessTokenClaims(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getAccessTokenClaimsChannel.setMessageHandler(nil)
+    }
+    /// Every check of one Dart frame, asked of the native client at once and
+    /// answered in order, as `CanopyHostApi.checkPermissions` is.
+    let checkPermissionsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.checkPermissions\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      checkPermissionsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let checksArg = args[1] as! [CheckMessage]
+        Task { @MainActor in
+          do {
+            let result = try await api.checkPermissions(client: clientArg, checks: checksArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      checkPermissionsChannel.setMessageHandler(nil)
+    }
+    let getPermissionStateChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getPermissionState\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getPermissionStateChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let checkArg = args[1] as! CheckMessage
+        Task { @MainActor in
+          do {
+            let result = try await api.getPermissionState(client: clientArg, check: checkArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getPermissionStateChannel.setMessageHandler(nil)
+    }
+    let listPermissionsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listPermissions\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      listPermissionsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.listPermissions(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      listPermissionsChannel.setMessageHandler(nil)
+    }
+    let listOrganizationsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listOrganizations\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      listOrganizationsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.listOrganizations(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      listOrganizationsChannel.setMessageHandler(nil)
+    }
+    let getOrganizationsStateChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getOrganizationsState\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getOrganizationsStateChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getOrganizationsState(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getOrganizationsStateChannel.setMessageHandler(nil)
+    }
+    let getInvitationChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getInvitation\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getInvitationChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let tokenArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.getInvitation(client: clientArg, token: tokenArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getInvitationChannel.setMessageHandler(nil)
+    }
+    let acceptInvitationChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.acceptInvitation\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      acceptInvitationChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let tokenArg = args[1] as! String
+        let firstNameArg: String? = nilOrValue(args[2])
+        let lastNameArg: String? = nilOrValue(args[3])
+        let profileArg: [String: SignupAnswerMessage]? = nilOrValue(args[4])
+        let passwordArg: String? = nilOrValue(args[5])
+        let languageArg: String? = nilOrValue(args[6])
+        Task { @MainActor in
+          do {
+            let result = try await api.acceptInvitation(client: clientArg, token: tokenArg, firstName: firstNameArg, lastName: lastNameArg, profile: profileArg, password: passwordArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      acceptInvitationChannel.setMessageHandler(nil)
+    }
+    let resolveSsoChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.resolveSso\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      resolveSsoChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let emailArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.resolveSso(client: clientArg, email: emailArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      resolveSsoChannel.setMessageHandler(nil)
+    }
+    let ssoSignInUrlChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.ssoSignInUrl\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      ssoSignInUrlChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let connectionIdArg = args[1] as! String
+        let typeArg = args[2] as! SsoTypeMessage
+        let returnUrlArg = args[3] as! String
+        let organizationArg: String? = nilOrValue(args[4])
+        let languageArg: String? = nilOrValue(args[5])
+        Task { @MainActor in
+          do {
+            let result = try await api.ssoSignInUrl(client: clientArg, connectionId: connectionIdArg, type: typeArg, returnUrl: returnUrlArg, organization: organizationArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      ssoSignInUrlChannel.setMessageHandler(nil)
+    }
+    let socialSignInUrlChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.socialSignInUrl\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      socialSignInUrlChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let providerArg = args[1] as! String
+        let returnUrlArg = args[2] as! String
+        let organizationArg: String? = nilOrValue(args[3])
+        let languageArg: String? = nilOrValue(args[4])
+        Task { @MainActor in
+          do {
+            let result = try await api.socialSignInUrl(client: clientArg, provider: providerArg, returnUrl: returnUrlArg, organization: organizationArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      socialSignInUrlChannel.setMessageHandler(nil)
+    }
+    let signInWithSsoChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithSso\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      signInWithSsoChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let connectionIdArg = args[1] as! String
+        let typeArg = args[2] as! SsoTypeMessage
+        let returnUrlArg = args[3] as! String
+        let organizationArg: String? = nilOrValue(args[4])
+        let languageArg: String? = nilOrValue(args[5])
+        Task { @MainActor in
+          do {
+            let result = try await api.signInWithSso(client: clientArg, connectionId: connectionIdArg, type: typeArg, returnUrl: returnUrlArg, organization: organizationArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      signInWithSsoChannel.setMessageHandler(nil)
+    }
+    let signInWithSocialChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.signInWithSocial\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      signInWithSocialChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let providerArg = args[1] as! String
+        let returnUrlArg = args[2] as! String
+        let organizationArg: String? = nilOrValue(args[3])
+        let languageArg: String? = nilOrValue(args[4])
+        Task { @MainActor in
+          do {
+            let result = try await api.signInWithSocial(client: clientArg, provider: providerArg, returnUrl: returnUrlArg, organization: organizationArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      signInWithSocialChannel.setMessageHandler(nil)
+    }
+  }
+}
+
+/// Calls from the native Direct API client to Dart.
+///
+/// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
+protocol CanopyDirectFlutterApiProtocol {
+  /// The session, a permission answer or the organizations changed;
+  /// `snapshot` is the session now.
+  @MainActor func onChange(client clientArg: Int64, snapshot snapshotArg: DirectSnapshotMessage) async throws
+  /// The session ended on its own: Canopy refused a refresh, the person ended
+  /// every session, or Canopy refused a call because the session is over.
+  @MainActor func onSessionEnd(client clientArg: Int64, error errorArg: ErrorMessage) async throws
+}
+class CanopyDirectFlutterApi: CanopyDirectFlutterApiProtocol {
+  private let binaryMessenger: FlutterBinaryMessenger
+  private let messageChannelSuffix: String
+  init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
+    self.binaryMessenger = binaryMessenger
+    self.messageChannelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+  }
+  var codec: MessagesPigeonCodec {
+    return MessagesPigeonCodec.shared
+  }
+  /// The session, a permission answer or the organizations changed;
+  /// `snapshot` is the session now.
+  @MainActor func onChange(client clientArg: Int64, snapshot snapshotArg: DirectSnapshotMessage) async throws {
+    return try await withCheckedThrowingContinuation { continuation in
+      let channelName: String = "dev.flutter.pigeon.canopy_flutter.CanopyDirectFlutterApi.onChange\(messageChannelSuffix)"
+      let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+      channel.sendMessage([clientArg, snapshotArg] as [Any?]) { response in
+        guard let listResponse = response as? [Any?] else {
+          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
+        } else {
+          continuation.resume()
+        }
+      }
+    }
+  }
+  /// The session ended on its own: Canopy refused a refresh, the person ended
+  /// every session, or Canopy refused a call because the session is over.
+  @MainActor func onSessionEnd(client clientArg: Int64, error errorArg: ErrorMessage) async throws {
+    return try await withCheckedThrowingContinuation { continuation in
+      let channelName: String = "dev.flutter.pigeon.canopy_flutter.CanopyDirectFlutterApi.onSessionEnd\(messageChannelSuffix)"
+      let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+      channel.sendMessage([clientArg, errorArg] as [Any?]) { response in
+        guard let listResponse = response as? [Any?] else {
+          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
+        } else {
+          continuation.resume()
+        }
+      }
+    }
+  }
+}
+/// What the sign-in form hands to the system, and the device's own formats
+/// for the form's language. None of these sends a request.
+///
+/// Generated protocol from Pigeon that represents a handler of messages from Flutter.
+protocol CanopyFormHostApi {
+  /// Opens `url` in the app that handles it; `false` when none does.
+  func openUrl(url: String) async throws -> Bool
+  /// Puts `text` on the clipboard as the Canopy SDK's own form does: on
+  /// Android marked sensitive, so the system keeps it out of its preview.
+  func copy(text: String) throws
+  /// Offers `text` to the system's share sheet.
+  func share(text: String) async throws
+  /// Lists, numbers and days as the device writes them in a language:
+  /// Android's ICU formats and iOS's Foundation formatters.
+  func format(request: FormFormatsMessage) throws -> FormFormattedMessage
+}
+
+/// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
+class CanopyFormHostApiSetup {
+  static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
+  /// Sets up an instance of `CanopyFormHostApi` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: CanopyFormHostApi?, messageChannelSuffix: String = "") {
+    let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+    /// Opens `url` in the app that handles it; `false` when none does.
+    let openUrlChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.openUrl\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openUrlChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let urlArg = args[0] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.openUrl(url: urlArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      openUrlChannel.setMessageHandler(nil)
+    }
+    /// Puts `text` on the clipboard as the Canopy SDK's own form does: on
+    /// Android marked sensitive, so the system keeps it out of its preview.
+    let copyChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.copy\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      copyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let textArg = args[0] as! String
+        do {
+          try api.copy(text: textArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      copyChannel.setMessageHandler(nil)
+    }
+    /// Offers `text` to the system's share sheet.
+    let shareChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.share\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      shareChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let textArg = args[0] as! String
+        Task { @MainActor in
+          do {
+            try await api.share(text: textArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      shareChannel.setMessageHandler(nil)
+    }
+    /// Lists, numbers and days as the device writes them in a language:
+    /// Android's ICU formats and iOS's Foundation formatters.
+    let formatChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.format\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      formatChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let requestArg = args[0] as! FormFormatsMessage
+        do {
+          let result = try api.format(request: requestArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      formatChannel.setMessageHandler(nil)
     }
   }
 }

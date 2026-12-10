@@ -9,6 +9,50 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+### Added
+
+- `CanopyDirectClient`, for an app that draws its own sign-in form and signs
+  people in through Canopy's Direct API with a publishable key marked native.
+  It reaches the Direct API client of `canopy-android` and `canopy-ios`, which
+  keep the session as the hosted client's does: the refresh token never
+  reaches Dart, and the access token only through `getAccessToken`. It covers
+  starting and restoring a session, the Environment's configuration, words and
+  theme, CAPTCHA, password, emailed-code, passkey and SSO recovery-code
+  sign-in, sign-up, second-factor challenges and enrollment, profile
+  completion, organizations, email verification, password reset, invitations,
+  single sign-on and social sign-in, the session, and permission checks, with
+  each step a `CanopySignInStep` and each failure a `CanopyException`.
+- `CanopyException.signupFieldProblems`: the sign-up fields a refusal names,
+  each with why it was refused.
+- `CanopyException.effectiveTo`: when the access an invitation offered ended,
+  as an ISO 8601 time, for an invitation refused with `invite.window_ended`.
+- `CanopyDirectClient.deviceSupportsPasskeys()`: whether this device can run
+  a passkey (Android 9 and later, iOS 16 and later). Show a passkey control
+  only when it and `nativePasskeysAvailable` are both `true`.
+- `CanopySignIn`, Canopy's sign-in form drawn as Flutter widgets in the
+  app's own screen over a `CanopyDirectClient`, in the Environment's look and
+  languages: password, emailed-code, passkey, social and single sign-on
+  sign-in, sign-up with the Environment's own fields, email verification,
+  password reset, second factors and their set-up, profile completion and
+  invitations. It reports how it ended to `onOutcome`
+  (`CanopySignInOutcomeSignedIn`, `CanopySignInOutcomeCancelled` or
+  `CanopySignInOutcomeFailed`), opens where `CanopySignInStart` says, and
+  takes `CanopySignInOptions`. It keeps its screen across rebuilds, rotation
+  and the background, and with a `restorationId` across the end of the app's
+  process. It works in a `MaterialApp`, a `CupertinoApp` or a `WidgetsApp`.
+- `CanopyFormAppearance` and `CanopyColorPair`: the app's colors, radii, fonts
+  and logo laid over the Environment's look, value by value, from the
+  widget's `appearance`, then from the nearest `CanopyFormAppearanceScope`,
+  which sets one for every form below it. The form never reads the app's
+  Material or Cupertino theme, so it takes the same appearance in any kind of
+  app; an app that wants its theme's colors fills the appearance from it.
+  Light or dark follows the appearance, then the Environment, then the
+  device's setting. A button's, a method row's or a link's words wrap only
+  between words: at the largest text sizes a word too wide for its space is
+  drawn smaller rather than broken.
+- `CanopySignInLayout`: the form as a card, with no card, or as the width
+  decides.
+
 ## [0.2.2] - 2026-12-05
 
 ### Changed

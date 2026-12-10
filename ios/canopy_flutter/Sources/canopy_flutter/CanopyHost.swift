@@ -8,7 +8,7 @@ import UIKit
 /// The channel delivers calls on the main thread and the generated handlers answer there; the
 /// state this class holds is read and written only on the main actor, which is why it can be
 /// marked `Sendable`. When the engine detaches, nothing more is sent to it.
-final class CanopyHost: NSObject, CanopyHostApi, @unchecked Sendable {
+final class CanopyHost: NSObject, CanopyHostApi, PresentingEngine, @unchecked Sendable {
   private weak var registrar: (any FlutterPluginRegistrar)?
   private let flutterApi: CanopyFlutterApi
   private var watching: [Int64: Task<Void, Never>] = [:]
@@ -93,12 +93,12 @@ final class CanopyHost: NSObject, CanopyHostApi, @unchecked Sendable {
   }
 
   func signIn(client: Int64, options: SignInMessage) async throws {
-    await MainActor.run { ClientRegistry.shared.willPresent(from: self) }
+    await MainActor.run { Presentation.shared.willPresent(from: self) }
     try await call(client) { try await $0.signIn(options.options) }
   }
 
   func signOut(client: Int64) async throws {
-    await MainActor.run { ClientRegistry.shared.willPresent(from: self) }
+    await MainActor.run { Presentation.shared.willPresent(from: self) }
     try await call(client) { try await $0.signOut() }
   }
 
@@ -188,11 +188,21 @@ final class CanopyHost: NSObject, CanopyHostApi, @unchecked Sendable {
   static func askAll(_ client: CanopyClient, _ checks: [CheckMessage]) async
     -> [CheckResultMessage]
   {
+    await askAll(checks) { permission, nodeID in
+      try await client.checkPermission(permission, nodeID: nodeID)
+    }
+  }
+
+  /// `askAll` for any client's `checkPermission`: the hosted client's or the Direct one's.
+  static func askAll(
+    _ checks: [CheckMessage],
+    _ check: @escaping @Sendable (String, String?) async throws -> Bool
+  ) async -> [CheckResultMessage] {
     await withTaskGroup(of: (Int, CheckResultMessage).self) { group in
-      for (index, check) in checks.enumerated() {
+      for (index, message) in checks.enumerated() {
         group.addTask {
           do {
-            let allowed = try await client.checkPermission(check.permission, nodeID: check.nodeId)
+            let allowed = try await check(message.permission, message.nodeId)
 
             return (index, CheckResultMessage(allowed: allowed))
           } catch {

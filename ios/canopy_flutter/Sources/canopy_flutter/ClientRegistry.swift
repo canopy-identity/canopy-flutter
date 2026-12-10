@@ -1,7 +1,5 @@
-import AuthenticationServices
 import Canopy
 import Foundation
-import UIKit
 
 /// The process's native clients, one per configuration, shared by every Flutter engine that
 /// opens the same configuration.
@@ -28,8 +26,6 @@ final class ClientRegistry {
 
   private var entries: [Int64: Entry] = [:]
   private var nextID: Int64 = 1
-  /// The engine that last opened the browser sheet: the sheet is presented over its window.
-  private weak var presenting: CanopyHost?
 
   /// The id of the client for `configuration`, made if no engine holds one, and held for `host`
   /// until it is released. Throws `CanopyError.unsupportedRedirectURI` or `unreachable` for an
@@ -72,7 +68,7 @@ final class ClientRegistry {
       redirectURI: redirectURI,
       scopes: configuration.scopes,
       postLogoutRedirectURI: postLogoutRedirectURI,
-      presentationAnchor: { ClientRegistry.shared.presentationAnchor() },
+      presentationAnchor: { Presentation.shared.anchor() },
       onSessionEnd: { error in
         Task { @MainActor in ClientRegistry.shared.sessionEnded(id, error) }
       }
@@ -88,11 +84,6 @@ final class ClientRegistry {
   /// The client `id` names, or `nil` when no engine holds it.
   func client(_ id: Int64) -> CanopyClient? {
     entries[id]?.client
-  }
-
-  /// `host` is about to open the browser sheet.
-  func willPresent(from host: CanopyHost) {
-    presenting = host
   }
 
   /// `host`'s engine detached: it holds no client now, and a client nobody holds is dropped.
@@ -112,26 +103,5 @@ final class ClientRegistry {
     for host in entries[id]?.hosts.values.map({ $0 }) ?? [] {
       host.sessionEnded(id, error)
     }
-  }
-
-  /// The window of the engine that opened the sheet, else the app's key window.
-  private func presentationAnchor() -> ASPresentationAnchor {
-    if let window = presenting?.window {
-      return window
-    }
-
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    let active = scenes.filter { $0.activationState == .foregroundActive }
-    let windows = (active.isEmpty ? scenes : active).flatMap(\.windows)
-
-    if let window = windows.first(where: \.isKeyWindow) ?? windows.first {
-      return window
-    }
-
-    if let scene = active.first ?? scenes.first {
-      return UIWindow(windowScene: scene)
-    }
-
-    return ASPresentationAnchor()
   }
 }

@@ -44,6 +44,8 @@ android {
         }
         getByName("test") {
             java.srcDirs("src/test/kotlin")
+            // The Direct API conformance cases, shared with the iOS tests.
+            resources.srcDirs("../test/resources")
         }
     }
 

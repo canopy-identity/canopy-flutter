@@ -208,6 +208,85 @@ CanopySignedIn(
 - `CanopySignedIn` and `CanopySignedOut` show their `child` while the session has that status, and their `fallback` (nothing, unless you give one) otherwise, including while the session is still being read. They ask the native side nothing.
 - `CanopyCan` shows its `child` once the person is known to hold the permission, and its `fallback` before that, when they do not, and when the check failed. It asks when it is first built, when its permission or node changes, and each time the client's `changes` stream emits, and those asks are answered from what the native SDK holds. A rebuild asks nothing, and every gate built in the same frame crosses to the native SDK in one message.
 
+## Sign-in form
+
+`CanopySignIn` is Canopy's sign-in form drawn as Flutter widgets in your own screen, in the Environment's look, over a `CanopyDirectClient`. It signs people in by password, emailed code, passkey, social and single sign-on, signs them up with the Environment's own fields, verifies their address, resets their password, asks for and sets up second factors, and accepts invitations, as the Environment allows each, in the Environment's languages. It draws its own background, scrolls, keeps its content clear of the system's bars and above the keyboard, and never closes itself: it tells `onOutcome` how it ended.
+
+```dart
+import 'package:canopy_flutter/canopy_flutter.dart';
+import 'package:flutter/widgets.dart';
+
+class SignInScreen extends StatelessWidget {
+  const SignInScreen({super.key, required this.client, required this.onDone});
+
+  final CanopyDirectClient client;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) => CanopySignIn(
+    client: client,
+    restorationId: 'sign-in',
+    options: const CanopySignInOptions(
+      // One of the Environment's SSO return URLs. Without it the social and
+      // single sign-on buttons are absent.
+      returnUrl: 'com.example.app:/sso',
+    ),
+    onOutcome: (outcome) {
+      switch (outcome) {
+        case CanopySignInOutcomeSignedIn():
+          onDone();
+        case CanopySignInOutcomeCancelled():
+        case CanopySignInOutcomeFailed():
+          break;
+      }
+    },
+  );
+}
+```
+
+- `start` opens the form on sign-in (`CanopySignInStart.signIn`, the default), on sign-up (`CanopySignInStart.signUp`), or on the screen an emailed link leads to (`CanopySignInStart.link(url)`: email verification, a password reset or an invitation). A new `start` opens the form there anew.
+- `options` sets the `language` to show where the Environment offers it (else the device's first language it offers, else its default), an `organization` to sign straight into, the `returnUrl`, `showsCancel` for a form the app presents over itself, and `onScreenChange`, told each screen the form moves to.
+- `onOutcome` is told `CanopySignInOutcomeSignedIn` with the signed-in `identity` (the client already holds the session, so there is nothing to store), `CanopySignInOutcomeCancelled` after **Cancel**, or `CanopySignInOutcomeFailed` with the `error` when the form could not load. The form keeps showing a way to try again after a failed load, and every other refusal stays inside the form.
+- `layout` is `CanopySignInLayout.automatic` (a card centred on the background, edge to edge below the Environment's breakpoint, as the hosted pages draw it), `CanopySignInLayout.card` (the card at every width) or `CanopySignInLayout.bare` (no card, for a form inside a frame of your own). Set `avoidsInsets: false` where your screen already keeps the form clear of the system's bars and the keyboard.
+- The form keeps its screen, and what was typed, as the app rebuilds it, as the device turns and while the app is in the background. With a `restorationId`, under an app that restores its state (`restorationScopeId` on its `MaterialApp`, `CupertinoApp` or `WidgetsApp`), it also opens on the same screen, with the address and names typed, after the system ended the app's process. A password or a code is never kept.
+- It works in a `MaterialApp`, a `CupertinoApp` or a bare `WidgetsApp`, and supplies what its text fields need where the app does not.
+
+**Its look.** The Environment's branding sets the form's colors, fonts, radii, card and logo. `CanopyFormAppearance` lays your own over them: `colorScheme` (light, dark or the system's), `accent` (the button, links and focus ring), `buttonText`, `background`, `surface`, `text` (each a `CanopyColorPair` of a light and a dark color), `controlRadius`, `cardRadius`, `headingFontFamily`, `bodyFontFamily` and `logo`. Pass one to a single form as `appearance`, or set one for every form below a `CanopyFormAppearanceScope`. Each value is taken from the widget's `appearance` first, then from the nearest scope's, then from the Environment. The form never reads your app's theme: to draw it in your theme's colors, fill the appearance from your theme yourself.
+
+```dart
+import 'package:canopy_flutter/canopy_flutter.dart';
+import 'package:flutter/material.dart';
+
+final light = ThemeData(colorSchemeSeed: Colors.teal);
+final dark = ThemeData(
+  colorSchemeSeed: Colors.teal,
+  brightness: Brightness.dark,
+);
+
+MaterialApp(
+  theme: light,
+  darkTheme: dark,
+  // Every sign-in form in the app, in your theme's colors.
+  builder: (context, child) => CanopyFormAppearanceScope(
+    appearance: CanopyFormAppearance(
+      accent: CanopyColorPair(
+        light: light.colorScheme.primary,
+        dark: dark.colorScheme.primary,
+      ),
+      controlRadius: 8,
+    ),
+    child: child!,
+  ),
+  home: const HomeScreen(),
+);
+```
+
+The form is drawn dark or light by the appearance's `colorScheme` (`system` follows the device even where the Environment fixes a scheme), else the Environment's fixed scheme, else the device's setting.
+
+**What it hands to the system.** **Copy** puts a value on the clipboard (on Android marked sensitive, so the system does not show it in its preview), **Open authenticator app** opens the authenticator that takes the set-up link, and **Save or share** opens the share sheet. Lists, numbers and dates are written as the form's language writes them, by the device's own formatters.
+
+**Accessibility.** Every control is named and announced as its kind, refusals are announced as they appear, the form follows the device's text size and mirrors in a right-to-left language, the fields carry autofill hints (addresses, new and current passwords, one-time codes from SMS or email), and Return moves to the next field or sends the screen.
+
 ## Errors
 
 Every failure is a `CanopyException`, carrying the same error codes as Canopy's other SDKs. Branch on `code`, never on a message.
