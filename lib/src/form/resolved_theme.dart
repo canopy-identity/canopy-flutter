@@ -50,8 +50,8 @@ Color pressedShade(Color color) {
   )!;
 }
 
-/// How the sign-in form lays its screens out.
-enum CanopySignInLayout {
+/// How the sign-in and account forms lay their screens out.
+enum CanopyFormLayout {
   /// As the hosted pages do: a card centred on the background where there
   /// is room, and on a narrower space than the Environment's breakpoint the
   /// card from edge to edge.
@@ -372,6 +372,7 @@ class ResolvedCard {
     required this.paddingInline,
     required this.paddingBottom,
     required this.maxWidth,
+    required this.wideMaxWidth,
     required this.columnGap,
     required this.pagePaddingTop,
     required this.pagePaddingBottom,
@@ -401,6 +402,9 @@ class ResolvedCard {
 
   /// The widest it is drawn.
   final double maxWidth;
+
+  /// The widest a wide screen's card is drawn, such as the account form's.
+  final double wideMaxWidth;
 
   /// The space between the card and the footer.
   final double columnGap;
@@ -444,16 +448,16 @@ class ResolvedTheme {
     required double width,
     CanopyFormAppearance appearance = const CanopyFormAppearance(),
     TargetPlatform platform = TargetPlatform.android,
-    CanopySignInLayout layout = CanopySignInLayout.automatic,
+    CanopyFormLayout layout = CanopyFormLayout.automatic,
   }) {
     final metrics = theme.metrics;
     final small = metrics.compact;
     final full = metrics.card;
-    final bare = layout == CanopySignInLayout.bare;
+    final bare = layout == CanopyFormLayout.bare;
     final compact = switch (layout) {
-      CanopySignInLayout.automatic => compactAt(width, theme),
-      CanopySignInLayout.card => false,
-      CanopySignInLayout.bare => true,
+      CanopyFormLayout.automatic => compactAt(width, theme),
+      CanopyFormLayout.card => false,
+      CanopyFormLayout.bare => true,
     };
     final laid = ResolvedColors.of(dark ? theme.dark : theme.light)
         .over(appearance, dark: dark);
@@ -497,6 +501,7 @@ class ResolvedTheme {
         paddingInline: compact ? small.cardPaddingInline : full.paddingInline,
         paddingBottom: compact ? small.cardPaddingBottom : full.paddingBottom,
         maxWidth: full.maxWidth,
+        wideMaxWidth: full.wideMaxWidth,
         columnGap: compact ? small.columnGap : full.columnGap,
         // The compact card runs from edge to edge with nothing above it, as
         // the hosted pages draw it: the theme names only the space under it.

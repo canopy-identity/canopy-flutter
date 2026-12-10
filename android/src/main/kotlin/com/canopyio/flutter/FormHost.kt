@@ -90,6 +90,7 @@ internal object FormFormats {
             orLists = request.orLists.map { orList(locale, it.names) },
             numbers = request.numbers.map { number(locale, it) },
             days = request.days.map { longDate(request.language, locale, it) },
+            times = request.times.map { mediumDate(locale, it) },
         )
     }
 
@@ -126,6 +127,10 @@ internal object FormFormats {
 
         return format.format(Date(millis))
     }
+
+    /** The time `millis` as a medium date in the device's time zone ("Nov 2, 2026"). */
+    fun mediumDate(locale: Locale, millis: Long): String =
+        DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(millis))
 
     private const val MOST_DECIMALS = 20
 }

@@ -457,13 +457,40 @@ CanopyDirectSessionSnapshot directSnapshotOf(DirectSnapshotMessage message) {
 /// The answers as the channel carries them.
 Map<String, SignupAnswerMessage>? signupAnswerMessages(
   Map<String, CanopySignupAnswer>? answers,
+) => answers?.map((key, answer) => MapEntry(key, signupAnswerMessage(answer)));
+
+/// The answers as the channel carries them, a `null` answer as `null`.
+Map<String, SignupAnswerMessage?>? signupAnswerUpdateMessages(
+  Map<String, CanopySignupAnswer?>? answers,
 ) => answers?.map(
-  (key, answer) => MapEntry(key, switch (answer) {
-    CanopySignupText(:final value) => SignupAnswerMessage(text: value),
-    CanopySignupNumber(:final value) => SignupAnswerMessage(number: value),
-    CanopySignupFlag(:final value) => SignupAnswerMessage(flag: value),
-  }),
+  (key, answer) =>
+      MapEntry(key, answer == null ? null : signupAnswerMessage(answer)),
 );
+
+/// The answer as the channel carries it.
+SignupAnswerMessage signupAnswerMessage(CanopySignupAnswer answer) =>
+    switch (answer) {
+      CanopySignupText(:final value) => SignupAnswerMessage(text: value),
+      CanopySignupNumber(:final value) => SignupAnswerMessage(number: value),
+      CanopySignupFlag(:final value) => SignupAnswerMessage(flag: value),
+    };
+
+/// The answer a message carries: the native side sets exactly one of its
+/// three values.
+CanopySignupAnswer signupAnswerOf(SignupAnswerMessage message) {
+  final text = message.text;
+  final number = message.number;
+
+  if (text != null) {
+    return CanopySignupText(text);
+  }
+
+  if (number != null) {
+    return CanopySignupNumber(number);
+  }
+
+  return CanopySignupFlag(message.flag!);
+}
 
 /// The factor as the channel carries it.
 MfaCodeFactorMessage mfaCodeFactorMessage(CanopyMfaCodeFactor factor) =>

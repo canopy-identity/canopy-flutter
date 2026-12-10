@@ -14,6 +14,10 @@ abstract final class FallbackWords {
   /// What the sign-in form says when its first load failed.
   static const String message = "The sign-in form couldn't load.";
 
+  /// What the account form says when its first load failed.
+  static const String accountMessage =
+      'Something went wrong. Please try again.';
+
   /// The button that loads the form again.
   static const String retry = 'Try again';
 

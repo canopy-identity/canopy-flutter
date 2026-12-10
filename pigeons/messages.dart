@@ -1288,6 +1288,248 @@ class SignupFieldProblemMessage {
   String message;
 }
 
+/// `AccountProfile`, field for field; an open set of values as its raw value.
+class AccountProfileMessage {
+  AccountProfileMessage({
+    required this.id,
+    required this.email,
+    required this.firstName,
+    required this.lastName,
+    this.avatarUrl,
+    required this.emailVerified,
+    required this.hasPassword,
+    required this.emailManagedBySso,
+    required this.nameManaged,
+    required this.profile,
+    required this.version,
+    required this.createdAt,
+  });
+
+  String id;
+  String email;
+  String firstName;
+  String lastName;
+  String? avatarUrl;
+  bool emailVerified;
+  bool hasPassword;
+  bool emailManagedBySso;
+  bool nameManaged;
+  Map<String, SignupAnswerMessage> profile;
+  int version;
+  String createdAt;
+}
+
+/// `AccountSecurity`, field for field; an open set of values as its raw value.
+class AccountSecurityMessage {
+  AccountSecurityMessage({
+    required this.twoStepEnabled,
+    required this.recoveryCodesRemaining,
+    required this.canAddSecondFactor,
+    required this.secondFactorKinds,
+    required this.canAddSignInPasskey,
+    required this.canSetPassword,
+    required this.canChangePassword,
+    required this.canChangeEmail,
+    required this.stepUpProofs,
+    required this.linkableSocialProviders,
+  });
+
+  bool twoStepEnabled;
+  int recoveryCodesRemaining;
+  bool canAddSecondFactor;
+  List<String> secondFactorKinds;
+  bool canAddSignInPasskey;
+  bool canSetPassword;
+  bool canChangePassword;
+  bool canChangeEmail;
+  List<String> stepUpProofs;
+  List<LinkableSocialProviderMessage> linkableSocialProviders;
+}
+
+/// `LinkableSocialProvider`, field for field.
+class LinkableSocialProviderMessage {
+  LinkableSocialProviderMessage({
+    required this.slug,
+    required this.kind,
+    required this.label,
+  });
+
+  String slug;
+  String kind;
+  String label;
+}
+
+/// `AccountSession`, field for field.
+class AccountSessionMessage {
+  AccountSessionMessage({
+    required this.id,
+    this.ipAddress,
+    this.userAgent,
+    required this.isCurrent,
+    required this.createdAt,
+    required this.expiresAt,
+  });
+
+  String id;
+  String? ipAddress;
+  String? userAgent;
+  bool isCurrent;
+  String createdAt;
+  String expiresAt;
+}
+
+/// `PageInfo`, field for field.
+class PageInfoMessage {
+  PageInfoMessage({
+    required this.page,
+    required this.take,
+    required this.itemCount,
+    required this.pageCount,
+    required this.hasPreviousPage,
+    required this.hasNextPage,
+  });
+
+  int page;
+  int take;
+  int itemCount;
+  int pageCount;
+  bool hasPreviousPage;
+  bool hasNextPage;
+}
+
+/// `AccountSessionPage`, field for field.
+class AccountSessionPageMessage {
+  AccountSessionPageMessage({required this.sessions, required this.pagination});
+
+  List<AccountSessionMessage> sessions;
+  PageInfoMessage pagination;
+}
+
+/// `AccountFactor`, field for field; an open set of values as its raw value.
+class AccountFactorMessage {
+  AccountFactorMessage({
+    required this.id,
+    required this.type,
+    required this.label,
+    required this.enrolledAt,
+    this.lastUsedAt,
+    this.webauthnRpId,
+    required this.secondFactor,
+    required this.allowed,
+    required this.countsAsSecondFactor,
+  });
+
+  String id;
+  String type;
+  String label;
+  String enrolledAt;
+  String? lastUsedAt;
+  String? webauthnRpId;
+  bool secondFactor;
+  bool allowed;
+  bool countsAsSecondFactor;
+}
+
+/// `EnrolledFactor`, field for field; an open set of values as its raw value.
+class EnrolledFactorMessage {
+  EnrolledFactorMessage({
+    required this.id,
+    required this.type,
+    required this.label,
+    required this.enrolledAt,
+    this.lastUsedAt,
+    this.webauthnRpId,
+    required this.secondFactor,
+  });
+
+  String id;
+  String type;
+  String label;
+  String enrolledAt;
+  String? lastUsedAt;
+  String? webauthnRpId;
+  bool secondFactor;
+}
+
+/// `TotpEnrollmentStart`, field for field.
+class TotpEnrollmentStartMessage {
+  TotpEnrollmentStartMessage({
+    required this.enrollmentToken,
+    required this.otpauthUri,
+    required this.manualEntryKey,
+  });
+
+  String enrollmentToken;
+  String otpauthUri;
+  String manualEntryKey;
+}
+
+/// `FactorEnrolled`, field for field.
+class FactorEnrolledMessage {
+  FactorEnrolledMessage({
+    required this.factor,
+    required this.recoveryCodes,
+    required this.recoveryCodesGeneration,
+  });
+
+  EnrolledFactorMessage factor;
+  List<String> recoveryCodes;
+  int recoveryCodesGeneration;
+}
+
+/// `KeyEnrolled`, field for field.
+class KeyEnrolledMessage {
+  KeyEnrolledMessage({
+    required this.factor,
+    this.recoveryCodes,
+    this.recoveryCodesGeneration,
+  });
+
+  EnrolledFactorMessage factor;
+  List<String>? recoveryCodes;
+  int? recoveryCodesGeneration;
+}
+
+/// `RecoveryCodes`, field for field.
+class RecoveryCodesMessage {
+  RecoveryCodesMessage({
+    required this.recoveryCodes,
+    required this.recoveryCodesGeneration,
+  });
+
+  List<String> recoveryCodes;
+  int recoveryCodesGeneration;
+}
+
+/// `TrustedDevice`, field for field.
+class TrustedDeviceMessage {
+  TrustedDeviceMessage({
+    required this.id,
+    required this.environmentId,
+    this.label,
+    this.ipAddress,
+    required this.createdAt,
+    required this.lastSeenAt,
+    required this.expiresAt,
+  });
+
+  String id;
+  String environmentId;
+  String? label;
+  String? ipAddress;
+  String createdAt;
+  String lastSeenAt;
+  String expiresAt;
+}
+
+/// `StepUpHeld`, field for field. The proof itself stays in the native
+/// client.
+class StepUpHeldMessage {
+  StepUpHeldMessage({required this.expiresAt});
+
+  String expiresAt;
+}
+
 /// Calls from Dart to the native Direct API client. Every call names its
 /// client by the handle `open` returned, and fails as `CanopyHostApi`'s do.
 /// Nothing here sends a request of its own: each call is the native client's
@@ -1545,6 +1787,139 @@ abstract class CanopyDirectHostApi {
     String? organization,
     String? language,
   );
+
+  // The signed-in person's own account.
+
+  @async
+  AccountProfileMessage getProfile(int client);
+
+  /// `null` as an answer in `profile` clears it.
+  @async
+  AccountProfileMessage updateProfile(
+    int client,
+    String? firstName,
+    String? lastName,
+    Map<String, SignupAnswerMessage?>? profile,
+    int version,
+  );
+
+  @async
+  AccountSecurityMessage getSecurity(int client);
+
+  @async
+  void changePassword(int client, String currentPassword, String newPassword);
+
+  @async
+  void setPassword(int client, String newPassword);
+
+  @async
+  void requestEmailChange(
+    int client,
+    String newEmail,
+    String? currentPassword,
+    String? language,
+  );
+
+  @async
+  void confirmEmailChange(int client, String code);
+
+  @async
+  AccountSessionPageMessage listSessions(int client, int? page, int? take);
+
+  @async
+  void revokeSession(int client, String id);
+
+  @async
+  int revokeOtherSessions(int client);
+
+  @async
+  void revokeAllSessions(int client);
+
+  @async
+  List<AccountFactorMessage> listMfaFactors(int client);
+
+  @async
+  TotpEnrollmentStartMessage startTotpEnrollment(int client);
+
+  @async
+  FactorEnrolledMessage verifyTotpEnrollment(
+    int client,
+    String enrollmentToken,
+    String code,
+    String label,
+    String? language,
+  );
+
+  @async
+  void removeMfaFactor(int client, String id, String? language);
+
+  @async
+  KeyEnrolledMessage addSecurityKey(int client, String label, String? language);
+
+  @async
+  KeyEnrolledMessage addSignInPasskey(
+    int client,
+    String label,
+    String? language,
+  );
+
+  @async
+  RecoveryCodesMessage regenerateRecoveryCodes(int client, String? language);
+
+  @async
+  List<TrustedDeviceMessage> listTrustedDevices(int client);
+
+  @async
+  void revokeTrustedDevice(int client, String id);
+
+  @async
+  void revokeAllTrustedDevices(int client);
+
+  @async
+  StepUpHeldMessage stepUpWithTotp(int client, String code);
+
+  @async
+  StepUpHeldMessage stepUpWithRecoveryCode(int client, String code);
+
+  @async
+  StepUpHeldMessage stepUpWithPassword(int client, String password);
+
+  @async
+  void sendStepUpEmailCode(int client, String? language);
+
+  @async
+  StepUpHeldMessage stepUpWithEmailCode(int client, String code);
+
+  @async
+  StepUpHeldMessage stepUpWithPasskey(int client);
+
+  @async
+  bool hasStepUp(int client);
+
+  @async
+  void clearStepUp(int client);
+
+  @async
+  List<LinkedAccountMessage> listLinkedAccounts(int client);
+
+  @async
+  void unlinkSocialAccount(int client, String id, String? currentPassword);
+
+  @async
+  String socialLinkUrl(
+    int client,
+    String provider,
+    String returnUrl,
+    String? currentPassword,
+  );
+
+  @async
+  DirectSignInResultMessage linkSocialAccount(
+    int client,
+    String provider,
+    String returnUrl,
+    String? currentPassword,
+  );
 }
 
 /// Calls from the native Direct API client to Dart.
@@ -1574,6 +1949,7 @@ class FormFormatsMessage {
     required this.orLists,
     required this.numbers,
     required this.days,
+    required this.times,
   });
 
   /// The form's language, as the text read names it.
@@ -1585,6 +1961,10 @@ class FormFormatsMessage {
 
   /// Days, each as the milliseconds since 1970 to its midnight in UTC.
   List<int> days;
+
+  /// Times, each as the milliseconds since 1970, written as medium dates in
+  /// the device's time zone.
+  List<int> times;
 }
 
 /// What the device wrote, in the order asked; `null` where it has no format
@@ -1594,6 +1974,7 @@ class FormFormattedMessage {
     required this.orLists,
     required this.numbers,
     required this.days,
+    required this.times,
   });
 
   List<String?> orLists;
@@ -1601,6 +1982,8 @@ class FormFormattedMessage {
   List<String?> numbers;
 
   List<String?> days;
+
+  List<String?> times;
 }
 
 /// What the sign-in form hands to the system, and the device's own formats

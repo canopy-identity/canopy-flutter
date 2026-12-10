@@ -87,11 +87,19 @@ internal fun DirectSignInResult.toMessage(): DirectSignInResultMessage =
  */
 internal fun Map<String, SignupAnswerMessage>.toAnswers(): Map<String, SignupAnswer> = mapValues {
     (key, answer) ->
-    val text = answer.text
-    val number = answer.number
-    val flag = answer.flag
+    answer.toAnswer(key)
+}
 
-    when {
+/** The answers of a profile change, by key: a `null` answer clears the field. */
+internal fun Map<String, SignupAnswerMessage?>.toAnswerChanges(): Map<String, SignupAnswer?> =
+    mapValues { (key, answer) -> answer?.toAnswer(key) }
+
+private fun SignupAnswerMessage.toAnswer(key: String): SignupAnswer {
+    val text = text
+    val number = number
+    val flag = flag
+
+    return when {
         text != null -> SignupAnswer.Text(text)
         number != null -> SignupAnswer.Number(number)
         flag != null -> SignupAnswer.Flag(flag)
@@ -99,6 +107,14 @@ internal fun Map<String, SignupAnswerMessage>.toAnswers(): Map<String, SignupAns
             throw IllegalArgumentException("The answer to the sign-up field $key carries no value.")
     }
 }
+
+/** An answer as the channel carries it. */
+internal fun SignupAnswer.toMessage(): SignupAnswerMessage =
+    when (this) {
+        is SignupAnswer.Text -> SignupAnswerMessage(text = value)
+        is SignupAnswer.Number -> SignupAnswerMessage(number = value)
+        is SignupAnswer.Flag -> SignupAnswerMessage(flag = value)
+    }
 
 internal fun MfaCodeFactorMessage.toFactor(): MfaCodeFactor =
     when (this) {

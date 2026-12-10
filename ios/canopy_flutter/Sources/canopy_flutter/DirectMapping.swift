@@ -87,27 +87,36 @@ extension DirectSignInResult {
 /// The answers a message carries, by key. An answer with none of its three values set is a
 /// refusal of the message itself: Dart never sends one.
 func signupAnswers(_ answers: [String: SignupAnswerMessage]?) throws -> [String: SignupAnswer]? {
-  try answers?.mapValues { answer in
-    if let text = answer.text {
-      return .text(text)
-    }
+  try answers?.mapValues(signupAnswer)
+}
 
-    if let number = answer.number {
-      return .number(number)
-    }
+/// The answers of a profile change, by key: a `nil` answer clears the field.
+func signupAnswerChanges(_ answers: [String: SignupAnswerMessage?]?) throws
+  -> [String: SignupAnswer?]?
+{
+  try answers?.mapValues { answer in try answer.map(signupAnswer) }
+}
 
-    if let flag = answer.flag {
-      return .flag(flag)
-    }
-
-    throw CanopyError.refused(
-      code: "server_error",
-      description: "An answer to a sign-up field carries no value.",
-      status: nil,
-      retryAfterSeconds: nil,
-      details: nil
-    )
+private func signupAnswer(_ answer: SignupAnswerMessage) throws -> SignupAnswer {
+  if let text = answer.text {
+    return .text(text)
   }
+
+  if let number = answer.number {
+    return .number(number)
+  }
+
+  if let flag = answer.flag {
+    return .flag(flag)
+  }
+
+  throw CanopyError.refused(
+    code: "server_error",
+    description: "An answer to a sign-up field carries no value.",
+    status: nil,
+    retryAfterSeconds: nil,
+    details: nil
+  )
 }
 
 extension MfaCodeFactorMessage {

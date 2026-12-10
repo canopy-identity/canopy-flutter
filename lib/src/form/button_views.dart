@@ -17,7 +17,14 @@ import 'stylesheet.dart';
 /// after it did its work.
 class ButtonView extends StatefulWidget {
   /// [block] in [theme].
-  const ButtonView(this.theme, this.block, this.perform, {super.key});
+  const ButtonView(
+    this.theme,
+    this.block,
+    this.perform, {
+    super.key,
+    this.small = false,
+    this.stretched = false,
+  });
 
   /// The look.
   final ResolvedTheme theme;
@@ -27,6 +34,12 @@ class ButtonView extends StatefulWidget {
 
   /// Runs what it does.
   final void Function(FormAction action) perform;
+
+  /// Drawn small, as wide as its words (`.hp-button--small`).
+  final bool small;
+
+  /// A small button that runs the full width, as on a narrow screen.
+  final bool stretched;
 
   @override
   State<ButtonView> createState() => _ButtonViewState();
@@ -100,7 +113,19 @@ class _ButtonViewState extends State<ButtonView> {
         colors.text,
         pressed ? colors.textSecondary : colors.fieldBorder,
       ),
+      FormButtonStyle.danger => (
+        colors.dangerButton,
+        colors.dangerButtonText,
+        null,
+      ),
+      FormButtonStyle.dangerOutline => (
+        pressed ? colors.red.tint : const Color(0x00000000),
+        colors.error,
+        colors.red.line,
+      ),
     };
+    final small = widget.small;
+    final fontSize = small ? SheetSmallButton.fontSize : buttons.fontSize;
     final done = _done && block.doneLabel != null;
     final spoken = block.busy
         ? block.busyLabel ?? block.accessibilityLabel
@@ -112,7 +137,7 @@ class _ButtonViewState extends State<ButtonView> {
         label,
         textAlign: TextAlign.center,
         style: theme.body(
-          buttons.fontSize,
+          fontSize,
           text,
           weight: buttons.fontWeight,
           lineHeight: lineHeight,
@@ -188,13 +213,20 @@ class _ButtonViewState extends State<ButtonView> {
         child: Opacity(
           opacity: inactive ? SheetButton.disabledOpacity : Sheet.opaque,
           child: Container(
-            width: double.infinity,
+            width: small && !widget.stretched ? null : double.infinity,
             constraints: BoxConstraints(
-              minHeight: scaled(context, buttons.height),
+              minHeight: scaled(
+                context,
+                small ? SheetSmallButton.minHeight : buttons.height,
+              ),
             ),
             padding: EdgeInsets.symmetric(
-              horizontal: buttons.paddingInline,
-              vertical: buttons.paddingBlock,
+              horizontal: small
+                  ? SheetSmallButton.paddingInline
+                  : buttons.paddingInline,
+              vertical: small
+                  ? SheetSmallButton.paddingBlock
+                  : buttons.paddingBlock,
             ),
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -220,17 +252,55 @@ class _ButtonViewState extends State<ButtonView> {
 ///
 /// Its least width is its child's, unscaled, so a row of buttons stacks
 /// where a word would not fit at its full size.
+///
+/// With [oneLine], the words never wrap: all of them are the "word" kept
+/// whole, so a tab's label shrinks as far as it must to stay whole on its one
+/// line, with no least scale.
 class WholeWords extends SingleChildRenderObjectWidget {
   /// [child], usually a [Text].
-  const WholeWords({super.key, required Widget super.child});
+  const WholeWords({super.key, this.oneLine = false, required super.child});
+
+  /// Whether all the words stay on one line, shrinking together to fit.
+  final bool oneLine;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => RenderWholeWords();
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderWholeWords(oneLine: oneLine);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderWholeWords renderObject,
+  ) => renderObject.oneLine = oneLine;
 }
 
 /// Lays its child out as wide as the space over the scale that keeps its
-/// longest word whole, and paints it at that scale.
+/// longest word (with [oneLine], all its words) whole, and paints it at that
+/// scale.
 class RenderWholeWords extends RenderProxyBox {
+  /// Words kept whole, on one line where [oneLine] says so.
+  RenderWholeWords({this._oneLine = false});
+
+  bool _oneLine;
+
+  /// Whether all the words stay on one line, shrinking together to fit.
+  bool get oneLine => _oneLine;
+
+  set oneLine(bool value) {
+    if (value == _oneLine) {
+      return;
+    }
+
+    _oneLine = value;
+    markNeedsLayout();
+  }
+
+  /// The width that must fit unbroken: the longest word, or with [oneLine]
+  /// all the words.
+  double _unbroken(RenderBox child) => _oneLine
+      ? child.getMaxIntrinsicWidth(double.infinity)
+      : child.getMinIntrinsicWidth(double.infinity);
+
   /// The scale [child] is drawn at when [width] is the space.
   double scaleFor(double width) {
     final child = this.child;
@@ -239,21 +309,25 @@ class RenderWholeWords extends RenderProxyBox {
       return 1;
     }
 
-    final longest = child.getMinIntrinsicWidth(double.infinity);
+    final longest = _unbroken(child);
 
-    return longest <= width || longest <= 0
-        ? 1
-        : (width / longest).clamp(SheetButton.leastScale, 1.0);
+    if (longest <= width || longest <= 0) {
+      return 1;
+    }
+
+    final scale = width / longest;
+
+    return _oneLine ? scale : scale.clamp(SheetButton.leastScale, 1.0);
   }
 
   double _scale = 1;
 
   /// [constraints] over [scale]; where the scale shrinks the words to fit,
-  /// never narrower than the longest word, which the division can round
-  /// below by a fraction of a pixel.
+  /// never narrower than what must stay unbroken, which the division can
+  /// round below by a fraction of a pixel.
   BoxConstraints _scaled(BoxConstraints constraints, double scale) {
-    final longest = scale < 1 && scale > SheetButton.leastScale
-        ? child!.getMinIntrinsicWidth(double.infinity)
+    final longest = scale < 1 && (_oneLine || scale > SheetButton.leastScale)
+        ? _unbroken(child!)
         : 0.0;
     final maxWidth = math.max(constraints.maxWidth / scale, longest);
 

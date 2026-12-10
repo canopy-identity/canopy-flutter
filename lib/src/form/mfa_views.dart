@@ -540,12 +540,14 @@ class StepView extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              title,
-              style: theme.body(
-                SheetStep.fontSize,
-                colors.text,
-                weight: SheetWeight.strong,
+            child: WholeWords(
+              child: Text(
+                title,
+                style: theme.body(
+                  SheetStep.fontSize,
+                  colors.text,
+                  weight: SheetWeight.strong,
+                ),
               ),
             ),
           ),

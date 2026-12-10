@@ -14,6 +14,25 @@ import 'src/direct_client.dart';
 import 'src/widgets.dart';
 
 export 'src/client.dart';
+export 'src/direct_account_types.dart'
+    show
+        CanopyAccountFactor,
+        CanopyAccountProfile,
+        CanopyAccountSecurity,
+        CanopyAccountSession,
+        CanopyAccountSessionPage,
+        CanopyEnrolledFactor,
+        CanopyFactorEnrolled,
+        CanopyFactorType,
+        CanopyKeyEnrolled,
+        CanopyLinkableSocialProvider,
+        CanopyPageInfo,
+        CanopyRecoveryCodes,
+        CanopySecondFactorKind,
+        CanopyStepUpHeld,
+        CanopyStepUpProof,
+        CanopyTotpEnrollmentStart,
+        CanopyTrustedDevice;
 export 'src/direct_api_types.dart'
     show
         CanopyAcceptedInvitation,
@@ -103,8 +122,15 @@ export 'src/direct_types.dart'
 export 'src/errors.dart' hide exceptionOf;
 export 'src/form/appearance.dart'
     show CanopyColorPair, CanopyFormAppearance, CanopyFormAppearanceScope;
+export 'src/form/canopy_account.dart' show CanopyAccount;
+export 'src/form/canopy_account_types.dart'
+    show
+        CanopyAccountOptions,
+        CanopyAccountOutcome,
+        CanopyAccountScreen,
+        CanopyAccountStart;
 export 'src/form/canopy_sign_in.dart' show CanopySignIn;
-export 'src/form/resolved_theme.dart' show CanopySignInLayout;
+export 'src/form/resolved_theme.dart' show CanopyFormLayout;
 export 'src/form/sign_in_types.dart'
     show
         CanopySignInOptions,

@@ -247,7 +247,7 @@ class SignInScreen extends StatelessWidget {
 - `start` opens the form on sign-in (`CanopySignInStart.signIn`, the default), on sign-up (`CanopySignInStart.signUp`), or on the screen an emailed link leads to (`CanopySignInStart.link(url)`: email verification, a password reset or an invitation). A new `start` opens the form there anew.
 - `options` sets the `language` to show where the Environment offers it (else the device's first language it offers, else its default), an `organization` to sign straight into, the `returnUrl`, `showsCancel` for a form the app presents over itself, and `onScreenChange`, told each screen the form moves to.
 - `onOutcome` is told `CanopySignInOutcomeSignedIn` with the signed-in `identity` (the client already holds the session, so there is nothing to store), `CanopySignInOutcomeCancelled` after **Cancel**, or `CanopySignInOutcomeFailed` with the `error` when the form could not load. The form keeps showing a way to try again after a failed load, and every other refusal stays inside the form.
-- `layout` is `CanopySignInLayout.automatic` (a card centred on the background, edge to edge below the Environment's breakpoint, as the hosted pages draw it), `CanopySignInLayout.card` (the card at every width) or `CanopySignInLayout.bare` (no card, for a form inside a frame of your own). Set `avoidsInsets: false` where your screen already keeps the form clear of the system's bars and the keyboard.
+- `layout` is `CanopyFormLayout.automatic` (a card centred on the background, edge to edge below the Environment's breakpoint, as the hosted pages draw it), `CanopyFormLayout.card` (the card at every width) or `CanopyFormLayout.bare` (no card, for a form inside a frame of your own). Set `avoidsInsets: false` where your screen already keeps the form clear of the system's bars and the keyboard.
 - The form keeps its screen, and what was typed, as the app rebuilds it, as the device turns and while the app is in the background. With a `restorationId`, under an app that restores its state (`restorationScopeId` on its `MaterialApp`, `CupertinoApp` or `WidgetsApp`), it also opens on the same screen, with the address and names typed, after the system ended the app's process. A password or a code is never kept.
 - It works in a `MaterialApp`, a `CupertinoApp` or a bare `WidgetsApp`, and supplies what its text fields need where the app does not.
 
@@ -287,11 +287,69 @@ The form is drawn dark or light by the appearance's `colorScheme` (`system` foll
 
 **Accessibility.** Every control is named and announced as its kind, refusals are announced as they appear, the form follows the device's text size and mirrors in a right-to-left language, the fields carry autofill hints (addresses, new and current passwords, one-time codes from SMS or email), and Return moves to the next field or sends the screen.
 
+## Account form
+
+`CanopyAccount` is Canopy's account form drawn as Flutter widgets in your own screen, in the Environment's look and wording, for the person signed in on a `CanopyDirectClient`. Its **Security** tab manages the address, the password, passkeys, linked social accounts, two-step verification (authenticator apps, security keys and recovery codes), signed-in devices and trusted devices; its **Profile** tab edits the name and the Environment's own profile fields. A change that needs fresh proof asks for it on the form, with the person's passkey, authenticator, recovery code, password or an emailed code, then carries on. It draws its own background, scrolls, keeps its content clear of the system's bars and above the keyboard, and never closes itself: it tells `onOutcome` when there is no session to show.
+
+```dart
+import 'package:canopy_flutter/canopy_flutter.dart';
+import 'package:flutter/widgets.dart';
+
+class AccountScreen extends StatelessWidget {
+  const AccountScreen({super.key, required this.client, required this.onSignedOut});
+
+  final CanopyDirectClient client;
+  final VoidCallback onSignedOut;
+
+  @override
+  Widget build(BuildContext context) => CanopyAccount(
+    client: client,
+    restorationId: 'account',
+    options: const CanopyAccountOptions(
+      // One of the Environment's SSO return URLs. Without it, linking a
+      // social account is absent.
+      returnUrl: 'com.example.app:/sso',
+    ),
+    onOutcome: (outcome) => onSignedOut(),
+  );
+}
+```
+
+- `options` sets the `language` to show where the Environment offers it (a new one shows the form's words in it, on the screen it is on), the tab it opens on (`initialScreen`: `CanopyAccountStart.security`, the default, or `CanopyAccountStart.profile`), the `returnUrl` linking comes back to, and `onScreenChange`, told each `CanopyAccountScreen` the form moves to.
+- `onOutcome` is told, once, `CanopyAccountOutcome.sessionEnded` when there is no session, or it ends while the form is open, and `CanopyAccountOutcome.signedOutEverywhere` after **Sign out everywhere else** with **Sign out this device too** ticked. The form then shows that the person is signed out; the app moves on.
+- A profile save sends the `version` it read. When someone else saved first, the form shows the current values with a notice saying so, and nothing is overwritten.
+- Adding a passkey or a security key runs the system's own prompt. Both are absent where the device cannot run a passkey (`deviceSupportsPasskeys()`) or the Environment has native passkeys off.
+- On a phone, a new address is confirmed by a code emailed to it; an authenticator is set up with **Open authenticator app** and a key to copy, with no QR code; new recovery codes offer **Copy** and **Save or share**.
+- `appearance`, `CanopyFormAppearanceScope`, `layout` and `avoidsInsets` work as they do for `CanopySignIn`.
+- The form keeps its screen, and what was typed, as the app rebuilds it, as the device turns and while the app is in the background. With a `restorationId`, under an app that restores its state, it also opens on the same tab, with the profile's unsaved edits, after the system ended the app's process. A change screen reopens on the **Security** tab, as the proof it was opened behind is not kept, and a password or a code is never kept. Taken out of the tree for good, the form drops the proof the client holds.
+- It works in a `MaterialApp`, a `CupertinoApp` or a bare `WidgetsApp`, and supplies what its text fields need where the app does not.
+
+## Account
+
+A signed-in `CanopyDirectClient` also manages the person's own account, through the Direct API client of `canopy-android` and `canopy-ios`. A call made while nobody is signed in throws `login_required` and sends nothing.
+
+- **Profile.** `getProfile()` reads the name, address, profile answers and `version`. `updateProfile(version: ...)` saves only what it is given (a `null` answer clears that field) and throws `CanopyVersionMismatchException` when the profile changed since it was read: read it again and show the new values.
+- **Security.** `getSecurity()` says what the person can do: add a second factor or a sign-in passkey, set or change a password, change the address, and which proofs a step-up takes (`stepUpProofs`). `changePassword`, `setPassword`, `requestEmailChange` and `confirmEmailChange` change the sign-in.
+- **Sessions and devices.** `listSessions(page: ..., take: ...)`, `revokeSession(id)`, `revokeOtherSessions()` (it returns how many ended), `revokeAllSessions()` (it ends this one too), `listTrustedDevices()`, `revokeTrustedDevice(id)` and `revokeAllTrustedDevices()`.
+- **Second factors and passkeys.** `listMfaFactors()`, `startTotpEnrollment()` then `verifyTotpEnrollment(...)`, `addSecurityKey(label: ...)`, `addSignInPasskey(label: ...)`, `removeMfaFactor(id: ...)` and `regenerateRecoveryCodes()`. The passkey prompt is the system's own.
+- **Step-up.** A change that needs fresh proof throws `mfa.step_up_required`. Prove it with `stepUpWithPasskey()`, `stepUpWithTotp(code)`, `stepUpWithRecoveryCode(code)`, `stepUpWithPassword(password)`, or `sendStepUpEmailCode()` then `stepUpWithEmailCode(code)`, and make the change again: the native client holds the proof until `expiresAt` and sends it with each change. `hasStepUp()` says whether one is held, and `clearStepUp()` forgets it.
+- **Linked accounts.** `listLinkedAccounts()`, `linkSocialAccount(provider: ..., returnUrl: ...)` (the browser opens over the app, as for social sign-in), and `unlinkSocialAccount(id: ...)`.
+
+```dart
+final profile = await client.getProfile();
+
+try {
+  await client.updateProfile(firstName: 'Ada', version: profile.version);
+} on CanopyVersionMismatchException {
+  // Someone else saved first: read the profile again.
+}
+```
+
 ## Errors
 
 Every failure is a `CanopyException`, carrying the same error codes as Canopy's other SDKs. Branch on `code`, never on a message.
 
-- `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response, and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently.
+- `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response, and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently. `CanopyVersionMismatchException` is the refusal of a save made over a record that changed since it was read (`version_mismatch`).
 - `CanopyUnreachableException`: no answer could be read. `url` names what was asked.
 - `CanopyCancelledException`: the person closed the sign-in without finishing. Nothing changed.
 - `CanopyUnsupportedRedirectException`: the redirect or sign-out address cannot receive an answer on this platform, such as an `http` address on Android.

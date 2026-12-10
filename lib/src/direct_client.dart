@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'direct_account_types.dart';
 import 'direct_api_types.dart';
 import 'direct_types.dart';
 import 'errors.dart';
@@ -31,6 +32,12 @@ import 'types.dart';
 /// on iOS, a Custom Tab on Android. Whether passkeys can be used with this
 /// publishable key is [CanopyDirectAuthConfig.nativePasskeysAvailable], from
 /// [getConfig]; whether this device can run one is [deviceSupportsPasskeys].
+///
+/// Once someone is signed in, the client reads and changes their own account:
+/// the profile, the password and the address, second factors and passkeys,
+/// sessions, trusted devices and linked social accounts. A change that asks
+/// the person to prove who they are again is refused with the code
+/// `mfa.step_up_required` until one of the `stepUpWith` calls succeeds.
 class CanopyDirectClient {
   /// A client for the Environment whose publishable key is [publishableKey].
   ///
@@ -569,6 +576,219 @@ class CanopyDirectClient {
     ),
   );
 
+  // The account
+
+  /// The signed-in person's profile. Throws [CanopyRefusedException] with the
+  /// code `login_required`, sending nothing, when nobody is signed in; every
+  /// account call does.
+  Future<CanopyAccountProfile> getProfile() async =>
+      accountProfileOf(await _call(_direct.getProfile));
+
+  /// Change the person's names, or their answers to the Environment's own
+  /// fields: a `null` answer in [profile] clears it, and a field not named
+  /// stays as it is. [version] is the profile's `version` as read: a save made
+  /// since is refused with [CanopyVersionMismatchException], so read the
+  /// profile again and reapply the change. A refused answer throws
+  /// [CanopyRefusedException] whose [CanopyException.signupFieldProblems] name
+  /// each one.
+  Future<CanopyAccountProfile> updateProfile({
+    String? firstName,
+    String? lastName,
+    Map<String, CanopySignupAnswer?>? profile,
+    required int version,
+  }) async => accountProfileOf(
+    await _call(
+      (client) => _direct.updateProfile(
+        client,
+        firstName,
+        lastName,
+        signupAnswerUpdateMessages(profile),
+        version,
+      ),
+    ),
+  );
+
+  /// What the person's account security allows now: second factors,
+  /// passkeys, the password and the address, and the step-up proofs each
+  /// change asks for.
+  Future<CanopyAccountSecurity> getSecurity() async =>
+      accountSecurityOf(await _call(_direct.getSecurity));
+
+  /// Change the password. Needs a step-up proof when the Environment asks for
+  /// one: without it the call throws [CanopyRefusedException] with the code
+  /// `mfa.step_up_required`, as every call below that needs one does.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => _call(
+    (client) => _direct.changePassword(client, currentPassword, newPassword),
+  );
+
+  /// Set a password for a person who has none (one who signs in by code,
+  /// passkey or a provider). Needs a step-up proof.
+  Future<void> setPassword(String newPassword) =>
+      _call((client) => _direct.setPassword(client, newPassword));
+
+  /// Ask to change the address: a code goes to [newEmail], which
+  /// [confirmEmailChange] takes. Needs a step-up proof when the Environment
+  /// asks for one.
+  Future<void> requestEmailChange({
+    required String newEmail,
+    String? currentPassword,
+    String? language,
+  }) => _call(
+    (client) =>
+        _direct.requestEmailChange(client, newEmail, currentPassword, language),
+  );
+
+  /// Finish an address change with the [code] sent to the new address.
+  Future<void> confirmEmailChange(String code) =>
+      _call((client) => _direct.confirmEmailChange(client, code));
+
+  /// One page of the person's sessions, on every device.
+  Future<CanopyAccountSessionPage> listSessions({int? page, int? take}) async =>
+      accountSessionPageOf(
+        await _call((client) => _direct.listSessions(client, page, take)),
+      );
+
+  /// End one of the person's sessions, by its `id`.
+  Future<void> revokeSession(String id) =>
+      _call((client) => _direct.revokeSession(client, id));
+
+  /// End every session of the person but this one. Returns how many ended.
+  Future<int> revokeOtherSessions() => _call(_direct.revokeOtherSessions);
+
+  /// End every session of the person, this one with them. Once Canopy accepts
+  /// it the session here ends too, and [onSessionEnd] is called with the code
+  /// `session_revoked`.
+  Future<void> revokeAllSessions() => _call(_direct.revokeAllSessions);
+
+  /// The person's second factors and passkeys, the passkeys to sign in with
+  /// among them.
+  Future<List<CanopyAccountFactor>> listMfaFactors() async => [
+    for (final factor in await _call(_direct.listMfaFactors))
+      accountFactorOf(factor),
+  ];
+
+  /// Begin adding an authenticator app: show its secret, then
+  /// [verifyTotpEnrollment]. Needs a step-up proof.
+  Future<CanopyTotpEnrollmentStart> startTotpEnrollment() async =>
+      totpEnrollmentStartOf(await _call(_direct.startTotpEnrollment));
+
+  /// Finish adding an authenticator app with the [code] it shows. Returns the
+  /// factor and, for a first factor, its recovery codes; show them once.
+  Future<CanopyFactorEnrolled> verifyTotpEnrollment({
+    required String enrollmentToken,
+    required String code,
+    required String label,
+    String? language,
+  }) async => factorEnrolledOf(
+    await _call(
+      (client) => _direct.verifyTotpEnrollment(
+        client,
+        enrollmentToken,
+        code,
+        label,
+        language,
+      ),
+    ),
+  );
+
+  /// Remove a second factor or passkey, by its `id`. Needs a step-up proof.
+  Future<void> removeMfaFactor({required String id, String? language}) =>
+      _call((client) => _direct.removeMfaFactor(client, id, language));
+
+  /// Add a security key or passkey as a second factor: the system's prompt
+  /// asks the person to create one, and [label] names it in their list of
+  /// factors. Returns the key and, for a first factor, its recovery codes;
+  /// show them once. Needs a step-up proof. The person dismissing the prompt
+  /// throws [CanopyRefusedException] with the code `passkey_cancelled`; a
+  /// device that cannot run it throws `passkey_failed`.
+  Future<CanopyKeyEnrolled> addSecurityKey({
+    required String label,
+    String? language,
+  }) async => keyEnrolledOf(
+    await _call((client) => _direct.addSecurityKey(client, label, language)),
+  );
+
+  /// Add a passkey to sign in with ([signInWithPasskey]), which is not a
+  /// second factor: it is accepted wherever the Environment has passkey
+  /// sign-in on. The system's prompt asks the person to create one, and
+  /// [label] names it. Needs a step-up proof. Fails as [addSecurityKey] does.
+  Future<CanopyKeyEnrolled> addSignInPasskey({
+    required String label,
+    String? language,
+  }) async => keyEnrolledOf(
+    await _call((client) => _direct.addSignInPasskey(client, label, language)),
+  );
+
+  /// Replace the person's recovery codes; the old ones stop working. Needs a
+  /// step-up proof.
+  Future<CanopyRecoveryCodes> regenerateRecoveryCodes({
+    String? language,
+  }) async => recoveryCodesOf(
+    await _call((client) => _direct.regenerateRecoveryCodes(client, language)),
+  );
+
+  /// The devices that skip the second factor.
+  Future<List<CanopyTrustedDevice>> listTrustedDevices() async => [
+    for (final device in await _call(_direct.listTrustedDevices))
+      trustedDeviceOf(device),
+  ];
+
+  /// Stop one device skipping the second factor, by its `id`. The remembered
+  /// device this client keeps is kept, even when [id] names it: Canopy refuses
+  /// it at the next sign-in, which asks for the second factor.
+  Future<void> revokeTrustedDevice(String id) =>
+      _call((client) => _direct.revokeTrustedDevice(client, id));
+
+  /// Stop every device skipping the second factor, this one with them. Once
+  /// Canopy accepts it, the client forgets the remembered device it keeps, so
+  /// its next sign-in asks for the second factor; a refusal forgets nothing.
+  /// The session is not touched.
+  Future<void> revokeAllTrustedDevices() =>
+      _call(_direct.revokeAllTrustedDevices);
+
+  // Step-up
+
+  /// Prove the person again with the authenticator app's [code], for the
+  /// calls that ask for it. The native client holds the proof, in memory,
+  /// until it expires, the person signs out or the session ends; Dart
+  /// receives only when it expires. A wrong code throws
+  /// [CanopyRefusedException] with the code `mfa.step_up_invalid`.
+  Future<CanopyStepUpHeld> stepUpWithTotp(String code) =>
+      _stepUp((client) => _direct.stepUpWithTotp(client, code));
+
+  /// Prove the person again with one of their recovery codes.
+  Future<CanopyStepUpHeld> stepUpWithRecoveryCode(String code) =>
+      _stepUp((client) => _direct.stepUpWithRecoveryCode(client, code));
+
+  /// Prove the person again with their [password].
+  Future<CanopyStepUpHeld> stepUpWithPassword(String password) =>
+      _stepUp((client) => _direct.stepUpWithPassword(client, password));
+
+  /// Email a code that [stepUpWithEmailCode] takes.
+  Future<void> sendStepUpEmailCode({String? language}) =>
+      _call((client) => _direct.sendStepUpEmailCode(client, language));
+
+  /// Prove the person again with the [code] [sendStepUpEmailCode] emailed.
+  Future<CanopyStepUpHeld> stepUpWithEmailCode(String code) =>
+      _stepUp((client) => _direct.stepUpWithEmailCode(client, code));
+
+  /// Prove the person again with a security key or passkey: the system's
+  /// prompt asks for one of the keys Canopy names. The person dismissing the
+  /// prompt, or holding no key that answers, throws [CanopyRefusedException]
+  /// with the code `passkey_cancelled`; a device that cannot run it throws
+  /// `passkey_failed`.
+  Future<CanopyStepUpHeld> stepUpWithPasskey() =>
+      _stepUp(_direct.stepUpWithPasskey);
+
+  /// Whether a step-up proof is held now.
+  Future<bool> hasStepUp() => _call(_direct.hasStepUp);
+
+  /// Forget the step-up proof held.
+  Future<void> clearStepUp() => _call(_direct.clearStepUp);
+
   // Single sign-on and social sign-in
 
   /// Whether [email]'s domain signs in through an organization's identity
@@ -667,6 +887,57 @@ class CanopyDirectClient {
     ),
   );
 
+  // Linked social accounts
+
+  /// The social accounts linked to the person.
+  Future<List<CanopyLinkedAccount>> listLinkedAccounts() async => [
+    for (final account in await _call(_direct.listLinkedAccounts))
+      linkedAccountOf(account),
+  ];
+
+  /// Unlink a social account, by its `id`. A person with a password sends it
+  /// as [currentPassword]; one without gives a step-up first. The last way in
+  /// is never removed.
+  Future<void> unlinkSocialAccount({
+    required String id,
+    String? currentPassword,
+  }) => _call(
+    (client) => _direct.unlinkSocialAccount(client, id, currentPassword),
+  );
+
+  /// Start linking a social [provider] (a `slug` from
+  /// [CanopyAccountSecurity.linkableSocialProviders]) to the signed-in person
+  /// and return the address to open. A person with a password sends it as
+  /// [currentPassword]; one without gives a step-up first. The address comes
+  /// back to [returnUrl] (one of the Environment's SSO return URLs), which
+  /// [start] finishes as [CanopyDirectLinked].
+  Future<String> socialLinkUrl({
+    required String provider,
+    required String returnUrl,
+    String? currentPassword,
+  }) => _call(
+    (client) =>
+        _direct.socialLinkUrl(client, provider, returnUrl, currentPassword),
+  );
+
+  /// Link a social [provider] to the signed-in person in the system browser:
+  /// open [socialLinkUrl], then finish with [start], which ends in
+  /// [CanopyDirectLinked]. Throws as [signInWithSso] does.
+  Future<CanopyDirectSignInResult> linkSocialAccount({
+    required String provider,
+    required String returnUrl,
+    String? currentPassword,
+  }) async => directSignInResultOf(
+    await _call(
+      (client) => _direct.linkSocialAccount(
+        client,
+        provider,
+        returnUrl,
+        currentPassword,
+      ),
+    ),
+  );
+
   /// Stop listening to the native side. The native client, and the session it
   /// holds, are unaffected; a client made again with the same configuration
   /// finds them.
@@ -700,6 +971,11 @@ class CanopyDirectClient {
   Future<CanopySignInStep> _step(
     Future<SignInStepMessage> Function(int client) call,
   ) async => signInStepOf(await _call(call));
+
+  /// [_call] for a call that answers a step-up proof held.
+  Future<CanopyStepUpHeld> _stepUp(
+    Future<StepUpHeldMessage> Function(int client) call,
+  ) async => stepUpHeldOf(await _call(call));
 
   /// Read the session once the native client is open, unless the native side
   /// has already reported one.

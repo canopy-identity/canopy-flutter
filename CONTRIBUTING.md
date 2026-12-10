@@ -87,19 +87,20 @@ about uncommitted changes to tracked files, so run it on a clean tree.
 - The native unit tests also prove the Direct API side of the channel: each
   call of `DirectCalls`, on a real `CanopyDirectClient` made through its
   public constructor, crosses as the message Dart reads, and a failure as the
-  channel error Dart reads (`DirectBridgeTest` on Android,
-  `DirectBridgeTests` on iOS). They replay Canopy's Direct API conformance
+  channel error Dart reads (`DirectBridgeTest` and `DirectAccountBridgeTest`
+  on Android, `DirectBridgeTests` and `DirectAccountBridgeTests` on iOS). They replay Canopy's Direct API conformance
   cases through the same calls, against a loopback server that checks each
   request and answers with the recorded response (`DirectConformanceTest` on
   Android, `DirectConformanceTests` on iOS). A case the bridge cannot reach is
   skipped with its reason: a capability the client lacks (cookies, a web
   form, a passkey ceremony, which runs through the platform's authenticator),
-  an account call, or a clock the public constructor does not let a test
+  or a clock the public constructor does not let a test
   move. On Android the tests run on the JVM, which cannot write the
   Keystore-sealed store that keeps a sign-in's pending `state` and the
   remembered device, and which drops the body of a 401 answer to a request
   that sends one, so the cases that need either are skipped there and run on
-  iOS.
+  iOS. The JVM also refuses a `PATCH`, so saving the profile is proved on
+  Android by the integration tests.
 - The native unit tests also prove the form's side of the channel: the
   device's formats for a language's numbers, days and lists
   (`FormHostTest` on Android, `FormHostTests` on iOS), and on Android that a

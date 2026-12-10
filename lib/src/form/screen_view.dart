@@ -7,11 +7,13 @@ import '../direct_api_types.dart';
 import 'appearance.dart';
 import 'block_context.dart';
 import 'block_view.dart';
+import 'button_views.dart';
 import 'fields.dart';
 import 'footer.dart';
 import 'form_action.dart';
 import 'form_fields.dart';
 import 'link_views.dart';
+import 'list_views.dart';
 import 'marks.dart';
 import 'message_views.dart';
 import 'resolved_theme.dart';
@@ -38,7 +40,7 @@ class ScreenView extends StatefulWidget {
     required this.edit,
     required this.perform,
     required this.open,
-    this.layout = CanopySignInLayout.automatic,
+    this.layout = CanopyFormLayout.automatic,
     this.avoidsInsets = true,
   });
 
@@ -70,7 +72,7 @@ class ScreenView extends StatefulWidget {
   final void Function(String url) open;
 
   /// Card, no card, or as the width decides.
-  final CanopySignInLayout layout;
+  final CanopyFormLayout layout;
 
   /// The content keeps clear of the system's bars, the display cutout and
   /// the keyboard; `false` where the app already keeps the form clear of
@@ -245,7 +247,11 @@ class _Page extends StatelessWidget {
     );
     final column = ConstrainedBox(
       constraints: BoxConstraints(
-        maxWidth: theme.isCompact ? double.infinity : card.maxWidth,
+        maxWidth: theme.isCompact
+            ? double.infinity
+            : content.wide
+            ? card.wideMaxWidth
+            : card.maxWidth,
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -377,8 +383,10 @@ class _CardBody extends StatelessWidget {
         content.mark != null ||
         content.context != null ||
         content.progress != null ||
+        content.back != null ||
         brand;
     final sections = content.drawnSections;
+    final onCard = content.sectionsOnCard;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -400,19 +408,42 @@ class _CardBody extends StatelessWidget {
               child: StepProgressView(theme, progress),
             ),
           ),
-        _ScreenHead(theme, content),
-        if (content.alert case final alert?)
+        if (content.back case final back?)
           Padding(
-            padding: EdgeInsets.only(top: hasHead ? spacing.alertGap : 0),
+            padding: const EdgeInsets.only(bottom: SheetBack.marginBottom),
+            child: BackLinkView(theme, back, blockContext.perform),
+          ),
+        _ScreenHead(theme, content),
+        if (content.tabs case final tabs?)
+          Padding(
+            padding: EdgeInsets.only(
+              top: hasHead ? theme.metrics.tabs.marginTop : 0,
+            ),
+            child: TabsView(theme, tabs, blockContext.perform),
+          ),
+        if (content.alert case final alert?)
+          // Under the tabs (`.hp-tabs+.hp-slot{margin-top:24px}`), or under
+          // the head.
+          Padding(
+            padding: EdgeInsets.only(
+              top: content.tabs != null
+                  ? SheetTabs.alertGap
+                  : hasHead
+                  ? spacing.alertGap
+                  : 0,
+            ),
             child: AlertView(theme, alert),
           ),
         if (sections.isNotEmpty)
-          // A form stands under the alert, or under the head.
+          // A section standing on the card keeps its own margin; a form
+          // stands under the alert, or under the head or the tabs.
           Padding(
             padding: EdgeInsets.only(
-              top: content.alert != null
+              top: onCard
+                  ? SheetSection.marginTop
+                  : content.alert != null
                   ? spacing.alertBodyGap
-                  : hasHead
+                  : hasHead || content.tabs != null
                   ? spacing.bodyGap
                   : 0,
             ),
@@ -422,9 +453,13 @@ class _CardBody extends StatelessWidget {
                 for (final (index, section) in sections.indexed)
                   Padding(
                     padding: EdgeInsets.only(
-                      top: index == 0 ? 0 : spacing.bodyGap,
+                      top: index == 0
+                          ? 0
+                          : onCard
+                          ? SheetSection.marginTop
+                          : spacing.bodyGap,
                     ),
-                    child: BlockColumn(section, blockContext),
+                    child: BlockColumn(section, blockContext, onCard: onCard),
                   ),
               ],
             ),
@@ -434,7 +469,10 @@ class _CardBody extends StatelessWidget {
   }
 }
 
-/// The mark, the context line, the heading and the subtitle, centred.
+/// The mark, the context line, the heading and the subtitle, centred; a
+/// wide screen's head stands at the start, but an outcome's, with its mark,
+/// stays centred (`.hp-col--wide .hp-head{align-items:flex-start}`,
+/// `.hp-col--wide .hp-head--outcome`).
 class _ScreenHead extends StatelessWidget {
   const _ScreenHead(this.theme, this.content);
 
@@ -444,9 +482,13 @@ class _ScreenHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final heading = theme.metrics.heading;
+    final leading = content.wide && content.mark == null;
+    final align = leading ? TextAlign.start : TextAlign.center;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: leading
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         if (content.mark case final mark?)
           Padding(
@@ -461,21 +503,23 @@ class _ScreenHead extends StatelessWidget {
         if (content.heading case final title?)
           Semantics(
             header: true,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme
-                  .body(
-                    theme.headingFontSize,
-                    theme.colors.text,
-                    weight: heading.fontWeight,
-                    lineHeight: heading.lineHeight,
-                    family: theme.headingFont,
-                  )
-                  .copyWith(
-                    letterSpacing:
-                        heading.letterSpacing * theme.headingFontSize,
-                  ),
+            child: WholeWords(
+              child: Text(
+                title,
+                textAlign: align,
+                style: theme
+                    .body(
+                      theme.headingFontSize,
+                      theme.colors.text,
+                      weight: heading.fontWeight,
+                      lineHeight: heading.lineHeight,
+                      family: theme.headingFont,
+                    )
+                    .copyWith(
+                      letterSpacing:
+                          heading.letterSpacing * theme.headingFontSize,
+                    ),
+              ),
             ),
           ),
         if (content.subtitle case final subtitle?)
@@ -485,7 +529,7 @@ class _ScreenHead extends StatelessWidget {
             ),
             child: Text(
               subtitle,
-              textAlign: TextAlign.center,
+              textAlign: align,
               style: theme.body(
                 theme.metrics.text.fontSize,
                 theme.colors.textMuted,

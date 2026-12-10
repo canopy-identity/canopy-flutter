@@ -75,7 +75,8 @@ enum FormFormats {
     return FormFormattedMessage(
       orLists: request.orLists.map { orList($0.names, locale: locale) },
       numbers: request.numbers.map { number($0, locale: locale) },
-      days: request.days.map { longDate($0, language: request.language) }
+      days: request.days.map { longDate($0, language: request.language) },
+      times: request.times.map { mediumDate($0, locale: locale) }
     )
   }
 
@@ -103,6 +104,17 @@ enum FormFormats {
     formatter.locale = Locale(identifier: language == "en" ? "en-GB" : language)
     formatter.timeZone = TimeZone(identifier: "UTC")
     formatter.setLocalizedDateFormatFromTemplate("dMMMMy")
+
+    return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(millis) / 1000))
+  }
+
+  /// The time `millis` as a medium date in the device's time zone ("Nov 2, 2026").
+  static func mediumDate(_ millis: Int64, locale: Locale) -> String {
+    let formatter = DateFormatter()
+
+    formatter.locale = locale
+    formatter.dateStyle = .medium
+    formatter.timeStyle = .none
 
     return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(millis) / 1000))
   }

@@ -48,6 +48,27 @@ enum FormIcon {
 
   /// Saving or sharing, as the system's share control shows it.
   share,
+
+  /// Security.
+  shield,
+
+  /// No longer trusted.
+  shieldOff,
+
+  /// A computer.
+  laptop,
+
+  /// A device nothing is known about.
+  question,
+
+  /// Recovery codes.
+  codes,
+
+  /// Adding something.
+  plus,
+
+  /// A row's menu.
+  more,
 }
 
 /// The tone of a [ScreenMark].
@@ -189,6 +210,10 @@ class ScreenContent extends FormValue {
     this.sections = const [],
     this.cancel,
     this.footer,
+    this.back,
+    this.tabs,
+    this.wide = false,
+    this.sectionsOnCard = false,
   });
 
   /// The heading, or `null` for a screen with none (a failed load).
@@ -222,6 +247,21 @@ class ScreenContent extends FormValue {
   /// What is drawn under the card.
   final FormFooter? footer;
 
+  /// The way back above the heading, such as "Back to Security settings".
+  final LinkBlock? back;
+
+  /// What stands between the heading and the alert: the tabs between sibling
+  /// screens.
+  final TabsBlock? tabs;
+
+  /// Drawn in the wider column, its head set at the start, as a settings
+  /// screen is.
+  final bool wide;
+
+  /// The sections stand on the card as the settings screens' do, a section's
+  /// top margin apart, rather than spaced as one form's body.
+  final bool sectionsOnCard;
+
   /// The parts drawn, with Cancel as a part of its own under them.
   List<List<Block>> get drawnSections => [
     for (final section in sections)
@@ -237,13 +277,17 @@ class ScreenContent extends FormValue {
   List<Block> get blocks => flattened([for (final s in sections) ...s]);
 
   /// [blocks] with what each holds laid out beside it: a disclosure and what
-  /// it holds, what a group holds, and both halves of a pair.
+  /// it holds, what a group, a section, a fieldset or a body holds, and both
+  /// halves of a pair.
   static List<Block> flattened(List<Block> blocks) => [
     for (final block in blocks)
       ...switch (block) {
         DisclosureBlock() => [block, ...flattened(block.blocks)],
         // A group only spaces what it holds.
         GroupBlock() => flattened(block.blocks),
+        SectionBlock() => flattened(block.blocks),
+        FieldsetBlock() => flattened(block.blocks),
+        BodyBlock() => flattened(block.blocks),
         PairBlock() => [block.start, block.end],
         _ => [block],
       },
@@ -267,6 +311,10 @@ class ScreenContent extends FormValue {
     sections: sections ?? this.sections,
     cancel: kept(cancel, this.cancel),
     footer: kept(footer, this.footer),
+    back: back,
+    tabs: tabs,
+    wide: wide,
+    sectionsOnCard: sectionsOnCard,
   );
 
   @override
@@ -281,5 +329,9 @@ class ScreenContent extends FormValue {
     sections,
     cancel,
     footer,
+    back,
+    tabs,
+    wide,
+    sectionsOnCard,
   ];
 }

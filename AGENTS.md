@@ -27,9 +27,13 @@ Guidance for AI coding agents.
   the native tests reach the native SDK through its public API.
 - The iOS side is built through Swift Package Manager only. Do not add a
   CocoaPods spec: the Canopy SDK for iOS is not on CocoaPods.
-- The sign-in form lives in `lib/src/form/`: its model (the `*_screen.dart`,
-  `screens.dart` and `sign_in_model*.dart` files) describes each screen as
-  blocks, and the views (`*_views.dart`, `screen_view.dart`) draw them. Every
+- The sign-in and account forms live in `lib/src/form/`: their models (the
+  `*_screen.dart`, `*_screens.dart`, `screens.dart`, `sign_in_model*.dart`
+  and `account_model*.dart` files) describe each screen as blocks, and the
+  views (`*_views.dart`, `screen_view.dart`) draw them, the same views for
+  both forms. A piece one form names after itself is renamed to a generic
+  name when the other reuses it, never copied; `form_host.dart` holds what
+  both widgets do around their screens. Every
   measurement the views use comes from `stylesheet.dart` or the Environment's
   theme, read through `resolved_theme.dart`, never a number written in a
   view; the space between blocks is decided only in `screen_view.dart` and

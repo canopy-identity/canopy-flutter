@@ -141,7 +141,11 @@ InputRule? _signupRule(
       ? (fields.checked(field.key) ? FormFields.ticked : '')
       : fields[field.key];
 
-  return InputRule(field.key, value, required: field.required);
+  return InputRule(
+    field.key,
+    value,
+    required: field.required && !field.readOnly,
+  );
 }
 
 /// [content] with each field [invalid] names showing why, in [words], and
@@ -178,6 +182,21 @@ Block _mark(Words words, Block block, List<InvalidInput> invalid) =>
       GroupBlock() => GroupBlock([
         for (final inner in block.blocks) _mark(words, inner, invalid),
       ], ruled: block.ruled),
+      FieldsetBlock() => FieldsetBlock(block.legend, [
+        for (final inner in block.blocks) _mark(words, inner, invalid),
+      ]),
+      BodyBlock() => BodyBlock([
+        for (final inner in block.blocks) _mark(words, inner, invalid),
+      ]),
+      SectionBlock() => SectionBlock(
+        title: block.title,
+        detail: block.detail,
+        icon: block.icon,
+        badge: block.badge,
+        blocks: [
+          for (final inner in block.blocks) _mark(words, inner, invalid),
+        ],
+      ),
       _ => block,
     };
 
@@ -222,7 +241,7 @@ SignupFieldBlock _markSignupField(
   SignupFieldBlock field,
   List<InvalidInput> invalid,
 ) {
-  if (field.error != null) {
+  if (field.error != null || field.readOnly) {
     return field;
   }
 

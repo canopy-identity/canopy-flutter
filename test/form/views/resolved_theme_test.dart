@@ -175,7 +175,7 @@ void main() {
           theme,
           dark: false,
           width: 320,
-          layout: CanopySignInLayout.card,
+          layout: CanopyFormLayout.card,
         ).isCompact,
         isFalse,
       );
@@ -186,7 +186,7 @@ void main() {
         theme,
         dark: false,
         width: 900,
-        layout: CanopySignInLayout.bare,
+        layout: CanopyFormLayout.bare,
       );
 
       expect(bare.radius.card, 0);

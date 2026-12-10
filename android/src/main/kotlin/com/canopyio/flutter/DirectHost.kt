@@ -288,6 +288,119 @@ internal class DirectHost(
         language: String?,
     ) = call(client) { signInWithSocial(provider, returnUrl, organization, language) }
 
+    override suspend fun getProfile(client: Long) = call(client) { getProfile() }
+
+    override suspend fun updateProfile(
+        client: Long,
+        firstName: String?,
+        lastName: String?,
+        profile: Map<String, SignupAnswerMessage?>?,
+        version: Long,
+    ) = call(client) { updateProfile(firstName, lastName, profile, version) }
+
+    override suspend fun getSecurity(client: Long) = call(client) { getSecurity() }
+
+    override suspend fun changePassword(
+        client: Long,
+        currentPassword: String,
+        newPassword: String,
+    ) = call(client) { changePassword(currentPassword, newPassword) }
+
+    override suspend fun setPassword(client: Long, newPassword: String) =
+        call(client) { setPassword(newPassword) }
+
+    override suspend fun requestEmailChange(
+        client: Long,
+        newEmail: String,
+        currentPassword: String?,
+        language: String?,
+    ) = call(client) { requestEmailChange(newEmail, currentPassword, language) }
+
+    override suspend fun confirmEmailChange(client: Long, code: String) =
+        call(client) { confirmEmailChange(code) }
+
+    override suspend fun listSessions(client: Long, page: Long?, take: Long?) =
+        call(client) { listSessions(page, take) }
+
+    override suspend fun revokeSession(client: Long, id: String) =
+        call(client) { revokeSession(id) }
+
+    override suspend fun revokeOtherSessions(client: Long) = call(client) { revokeOtherSessions() }
+
+    override suspend fun revokeAllSessions(client: Long) = call(client) { revokeAllSessions() }
+
+    override suspend fun listMfaFactors(client: Long) = call(client) { listMfaFactors() }
+
+    override suspend fun startTotpEnrollment(client: Long) = call(client) { startTotpEnrollment() }
+
+    override suspend fun verifyTotpEnrollment(
+        client: Long,
+        enrollmentToken: String,
+        code: String,
+        label: String,
+        language: String?,
+    ) = call(client) { verifyTotpEnrollment(enrollmentToken, code, label, language) }
+
+    override suspend fun removeMfaFactor(client: Long, id: String, language: String?) =
+        call(client) { removeMfaFactor(id, language) }
+
+    override suspend fun addSecurityKey(client: Long, label: String, language: String?) =
+        call(client) { addSecurityKey(label, language) }
+
+    override suspend fun addSignInPasskey(client: Long, label: String, language: String?) =
+        call(client) { addSignInPasskey(label, language) }
+
+    override suspend fun regenerateRecoveryCodes(client: Long, language: String?) =
+        call(client) { regenerateRecoveryCodes(language) }
+
+    override suspend fun listTrustedDevices(client: Long) = call(client) { listTrustedDevices() }
+
+    override suspend fun revokeTrustedDevice(client: Long, id: String) =
+        call(client) { revokeTrustedDevice(id) }
+
+    override suspend fun revokeAllTrustedDevices(client: Long) =
+        call(client) { revokeAllTrustedDevices() }
+
+    override suspend fun stepUpWithTotp(client: Long, code: String) =
+        call(client) { stepUpWithTotp(code) }
+
+    override suspend fun stepUpWithRecoveryCode(client: Long, code: String) =
+        call(client) { stepUpWithRecoveryCode(code) }
+
+    override suspend fun stepUpWithPassword(client: Long, password: String) =
+        call(client) { stepUpWithPassword(password) }
+
+    override suspend fun sendStepUpEmailCode(client: Long, language: String?) =
+        call(client) { sendStepUpEmailCode(language) }
+
+    override suspend fun stepUpWithEmailCode(client: Long, code: String) =
+        call(client) { stepUpWithEmailCode(code) }
+
+    override suspend fun stepUpWithPasskey(client: Long) = call(client) { stepUpWithPasskey() }
+
+    override suspend fun hasStepUp(client: Long) = call(client) { hasStepUp() }
+
+    override suspend fun clearStepUp(client: Long) = call(client) { clearStepUp() }
+
+    override suspend fun listLinkedAccounts(client: Long) = call(client) { listLinkedAccounts() }
+
+    override suspend fun unlinkSocialAccount(client: Long, id: String, currentPassword: String?) =
+        call(client) { unlinkSocialAccount(id, currentPassword) }
+
+    override suspend fun socialLinkUrl(
+        client: Long,
+        provider: String,
+        returnUrl: String,
+        currentPassword: String?,
+    ) = call(client) { socialLinkUrl(provider, returnUrl, currentPassword) }
+
+    override suspend fun linkSocialAccount(
+        client: Long,
+        provider: String,
+        returnUrl: String,
+        currentPassword: String?,
+    ) = call(client) { linkSocialAccount(provider, returnUrl, currentPassword) }
+
     private fun clientOf(id: Long): CanopyDirectClient =
         DirectClientRegistry.client(id)
             ?: throw FlutterError(

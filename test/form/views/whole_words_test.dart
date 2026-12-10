@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/account_catalog.dart';
 import '../../support/form_catalog.dart';
 import '../../support/form_fixtures.dart';
 import '../../support/form_views.dart';
@@ -15,9 +16,10 @@ import '../../support/form_views.dart';
 /// iOS's largest text size: the body's 53 points over its 17.
 const double largest = 53 / 17;
 
-/// A button's, a method row's or a link's words at the largest text size:
-/// they wrap between words, and a word wider than the space shrinks the words
-/// until it fits, never breaking inside it.
+/// A button's, a method row's, a link's or a heading's words at the largest
+/// text size: they wrap between words, and a word wider than the space
+/// shrinks the words until it fits, never breaking inside it; a tab's label
+/// stays on its one line, shrinking to fit.
 void main() {
   const style = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
 
@@ -28,6 +30,7 @@ void main() {
     String label, {
     required double width,
     double scale = largest,
+    bool oneLine = false,
   }) async {
     await tester.pumpWidget(
       MediaQuery(
@@ -38,7 +41,13 @@ void main() {
             child: SizedBox(
               width: width,
               child: WholeWords(
-                child: Text(label, textAlign: TextAlign.center, style: style),
+                oneLine: oneLine,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: oneLine ? 1 : null,
+                  style: style,
+                ),
               ),
             ),
           ),
@@ -100,6 +109,80 @@ void main() {
       box.getMinIntrinsicWidth(double.infinity),
       paragraph.getMinIntrinsicWidth(double.infinity),
     );
+  });
+
+  group('one line', () {
+    testWidgets('words that would wrap shrink together onto one line', (
+      tester,
+    ) async {
+      final wrapped = await drawn(tester, 'Sign out', width: 300);
+
+      expect(wrapped, (scale: 1, lines: 2));
+
+      final kept = await drawn(tester, 'Sign out', width: 300, oneLine: true);
+
+      expect(kept.lines, 1);
+      expect(kept.scale, lessThan(1));
+      expect(kept.scale, greaterThan(SheetButton.leastScale));
+
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('Sign out'),
+      );
+
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester.getSize(find.byType(WholeWords)).width,
+        lessThanOrEqualTo(300),
+      );
+    });
+
+    testWidgets('words that fit are drawn at their size', (tester) async {
+      expect(await drawn(tester, 'Profile', width: 420, oneLine: true), (
+        scale: 1,
+        lines: 1,
+      ));
+    });
+
+    testWidgets('a label too wide even at half its size shrinks further, '
+        'whole and never cut', (tester) async {
+      final kept = await drawn(
+        tester,
+        'Security settings',
+        width: 200,
+        oneLine: true,
+      );
+
+      expect(kept.lines, 1);
+      expect(kept.scale, lessThan(SheetButton.leastScale));
+
+      final box = tester.renderObject<RenderWholeWords>(
+        find.byType(WholeWords),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('Security settings'),
+      );
+
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        paragraph.constraints.maxWidth,
+        greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
+      );
+      expect(box.size.width, lessThanOrEqualTo(200));
+    });
+
+    testWidgets('a change to one line lays the words out again', (
+      tester,
+    ) async {
+      await drawn(tester, 'Sign out', width: 300);
+      await drawn(tester, 'Sign out', width: 300, oneLine: true);
+
+      final box = tester.renderObject<RenderWholeWords>(
+        find.byType(WholeWords),
+      );
+
+      expect(box.oneLine, isTrue);
+      expect(box.scaleFor(300), lessThan(1));
+    });
   });
 
   group('a link', () {
@@ -255,4 +338,134 @@ void main() {
       }
     }
   });
+
+  group(
+    'every heading and tab of the account form at the largest text size',
+    () {
+      final entries = AccountCatalogStates().build();
+      final firsts = <String, AccountCatalogEntry>{};
+
+      for (final entry in entries) {
+        firsts.putIfAbsent(entry.id.split('/').first, () => entry);
+      }
+
+      for (final entry in firsts.values) {
+        for (final width in [390.0, 320.0]) {
+          testWidgets('${entry.id}, $width wide: no word is broken', (
+            tester,
+          ) async {
+            final content = entry.content();
+
+            await drawScreen(
+              tester,
+              content,
+              fields: entry.fields,
+              textScale: largest,
+              width: width,
+              height: 9000,
+            );
+
+            final boxes = tester
+                .renderObjectList<RenderWholeWords>(find.byType(WholeWords))
+                .toList();
+            final byText = {
+              for (final box in boxes)
+                (box.child! as RenderParagraph).text.toPlainText(): box,
+            };
+
+            // The heading wraps between its words; each tab's label stays on
+            // its line.
+            if (content.heading case final heading?) {
+              expect(byText[heading]?.oneLine, isFalse, reason: heading);
+            }
+
+            // Each tab's label is whole on its line, however far it shrank.
+            for (final tab in content.tabs?.tabs ?? const <FormTab>[]) {
+              final box = byText[tab.label]!;
+              final paragraph = box.child! as RenderParagraph;
+
+              expect(box.oneLine, isTrue, reason: tab.label);
+              expect(paragraph.didExceedMaxLines, isFalse, reason: tab.label);
+              expect(
+                paragraph.constraints.maxWidth,
+                greaterThanOrEqualTo(
+                  paragraph.getMaxIntrinsicWidth(double.infinity),
+                ),
+                reason: tab.label,
+              );
+            }
+
+            for (final box in boxes) {
+              final paragraph = box.child! as RenderParagraph;
+              final text = paragraph.text.toPlainText();
+              final unbroken = box.oneLine
+                  ? paragraph.getMaxIntrinsicWidth(double.infinity)
+                  : paragraph.getMinIntrinsicWidth(double.infinity);
+
+              // Shrunk as far as they may, the test font's square letters can
+              // still be wider than the space; short of that they fit.
+              if (box.scaleFor(box.constraints.maxWidth) >
+                  SheetButton.leastScale) {
+                expect(
+                  paragraph.constraints.maxWidth,
+                  greaterThanOrEqualTo(unbroken),
+                  reason: text,
+                );
+
+                if (box.oneLine) {
+                  expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+                }
+              }
+            }
+
+            expect(tester.takeException(), isNull);
+            await clearScreen(tester);
+          });
+        }
+      }
+
+      for (final entry in firsts.values) {
+        testWidgets('${entry.id} at the default text size: nothing shrinks', (
+          tester,
+        ) async {
+          await drawScreen(
+            tester,
+            entry.content(),
+            fields: entry.fields,
+            textScale: 1,
+            width: 390,
+            height: 9000,
+          );
+
+          final content = entry.content();
+          final boxes = tester
+              .renderObjectList<RenderWholeWords>(find.byType(WholeWords))
+              .where((box) {
+                final text = (box.child! as RenderParagraph).text.toPlainText();
+
+                return text == content.heading ||
+                    (content.tabs?.tabs ?? const <FormTab>[]).any(
+                      (tab) => tab.label == text,
+                    );
+              })
+              .toList();
+
+          if (content.heading != null || content.tabs != null) {
+            expect(boxes, isNotEmpty);
+          }
+
+          for (final box in boxes) {
+            expect(
+              box.scaleFor(box.constraints.maxWidth),
+              1,
+              reason: (box.child! as RenderParagraph).text.toPlainText(),
+            );
+          }
+
+          expect(tester.takeException(), isNull);
+          await clearScreen(tester);
+        });
+      }
+    },
+  );
 }

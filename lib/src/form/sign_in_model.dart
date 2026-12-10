@@ -12,9 +12,9 @@ import 'fields.dart';
 import 'footer.dart';
 import 'form_action.dart';
 import 'form_fields.dart';
+import 'form_phase.dart';
 import 'form_state.dart';
 import 'form_system.dart';
-import 'form_value.dart';
 import 'formats.dart';
 import 'input_checks.dart';
 import 'link_parts.dart';
@@ -31,41 +31,6 @@ part 'sign_in_model_actions.dart';
 part 'sign_in_model_factors.dart';
 part 'sign_in_model_session.dart';
 part 'sign_in_model_sign_in.dart';
-
-/// What the form draws before it has a screen, and once it has one.
-sealed class FormPhase extends FormValue {
-  const FormPhase();
-}
-
-/// The configuration, words and look are being read.
-final class FormLoading extends FormPhase {
-  /// Being read.
-  const FormLoading();
-
-  @override
-  List<Object?> get props => const [];
-}
-
-/// The first load failed.
-final class FormFailed extends FormPhase {
-  /// Failed with [failure].
-  const FormFailed(this.failure);
-
-  /// What the failed-load screen shows.
-  final LoadFailure failure;
-
-  @override
-  List<Object?> get props => [failure];
-}
-
-/// The form has a screen.
-final class FormReady extends FormPhase {
-  /// Ready.
-  const FormReady();
-
-  @override
-  List<Object?> get props => const [];
-}
 
 /// The form's state and every action it takes, over a [CanopyDirectClient]:
 /// it loads the configuration, the words and the look, moves between screens

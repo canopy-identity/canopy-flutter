@@ -423,6 +423,192 @@ final class DirectHost: NSObject, CanopyDirectHostApi, PresentingEngine, @unchec
     }
   }
 
+  // MARK: - The account
+
+  func getProfile(client: Int64) async throws -> AccountProfileMessage {
+    try await call(client) { try await $0.getProfile() }
+  }
+
+  func updateProfile(
+    client: Int64, firstName: String?, lastName: String?, profile: [String: SignupAnswerMessage?]?,
+    version: Int64
+  ) async throws -> AccountProfileMessage {
+    try await call(client) {
+      try await $0.updateProfile(
+        firstName: firstName, lastName: lastName, profile: profile, version: version)
+    }
+  }
+
+  func getSecurity(client: Int64) async throws -> AccountSecurityMessage {
+    try await call(client) { try await $0.getSecurity() }
+  }
+
+  func changePassword(client: Int64, currentPassword: String, newPassword: String) async throws {
+    try await call(client) {
+      try await $0.changePassword(currentPassword: currentPassword, newPassword: newPassword)
+    }
+  }
+
+  func setPassword(client: Int64, newPassword: String) async throws {
+    try await call(client) { try await $0.setPassword(newPassword: newPassword) }
+  }
+
+  func requestEmailChange(
+    client: Int64, newEmail: String, currentPassword: String?, language: String?
+  ) async throws {
+    try await call(client) {
+      try await $0.requestEmailChange(
+        newEmail: newEmail, currentPassword: currentPassword, language: language)
+    }
+  }
+
+  func confirmEmailChange(client: Int64, code: String) async throws {
+    try await call(client) { try await $0.confirmEmailChange(code: code) }
+  }
+
+  func listSessions(client: Int64, page: Int64?, take: Int64?) async throws
+    -> AccountSessionPageMessage
+  {
+    try await call(client) { try await $0.listSessions(page: page, take: take) }
+  }
+
+  func revokeSession(client: Int64, id: String) async throws {
+    try await call(client) { try await $0.revokeSession(id: id) }
+  }
+
+  func revokeOtherSessions(client: Int64) async throws -> Int64 {
+    try await call(client) { try await $0.revokeOtherSessions() }
+  }
+
+  func revokeAllSessions(client: Int64) async throws {
+    try await call(client) { try await $0.revokeAllSessions() }
+  }
+
+  func listMfaFactors(client: Int64) async throws -> [AccountFactorMessage] {
+    try await call(client) { try await $0.listMfaFactors() }
+  }
+
+  func startTotpEnrollment(client: Int64) async throws -> TotpEnrollmentStartMessage {
+    try await call(client) { try await $0.startTotpEnrollment() }
+  }
+
+  func verifyTotpEnrollment(
+    client: Int64, enrollmentToken: String, code: String, label: String, language: String?
+  ) async throws -> FactorEnrolledMessage {
+    try await call(client) {
+      try await $0.verifyTotpEnrollment(
+        enrollmentToken: enrollmentToken, code: code, label: label, language: language)
+    }
+  }
+
+  func removeMfaFactor(client: Int64, id: String, language: String?) async throws {
+    try await call(client) { try await $0.removeMfaFactor(id: id, language: language) }
+  }
+
+  func addSecurityKey(client: Int64, label: String, language: String?) async throws
+    -> KeyEnrolledMessage
+  {
+    await willPresent()
+
+    return try await call(client) { try await $0.addSecurityKey(label: label, language: language) }
+  }
+
+  func addSignInPasskey(client: Int64, label: String, language: String?) async throws
+    -> KeyEnrolledMessage
+  {
+    await willPresent()
+
+    return try await call(client) {
+      try await $0.addSignInPasskey(label: label, language: language)
+    }
+  }
+
+  func regenerateRecoveryCodes(client: Int64, language: String?) async throws
+    -> RecoveryCodesMessage
+  {
+    try await call(client) { try await $0.regenerateRecoveryCodes(language: language) }
+  }
+
+  func listTrustedDevices(client: Int64) async throws -> [TrustedDeviceMessage] {
+    try await call(client) { try await $0.listTrustedDevices() }
+  }
+
+  func revokeTrustedDevice(client: Int64, id: String) async throws {
+    try await call(client) { try await $0.revokeTrustedDevice(id: id) }
+  }
+
+  func revokeAllTrustedDevices(client: Int64) async throws {
+    try await call(client) { try await $0.revokeAllTrustedDevices() }
+  }
+
+  // MARK: - Step-up
+
+  func stepUpWithTotp(client: Int64, code: String) async throws -> StepUpHeldMessage {
+    try await call(client) { try await $0.stepUpWithTotp(code: code) }
+  }
+
+  func stepUpWithRecoveryCode(client: Int64, code: String) async throws -> StepUpHeldMessage {
+    try await call(client) { try await $0.stepUpWithRecoveryCode(code: code) }
+  }
+
+  func stepUpWithPassword(client: Int64, password: String) async throws -> StepUpHeldMessage {
+    try await call(client) { try await $0.stepUpWithPassword(password: password) }
+  }
+
+  func sendStepUpEmailCode(client: Int64, language: String?) async throws {
+    try await call(client) { try await $0.sendStepUpEmailCode(language: language) }
+  }
+
+  func stepUpWithEmailCode(client: Int64, code: String) async throws -> StepUpHeldMessage {
+    try await call(client) { try await $0.stepUpWithEmailCode(code: code) }
+  }
+
+  func stepUpWithPasskey(client: Int64) async throws -> StepUpHeldMessage {
+    await willPresent()
+
+    return try await call(client) { try await $0.stepUpWithPasskey() }
+  }
+
+  func hasStepUp(client: Int64) async throws -> Bool {
+    try await call(client) { await $0.hasStepUp() }
+  }
+
+  func clearStepUp(client: Int64) async throws {
+    try await call(client) { await $0.clearStepUp() }
+  }
+
+  // MARK: - Linked social accounts
+
+  func listLinkedAccounts(client: Int64) async throws -> [LinkedAccountMessage] {
+    try await call(client) { try await $0.listLinkedAccounts() }
+  }
+
+  func unlinkSocialAccount(client: Int64, id: String, currentPassword: String?) async throws {
+    try await call(client) {
+      try await $0.unlinkSocialAccount(id: id, currentPassword: currentPassword)
+    }
+  }
+
+  func socialLinkUrl(
+    client: Int64, provider: String, returnUrl: String, currentPassword: String?
+  ) async throws -> String {
+    try await call(client) {
+      try await $0.socialLinkUrl(
+        provider: provider, returnUrl: returnUrl, currentPassword: currentPassword)
+    }
+  }
+
+  func linkSocialAccount(
+    client: Int64, provider: String, returnUrl: String, currentPassword: String?
+  ) async throws -> DirectSignInResultMessage {
+    await willPresent()
+
+    return try await call(client) {
+      try await $0.linkSocialAccount(
+        provider: provider, returnUrl: returnUrl, currentPassword: currentPassword)
+    }
+  }
+
   /// This engine is about to show the browser sheet or the passkey prompt: it is presented over
   /// its window.
   private func willPresent() async {

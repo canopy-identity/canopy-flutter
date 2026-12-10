@@ -26,6 +26,7 @@ final class FieldBlock extends Block {
     this.disabled = false,
     this.maxLength,
     this.reveal,
+    this.locked,
     this.under,
     this.submit,
     required this.accessibilityLabel,
@@ -69,6 +70,9 @@ final class FieldBlock extends Block {
   /// The Show and Hide control of a hidden field.
   final RevealControl? reveal;
 
+  /// The line under a field the person may not change, saying who may.
+  final String? locked;
+
   /// The link drawn under the field, such as "Forgot password?".
   final LinkBlock? under;
 
@@ -102,6 +106,7 @@ final class FieldBlock extends Block {
     disabled: disabled,
     maxLength: maxLength,
     reveal: reveal,
+    locked: locked,
     under: under,
     submit: submit,
     accessibilityLabel: accessibilityLabel,
@@ -123,6 +128,7 @@ final class FieldBlock extends Block {
     disabled,
     maxLength,
     reveal,
+    locked,
     under,
     submit,
     accessibilityLabel,
@@ -141,6 +147,13 @@ enum FormButtonStyle {
 
   /// A passkey or provider button, led by its mark.
   social,
+
+  /// One that ends or removes something, filled in the danger color.
+  danger,
+
+  /// One that ends or removes something inside a list's footer: outlined in
+  /// red.
+  dangerOutline,
 }
 
 /// The mark a passkey or provider button leads with.
@@ -499,6 +512,10 @@ final class SignupFieldBlock extends Block {
     this.submit,
     required this.accessibilityLabel,
     this.accessibilityHint,
+    this.maxLength,
+    this.readOnly = false,
+    this.shown,
+    this.locked,
   });
 
   /// What the field holds.
@@ -543,15 +560,34 @@ final class SignupFieldBlock extends Block {
   /// What a screen reader says after its name: its error and its lines.
   final String? accessibilityHint;
 
+  /// The most characters it takes, such as a name the profile saves.
+  final int? maxLength;
+
+  /// Shown and not changed: the field draws [shown] rather than what is
+  /// typed.
+  final bool readOnly;
+
+  /// What a read-only field shows.
+  final String? shown;
+
+  /// The line under a field the person may not change, saying who may.
+  final String? locked;
+
   /// This field, with the parts given changed.
   SignupFieldBlock copyWith({
     FieldRole? role,
     SignupControl? control,
     Object? note = unset,
     Object? error = unset,
+    Object? optional = unset,
+    bool? required,
     Object? count = unset,
     String? accessibilityLabel,
     Object? accessibilityHint = unset,
+    Object? maxLength = unset,
+    bool? readOnly,
+    Object? shown = unset,
+    Object? locked = unset,
   }) => SignupFieldBlock(
     key: key,
     role: role ?? this.role,
@@ -560,13 +596,17 @@ final class SignupFieldBlock extends Block {
     hint: hint,
     note: kept(note, this.note),
     error: kept(error, this.error),
-    optional: optional,
-    required: required,
+    optional: kept(optional, this.optional),
+    required: required ?? this.required,
     disabled: disabled,
     count: kept(count, this.count),
     submit: submit,
     accessibilityLabel: accessibilityLabel ?? this.accessibilityLabel,
     accessibilityHint: kept(accessibilityHint, this.accessibilityHint),
+    maxLength: kept(maxLength, this.maxLength),
+    readOnly: readOnly ?? this.readOnly,
+    shown: kept(shown, this.shown),
+    locked: kept(locked, this.locked),
   );
 
   @override
@@ -585,6 +625,10 @@ final class SignupFieldBlock extends Block {
     submit,
     accessibilityLabel,
     accessibilityHint,
+    maxLength,
+    readOnly,
+    shown,
+    locked,
   ];
 }
 
@@ -772,4 +816,524 @@ final class DisclosureBlock extends Block {
 
   @override
   List<Object?> get props => [title, isOpen, toggle, blocks];
+}
+
+/// One of the tabs between sibling screens.
+class FormTab extends FormValue {
+  /// A tab with these parts.
+  const FormTab({
+    required this.label,
+    required this.icon,
+    required this.current,
+    required this.action,
+  });
+
+  /// What it says.
+  final String label;
+
+  /// The icon before it.
+  final FormIcon icon;
+
+  /// The screen shown now.
+  final bool current;
+
+  /// What choosing it does.
+  final FormAction action;
+
+  @override
+  List<Object?> get props => [label, icon, current, action];
+}
+
+/// The tabs between sibling screens, the current one marked.
+class TabsBlock extends FormValue {
+  /// The [tabs], called [accessibilityLabel].
+  const TabsBlock(this.tabs, this.accessibilityLabel);
+
+  /// The tabs, in order.
+  final List<FormTab> tabs;
+
+  /// What a screen reader calls the tabs.
+  final String accessibilityLabel;
+
+  @override
+  List<Object?> get props => [tabs, accessibilityLabel];
+}
+
+/// How a badge is drawn.
+enum BadgeTone {
+  /// In the link color.
+  plain,
+
+  /// In amber.
+  warning,
+}
+
+/// A pill beside a title: in the link color, or a warning in amber.
+class BadgeBlock extends FormValue {
+  /// A badge saying [text].
+  const BadgeBlock(this.text, [this.tone = BadgeTone.plain]);
+
+  /// What it says.
+  final String text;
+
+  /// How it is drawn.
+  final BadgeTone tone;
+
+  @override
+  List<Object?> get props => [text, tone];
+}
+
+/// A titled section of a settings screen: an icon and a title with its
+/// badge, a line saying what it holds, set in line with the title, and its
+/// blocks.
+final class SectionBlock extends Block {
+  /// A section with these parts.
+  const SectionBlock({
+    required this.title,
+    this.detail,
+    this.icon,
+    this.badge,
+    required this.blocks,
+  });
+
+  /// What it is called.
+  final String title;
+
+  /// The line saying what it holds.
+  final String? detail;
+
+  /// The icon before the title.
+  final FormIcon? icon;
+
+  /// The badge after the title.
+  final BadgeBlock? badge;
+
+  /// What it holds.
+  final List<Block> blocks;
+
+  @override
+  List<Object?> get props => [title, detail, icon, badge, blocks];
+}
+
+/// The tile at a row's start: an icon, or a provider's mark.
+sealed class RowMark extends FormValue {
+  const RowMark();
+}
+
+/// An icon in a row's tile.
+final class RowIcon extends RowMark {
+  /// The tile drawing [icon].
+  const RowIcon(this.icon);
+
+  /// The icon.
+  final FormIcon icon;
+
+  @override
+  List<Object?> get props => [icon];
+}
+
+/// A provider's mark in a row's tile.
+final class RowProvider extends RowMark {
+  /// The tile drawing [mark].
+  const RowProvider(this.mark);
+
+  /// The provider's mark.
+  final ProviderMark mark;
+
+  @override
+  List<Object?> get props => [mark];
+}
+
+/// One item of a row's menu: one that opens a screen, or one that acts at
+/// once.
+class MenuItem extends FormValue {
+  /// An item with these parts.
+  const MenuItem({
+    required this.label,
+    required this.action,
+    this.acts = false,
+    this.danger = false,
+    this.disabled = false,
+  });
+
+  /// What it says.
+  final String label;
+
+  /// What it does.
+  final FormAction action;
+
+  /// Acts at once rather than opening a screen: like every button, it cannot
+  /// be pressed while a request is out.
+  final bool acts;
+
+  /// Ends or removes something, drawn in red.
+  final bool danger;
+
+  /// A request is out and the item acts.
+  final bool disabled;
+
+  @override
+  List<Object?> get props => [label, action, acts, danger, disabled];
+}
+
+/// What stands at a row's end.
+sealed class RowAction extends FormValue {
+  const RowAction();
+}
+
+/// A small button at a row's end that opens a screen.
+final class RowButton extends RowAction {
+  /// A button saying [label] that runs [action].
+  const RowButton(this.label, this.action);
+
+  /// What it says.
+  final String label;
+
+  /// What it does.
+  final FormAction action;
+
+  @override
+  List<Object?> get props => [label, action];
+}
+
+/// A quiet text action at a row's end.
+final class RowLink extends RowAction {
+  /// A link saying [label] that runs [action].
+  const RowLink(this.label, this.action);
+
+  /// What it says.
+  final String label;
+
+  /// What it does.
+  final FormAction action;
+
+  @override
+  List<Object?> get props => [label, action];
+}
+
+/// The "⋯" menu at a row's end, named for a screen reader ("Pixel
+/// actions").
+final class RowMenu extends RowAction {
+  /// The menu called [label], holding [items].
+  const RowMenu(this.label, this.items);
+
+  /// What a screen reader calls it.
+  final String label;
+
+  /// Its items, in order.
+  final List<MenuItem> items;
+
+  @override
+  List<Object?> get props => [label, items];
+}
+
+/// A row in a list, such as a method, a session or a device.
+class ListRow extends FormValue {
+  /// A row with these parts.
+  const ListRow({
+    this.mark,
+    required this.title,
+    this.badges = const [],
+    this.detail,
+    this.action,
+  });
+
+  /// The tile at its start.
+  final RowMark? mark;
+
+  /// What it is called.
+  final String title;
+
+  /// The badges after the title.
+  final List<BadgeBlock> badges;
+
+  /// The line under the title.
+  final String? detail;
+
+  /// What stands at its end.
+  final RowAction? action;
+
+  @override
+  List<Object?> get props => [mark, title, badges, detail, action];
+}
+
+/// A run of a footer's note: words, or a count drawn bold.
+class NoteRun extends FormValue {
+  /// [text], [bold] or not.
+  const NoteRun(this.text, {required this.bold});
+
+  /// The words.
+  final String text;
+
+  /// Drawn bold.
+  final bool bold;
+
+  @override
+  List<Object?> get props => [text, bold];
+}
+
+/// How a section's own button is drawn.
+enum SectionButtonStyle {
+  /// Filled in the accent.
+  primary,
+
+  /// Outlined.
+  secondary,
+
+  /// One that ends or removes something: outlined in red inside a list's
+  /// footer.
+  danger,
+}
+
+/// A section's own action, a small button in a list's footer or an empty
+/// list's placeholder. It opens a screen, so it stays live while a request
+/// is out.
+class SectionButton extends FormValue {
+  /// A button with these parts.
+  const SectionButton({
+    required this.label,
+    required this.action,
+    required this.style,
+    this.icon,
+  });
+
+  /// What it says.
+  final String label;
+
+  /// What it does.
+  final FormAction action;
+
+  /// How it is drawn.
+  final SectionButtonStyle style;
+
+  /// The icon before the label.
+  final FormIcon? icon;
+
+  @override
+  List<Object?> get props => [label, action, style, icon];
+}
+
+/// The foot of a list: a note, and the section's actions.
+class RowsFooter extends FormValue {
+  /// A footer saying [note], with [actions].
+  const RowsFooter(this.note, this.actions);
+
+  /// The note, run by run.
+  final List<NoteRun> note;
+
+  /// The section's buttons.
+  final List<SectionButton> actions;
+
+  /// The note's words, as a screen reader reads them.
+  String get noteText => note.map((run) => run.text).join();
+
+  @override
+  List<Object?> get props => [note, actions];
+}
+
+/// Rows in one bordered list, ending in a footer when it has one.
+final class RowsBlock extends Block {
+  /// The [rows], then [footer].
+  const RowsBlock(this.rows, [this.footer]);
+
+  /// The rows, in order.
+  final List<ListRow> rows;
+
+  /// The footer under them.
+  final RowsFooter? footer;
+
+  @override
+  List<Object?> get props => [rows, footer];
+}
+
+/// An empty list's placeholder.
+final class EmptyStateBlock extends Block {
+  /// A placeholder with these parts.
+  const EmptyStateBlock({
+    this.icon,
+    required this.title,
+    this.detail,
+    this.action,
+  });
+
+  /// The icon in its tile.
+  final FormIcon? icon;
+
+  /// What it says.
+  final String title;
+
+  /// The line under it.
+  final String? detail;
+
+  /// The section's action.
+  final SectionButton? action;
+
+  @override
+  List<Object?> get props => [icon, title, detail, action];
+}
+
+/// Where the changes of a form that saves several fields at once stand,
+/// which decides the save bar's colors and its mark.
+enum SaveBarState {
+  /// Nothing changed since the form was drawn, or every change undone.
+  clean,
+
+  /// The changes were just saved.
+  saved,
+
+  /// The save was refused for a field.
+  refused,
+
+  /// Something is changed and not saved.
+  unsaved,
+}
+
+/// The foot of a form that saves several fields at once: a line saying where
+/// the changes stand, and Discard and Save while there is something to save.
+final class SaveBarBlock extends Block {
+  /// A bar with these parts.
+  const SaveBarBlock({
+    required this.state,
+    required this.saving,
+    required this.note,
+    this.discard,
+    this.save,
+  });
+
+  /// Where the changes stand.
+  final SaveBarState state;
+
+  /// The save is out.
+  final bool saving;
+
+  /// What it says.
+  final String note;
+
+  /// Discard, while there is something to save.
+  final ButtonBlock? discard;
+
+  /// Save, while there is something to save.
+  final ButtonBlock? save;
+
+  @override
+  List<Object?> get props => [state, saving, note, discard, save];
+}
+
+/// A muted line under what a section holds.
+final class DetailBlock extends Block {
+  /// A line saying [text].
+  const DetailBlock(this.text);
+
+  /// What it says.
+  final String text;
+
+  @override
+  List<Object?> get props => [text];
+}
+
+/// A field's hint standing on its own, as a fieldset holds one.
+final class HintBlock extends Block {
+  /// A hint saying [text].
+  const HintBlock(this.text);
+
+  /// What it says.
+  final String text;
+
+  @override
+  List<Object?> get props => [text];
+}
+
+/// Blocks that are one form's body inside a screen of sections: spaced as a
+/// form, not as sections.
+final class BodyBlock extends Block {
+  /// The [blocks].
+  const BodyBlock(this.blocks);
+
+  /// What it holds.
+  final List<Block> blocks;
+
+  @override
+  List<Object?> get props => [blocks];
+}
+
+/// Controls under a legend, in a bordered panel, as the step-up's "Verify
+/// it's you" is held.
+final class FieldsetBlock extends Block {
+  /// [blocks] under [legend].
+  const FieldsetBlock(this.legend, this.blocks);
+
+  /// What the panel is called.
+  final String legend;
+
+  /// What it holds.
+  final List<Block> blocks;
+
+  @override
+  List<Object?> get props => [legend, blocks];
+}
+
+/// One of several choices under one name.
+class RadioItem extends FormValue {
+  /// A choice saying [text].
+  const RadioItem(this.text, {required this.selected, required this.action});
+
+  /// What it says.
+  final String text;
+
+  /// The one chosen.
+  final bool selected;
+
+  /// What choosing it does.
+  final FormAction action;
+
+  @override
+  List<Object?> get props => [text, selected, action];
+}
+
+/// Several choices under one name, one of them chosen, as radio buttons.
+final class RadioChoicesBlock extends Block {
+  /// The [items], called [accessibilityLabel].
+  const RadioChoicesBlock(
+    this.items,
+    this.accessibilityLabel, {
+    this.disabled = false,
+  });
+
+  /// The choices, in order.
+  final List<RadioItem> items;
+
+  /// What a screen reader calls the group.
+  final String accessibilityLabel;
+
+  /// A request is out: nothing can be chosen.
+  final bool disabled;
+
+  @override
+  List<Object?> get props => [items, accessibilityLabel, disabled];
+}
+
+/// A large choice that leads onward: its icon, title and detail.
+final class ChoiceBlock extends Block {
+  /// A choice with these parts.
+  const ChoiceBlock({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    required this.action,
+  });
+
+  /// The icon in its tile.
+  final FormIcon icon;
+
+  /// What it is called.
+  final String title;
+
+  /// The line under it.
+  final String detail;
+
+  /// What choosing it does.
+  final FormAction action;
+
+  @override
+  List<Object?> get props => [icon, title, detail, action];
 }

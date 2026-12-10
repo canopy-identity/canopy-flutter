@@ -258,6 +258,141 @@ struct DirectCalls: Sendable {
     ).message
   }
 
+  // MARK: - The account
+
+  func getProfile() async throws -> AccountProfileMessage {
+    try await client.getProfile().message
+  }
+
+  func updateProfile(
+    firstName: String?, lastName: String?, profile: [String: SignupAnswerMessage?]?,
+    version: Int64
+  ) async throws -> AccountProfileMessage {
+    try await client.updateProfile(
+      firstName: firstName,
+      lastName: lastName,
+      profile: signupAnswerChanges(profile),
+      version: Int(version)
+    ).message
+  }
+
+  func getSecurity() async throws -> AccountSecurityMessage {
+    try await client.getSecurity().message
+  }
+
+  func changePassword(currentPassword: String, newPassword: String) async throws {
+    try await client.changePassword(currentPassword: currentPassword, newPassword: newPassword)
+  }
+
+  func setPassword(newPassword: String) async throws {
+    try await client.setPassword(newPassword)
+  }
+
+  func requestEmailChange(newEmail: String, currentPassword: String?, language: String?)
+    async throws
+  {
+    try await client.requestEmailChange(
+      newEmail: newEmail, currentPassword: currentPassword, language: language)
+  }
+
+  func confirmEmailChange(code: String) async throws {
+    try await client.confirmEmailChange(code: code)
+  }
+
+  func listSessions(page: Int64?, take: Int64?) async throws -> AccountSessionPageMessage {
+    try await client.listSessions(page: page.map { Int($0) }, take: take.map { Int($0) }).message
+  }
+
+  func revokeSession(id: String) async throws {
+    try await client.revokeSession(id: id)
+  }
+
+  func revokeOtherSessions() async throws -> Int64 {
+    Int64(try await client.revokeOtherSessions())
+  }
+
+  func revokeAllSessions() async throws {
+    try await client.revokeAllSessions()
+  }
+
+  func listMfaFactors() async throws -> [AccountFactorMessage] {
+    try await client.listMfaFactors().map(\.message)
+  }
+
+  func startTotpEnrollment() async throws -> TotpEnrollmentStartMessage {
+    try await client.startTotpEnrollment().message
+  }
+
+  func verifyTotpEnrollment(
+    enrollmentToken: String, code: String, label: String, language: String?
+  ) async throws -> FactorEnrolledMessage {
+    try await client.verifyTotpEnrollment(
+      enrollmentToken: enrollmentToken, code: code, label: label, language: language
+    ).message
+  }
+
+  func removeMfaFactor(id: String, language: String?) async throws {
+    try await client.removeMfaFactor(id: id, language: language)
+  }
+
+  func addSecurityKey(label: String, language: String?) async throws -> KeyEnrolledMessage {
+    try await client.addSecurityKey(label: label, language: language).message
+  }
+
+  func addSignInPasskey(label: String, language: String?) async throws -> KeyEnrolledMessage {
+    try await client.addSignInPasskey(label: label, language: language).message
+  }
+
+  func regenerateRecoveryCodes(language: String?) async throws -> RecoveryCodesMessage {
+    try await client.regenerateRecoveryCodes(language: language).message
+  }
+
+  func listTrustedDevices() async throws -> [TrustedDeviceMessage] {
+    try await client.listTrustedDevices().map(\.message)
+  }
+
+  func revokeTrustedDevice(id: String) async throws {
+    try await client.revokeTrustedDevice(id: id)
+  }
+
+  func revokeAllTrustedDevices() async throws {
+    try await client.revokeAllTrustedDevices()
+  }
+
+  // MARK: - Step-up
+
+  func stepUpWithTotp(code: String) async throws -> StepUpHeldMessage {
+    try await client.stepUpWithTotp(code).message
+  }
+
+  func stepUpWithRecoveryCode(code: String) async throws -> StepUpHeldMessage {
+    try await client.stepUpWithRecoveryCode(code).message
+  }
+
+  func stepUpWithPassword(password: String) async throws -> StepUpHeldMessage {
+    try await client.stepUpWithPassword(password).message
+  }
+
+  func sendStepUpEmailCode(language: String?) async throws {
+    try await client.sendStepUpEmailCode(language: language)
+  }
+
+  func stepUpWithEmailCode(code: String) async throws -> StepUpHeldMessage {
+    try await client.stepUpWithEmailCode(code).message
+  }
+
+  func stepUpWithPasskey() async throws -> StepUpHeldMessage {
+    try await client.stepUpWithPasskey().message
+  }
+
+  func hasStepUp() async -> Bool {
+    await client.hasStepUp()
+  }
+
+  func clearStepUp() async {
+    await client.clearStepUp()
+  }
+
   // MARK: - Single sign-on and social sign-in
 
   func resolveSso(email: String) async throws -> SsoRouteMessage {
@@ -315,6 +450,32 @@ struct DirectCalls: Sendable {
       returnURL: returnAddress(returnUrl),
       organization: organization,
       language: language
+    ).message
+  }
+
+  // MARK: - Linked social accounts
+
+  func listLinkedAccounts() async throws -> [LinkedAccountMessage] {
+    try await client.listLinkedAccounts().map(\.message)
+  }
+
+  func unlinkSocialAccount(id: String, currentPassword: String?) async throws {
+    try await client.unlinkSocialAccount(id: id, currentPassword: currentPassword)
+  }
+
+  func socialLinkUrl(provider: String, returnUrl: String, currentPassword: String?)
+    async throws -> String
+  {
+    try await client.socialLinkURL(
+      provider: provider, returnURL: returnAddress(returnUrl), currentPassword: currentPassword
+    ).absoluteString
+  }
+
+  func linkSocialAccount(provider: String, returnUrl: String, currentPassword: String?)
+    async throws -> DirectSignInResultMessage
+  {
+    try await client.linkSocialAccount(
+      provider: provider, returnURL: returnAddress(returnUrl), currentPassword: currentPassword
     ).message
   }
 }

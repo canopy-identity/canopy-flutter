@@ -117,6 +117,7 @@ class FieldView extends StatefulWidget {
     super.key,
     this.count,
     this.longText = false,
+    this.shown,
   });
 
   /// The field.
@@ -131,13 +132,19 @@ class FieldView extends StatefulWidget {
   /// It takes several lines.
   final bool longText;
 
+  /// What a read-only field shows in place of what is typed.
+  final String? shown;
+
+  /// What the field holds: what it shows, or what is typed.
+  String get value => shown ?? blockContext.fields[block.key];
+
   @override
   State<FieldView> createState() => _FieldViewState();
 }
 
 class _FieldViewState extends State<FieldView> {
   late final TextEditingController _text = TextEditingController(
-    text: widget.blockContext.fields[widget.block.key],
+    text: widget.value,
   );
   final FieldEcho _echo = FieldEcho();
   bool _revealed = false;
@@ -176,7 +183,7 @@ class _FieldViewState extends State<FieldView> {
       _node = node..addListener(_focus);
     }
 
-    final value = widget.blockContext.fields[widget.block.key];
+    final value = widget.value;
 
     // Only what the model changed for a reason of its own is written into
     // the field, never an echo of what it sent.
@@ -453,6 +460,11 @@ class _FieldViewState extends State<FieldView> {
             padding: EdgeInsets.only(top: fields.hintGap),
             child: HintText(theme, note),
           ),
+        if (block.locked case final locked?)
+          Padding(
+            padding: EdgeInsets.only(top: fields.hintGap),
+            child: LockedLine(theme, locked),
+          ),
         if (block.under case final under?)
           Padding(
             padding: const EdgeInsets.only(top: SheetField.underGap),
@@ -612,6 +624,45 @@ class HintText extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The line under a field the person may not change, saying who may,
+/// after the lock (`.hp-hint.hp-locked`).
+class LockedLine extends StatelessWidget {
+  /// [text] in [theme].
+  const LockedLine(this.theme, this.text, {super.key});
+
+  /// The look.
+  final ResolvedTheme theme;
+
+  /// Who may change it.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = theme.colors.textMuted;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: SheetLocked.iconLift),
+          child: StrokedMark(
+            FormIcons.shapes(FormIcon.lock),
+            size: scaled(context, SheetLocked.iconSize),
+            color: color,
+          ),
+        ),
+        const SizedBox(width: SheetLocked.gap),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.body(theme.metrics.fields.hintFontSize, color),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// How many characters are typed of the most a field takes (`.hp-count`), in

@@ -54,7 +54,7 @@ void main() {
           double scale,
           double width,
           CanopyFormAppearance appearance,
-          CanopySignInLayout layout,
+          CanopyFormLayout layout,
         })
       >{
         'dark': (
@@ -63,7 +63,7 @@ void main() {
           scale: 1,
           width: 390,
           appearance: const CanopyFormAppearance(),
-          layout: CanopySignInLayout.automatic,
+          layout: CanopyFormLayout.automatic,
         ),
         'right to left': (
           dark: false,
@@ -71,7 +71,7 @@ void main() {
           scale: 1,
           width: 390,
           appearance: const CanopyFormAppearance(),
-          layout: CanopySignInLayout.automatic,
+          layout: CanopyFormLayout.automatic,
         ),
         'brand': (
           dark: false,
@@ -79,7 +79,7 @@ void main() {
           scale: 1,
           width: 390,
           appearance: brand,
-          layout: CanopySignInLayout.card,
+          layout: CanopyFormLayout.card,
         ),
         'large text': (
           dark: false,
@@ -87,7 +87,7 @@ void main() {
           scale: 2,
           width: 390,
           appearance: const CanopyFormAppearance(),
-          layout: CanopySignInLayout.automatic,
+          layout: CanopyFormLayout.automatic,
         ),
         'narrow': (
           dark: false,
@@ -95,7 +95,7 @@ void main() {
           scale: 1,
           width: 320,
           appearance: const CanopyFormAppearance(),
-          layout: CanopySignInLayout.automatic,
+          layout: CanopyFormLayout.automatic,
         ),
         'no card': (
           dark: false,
@@ -103,7 +103,7 @@ void main() {
           scale: 1,
           width: 390,
           appearance: const CanopyFormAppearance(),
-          layout: CanopySignInLayout.bare,
+          layout: CanopyFormLayout.bare,
         ),
       };
 

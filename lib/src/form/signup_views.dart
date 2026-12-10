@@ -31,16 +31,21 @@ class SignupFieldView extends StatelessWidget {
       block.asField,
       blockContext,
       count: block.count,
+      shown: _shown,
     ),
     PlainControl.longText => FieldView(
       block.asField,
       blockContext,
       count: block.count,
       longText: true,
+      shown: _shown,
     ),
     final DropdownControl control => ChoiceView(block, control, blockContext),
     PlainControl.checkbox => CheckboxView(block, blockContext),
   };
+
+  /// What a read-only field shows: its answer, never what is typed.
+  String? get _shown => block.readOnly ? block.shown ?? '' : null;
 }
 
 /// Two fields side by side (`.hp-pair`), one under the other where the
@@ -332,9 +337,11 @@ class _CheckboxViewState extends State<CheckboxView> {
     final theme = blockContext.theme;
     final checkbox = theme.metrics.checkbox;
     final colors = theme.colors;
-    final checked = blockContext.fields.checked(block.key);
+    final checked = block.readOnly
+        ? block.shown == FormFields.ticked
+        : blockContext.fields.checked(block.key);
     final refused = block.error != null;
-    final inactive = block.disabled;
+    final inactive = block.disabled || block.readOnly;
     void toggle() {
       if (!inactive) {
         blockContext.edit(block.key, checked ? '' : FormFields.ticked);
@@ -394,11 +401,21 @@ class _CheckboxViewState extends State<CheckboxView> {
             child: HintText(theme, hint),
           ),
         if (block.error case final error?) FieldErrorLine(theme, error),
+        if (block.locked case final locked?)
+          Padding(
+            padding: EdgeInsetsDirectional.only(
+              top: theme.metrics.fields.hintGap,
+              start: SheetLocked.checkboxInset,
+            ),
+            child: LockedLine(theme, locked),
+          ),
       ],
     );
 
     return Opacity(
-      opacity: block.disabled ? SheetButton.disabledOpacity : Sheet.opaque,
+      opacity: block.disabled && block.locked == null
+          ? SheetButton.disabledOpacity
+          : Sheet.opaque,
       child: refused
           ? Container(
               padding: const EdgeInsets.all(SheetCheckbox.errorPadding),

@@ -205,6 +205,115 @@ internal class DirectCalls(private val client: CanopyDirectClient) {
             .acceptInvitation(token, firstName, lastName, profile?.toAnswers(), password, language)
             .toMessage()
 
+    // The account
+
+    suspend fun getProfile(): AccountProfileMessage = client.getProfile().toMessage()
+
+    suspend fun updateProfile(
+        firstName: String?,
+        lastName: String?,
+        profile: Map<String, SignupAnswerMessage?>?,
+        version: Long,
+    ): AccountProfileMessage =
+        client
+            .updateProfile(firstName, lastName, profile?.toAnswerChanges(), version.toInt())
+            .toMessage()
+
+    suspend fun getSecurity(): AccountSecurityMessage = client.getSecurity().toMessage()
+
+    suspend fun changePassword(currentPassword: String, newPassword: String) {
+        client.changePassword(currentPassword, newPassword)
+    }
+
+    suspend fun setPassword(newPassword: String) {
+        client.setPassword(newPassword)
+    }
+
+    suspend fun requestEmailChange(newEmail: String, currentPassword: String?, language: String?) {
+        client.requestEmailChange(newEmail, currentPassword, language)
+    }
+
+    suspend fun confirmEmailChange(code: String) {
+        client.confirmEmailChange(code)
+    }
+
+    suspend fun listSessions(page: Long?, take: Long?): AccountSessionPageMessage =
+        client.listSessions(page?.toInt(), take?.toInt()).toMessage()
+
+    suspend fun revokeSession(id: String) {
+        client.revokeSession(id)
+    }
+
+    suspend fun revokeOtherSessions(): Long = client.revokeOtherSessions().toLong()
+
+    suspend fun revokeAllSessions() {
+        client.revokeAllSessions()
+    }
+
+    suspend fun listMfaFactors(): List<AccountFactorMessage> =
+        client.listMfaFactors().map { it.toMessage() }
+
+    suspend fun startTotpEnrollment(): TotpEnrollmentStartMessage =
+        client.startTotpEnrollment().toMessage()
+
+    suspend fun verifyTotpEnrollment(
+        enrollmentToken: String,
+        code: String,
+        label: String,
+        language: String?,
+    ): FactorEnrolledMessage =
+        client.verifyTotpEnrollment(enrollmentToken, code, label, language).toMessage()
+
+    suspend fun removeMfaFactor(id: String, language: String?) {
+        client.removeMfaFactor(id, language)
+    }
+
+    suspend fun addSecurityKey(label: String, language: String?): KeyEnrolledMessage =
+        client.addSecurityKey(label, language).toMessage()
+
+    suspend fun addSignInPasskey(label: String, language: String?): KeyEnrolledMessage =
+        client.addSignInPasskey(label, language).toMessage()
+
+    suspend fun regenerateRecoveryCodes(language: String?): RecoveryCodesMessage =
+        client.regenerateRecoveryCodes(language).toMessage()
+
+    suspend fun listTrustedDevices(): List<TrustedDeviceMessage> =
+        client.listTrustedDevices().map { it.toMessage() }
+
+    suspend fun revokeTrustedDevice(id: String) {
+        client.revokeTrustedDevice(id)
+    }
+
+    suspend fun revokeAllTrustedDevices() {
+        client.revokeAllTrustedDevices()
+    }
+
+    // Step-up
+
+    suspend fun stepUpWithTotp(code: String): StepUpHeldMessage =
+        client.stepUpWithTotp(code).toMessage()
+
+    suspend fun stepUpWithRecoveryCode(code: String): StepUpHeldMessage =
+        client.stepUpWithRecoveryCode(code).toMessage()
+
+    suspend fun stepUpWithPassword(password: String): StepUpHeldMessage =
+        client.stepUpWithPassword(password).toMessage()
+
+    suspend fun sendStepUpEmailCode(language: String?) {
+        client.sendStepUpEmailCode(language)
+    }
+
+    suspend fun stepUpWithEmailCode(code: String): StepUpHeldMessage =
+        client.stepUpWithEmailCode(code).toMessage()
+
+    suspend fun stepUpWithPasskey(): StepUpHeldMessage = client.stepUpWithPasskey().toMessage()
+
+    suspend fun hasStepUp(): Boolean = client.hasStepUp()
+
+    suspend fun clearStepUp() {
+        client.clearStepUp()
+    }
+
     // Single sign-on and social sign-in
 
     suspend fun resolveSso(email: String): SsoRouteMessage = client.resolveSso(email).toMessage()
@@ -242,4 +351,26 @@ internal class DirectCalls(private val client: CanopyDirectClient) {
         language: String?,
     ): DirectSignInResultMessage =
         client.signInWithSocial(provider, returnUrl, organization, language).toMessage()
+
+    // Linked social accounts
+
+    suspend fun listLinkedAccounts(): List<LinkedAccountMessage> =
+        client.listLinkedAccounts().map { it.toMessage() }
+
+    suspend fun unlinkSocialAccount(id: String, currentPassword: String?) {
+        client.unlinkSocialAccount(id, currentPassword)
+    }
+
+    suspend fun socialLinkUrl(
+        provider: String,
+        returnUrl: String,
+        currentPassword: String?,
+    ): String = client.socialLinkUrl(provider, returnUrl, currentPassword)
+
+    suspend fun linkSocialAccount(
+        provider: String,
+        returnUrl: String,
+        currentPassword: String?,
+    ): DirectSignInResultMessage =
+        client.linkSocialAccount(provider, returnUrl, currentPassword).toMessage()
 }

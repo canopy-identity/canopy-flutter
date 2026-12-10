@@ -72,6 +72,11 @@ abstract interface class FormLocaleFormats {
   /// ("3 November 2026"), English with the day first, as the hosted pages
   /// write it.
   String? longDate(String language, DateTime day);
+
+  /// [time] as [language] writes a medium date in the device's time zone
+  /// ("Nov 2, 2026"), as the security settings write when something
+  /// happened.
+  String? mediumDate(String language, DateTime time);
 }
 
 const List<String> _months = [
@@ -176,6 +181,28 @@ class ValueFormats {
 
     return locale?.longDate(language, day) ??
         '${day.day} ${_months[day.month - 1]} ${day.year}';
+  }
+
+  /// A day as the security settings write it ("Nov 2, 2026"), in the device's
+  /// time zone, or in the zone [zone] moves a UTC time to. A value that is
+  /// not such a time is shown as it came.
+  String mediumDate(String value, {DateTime Function(DateTime utc)? zone}) {
+    final time = parse(value);
+
+    if (time == null) {
+      return value;
+    }
+
+    final written = locale?.mediumDate(language, time);
+
+    if (written != null) {
+      return written;
+    }
+
+    final local = zone == null ? time.toLocal() : zone(time);
+
+    return '${_months[local.month - 1].substring(0, 3)} ${local.day}, '
+        '${local.year}';
   }
 
   /// An ISO 8601 time, with or without fractional seconds, or a day, in UTC;

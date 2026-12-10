@@ -22,10 +22,8 @@ final class DirectConformanceTests: XCTestCase {
   /// replace.
   private static let capabilities: Set<String> = ["body_refresh_token", "native_form"]
 
-  /// The calls of the Direct client the bridge does not carry: the account calls.
-  private static let notBridged: Set<String> = [
-    "revoke_all_sessions", "revoke_all_trusted_devices", "get_css",
-  ]
+  /// The calls of the Direct client the bridge does not carry: the web form's stylesheet.
+  private static let notBridged: Set<String> = ["get_css"]
 
   private static let bundle: Any? = {
     let url = URL(fileURLWithPath: #filePath)
@@ -333,6 +331,12 @@ private final class BridgeReplay: @unchecked Sendable {
         return try await calls.getTheme().caseJSON
       case "resolve_sso":
         return try await calls.resolveSso(email: required("email")).caseJSON
+      case "revoke_all_sessions":
+        try await calls.revokeAllSessions()
+        return nil
+      case "revoke_all_trusted_devices":
+        try await calls.revokeAllTrustedDevices()
+        return nil
       case "sign_in_with_sso":
         guard let type = SsoTypeMessage.from(member(args, "type")) else {
           world.problem("the replay cannot read the type \(member(args, "type") ?? "nothing")")

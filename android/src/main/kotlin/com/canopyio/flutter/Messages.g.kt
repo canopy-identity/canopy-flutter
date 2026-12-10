@@ -4154,6 +4154,821 @@ data class SignupFieldProblemMessage (
 }
 
 /**
+ * `AccountProfile`, field for field; an open set of values as its raw value.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AccountProfileMessage (
+  val id: String,
+  val email: String,
+  val firstName: String,
+  val lastName: String,
+  val avatarUrl: String? = null,
+  val emailVerified: Boolean,
+  val hasPassword: Boolean,
+  val emailManagedBySso: Boolean,
+  val nameManaged: Boolean,
+  val profile: Map<String, SignupAnswerMessage>,
+  val version: Long,
+  val createdAt: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AccountProfileMessage {
+      val id = pigeonVar_list[0] as String
+      val email = pigeonVar_list[1] as String
+      val firstName = pigeonVar_list[2] as String
+      val lastName = pigeonVar_list[3] as String
+      val avatarUrl = pigeonVar_list[4] as String?
+      val emailVerified = pigeonVar_list[5] as Boolean
+      val hasPassword = pigeonVar_list[6] as Boolean
+      val emailManagedBySso = pigeonVar_list[7] as Boolean
+      val nameManaged = pigeonVar_list[8] as Boolean
+      val profile = pigeonVar_list[9] as Map<String, SignupAnswerMessage>
+      val version = pigeonVar_list[10] as Long
+      val createdAt = pigeonVar_list[11] as String
+      return AccountProfileMessage(id, email, firstName, lastName, avatarUrl, emailVerified, hasPassword, emailManagedBySso, nameManaged, profile, version, createdAt)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      email,
+      firstName,
+      lastName,
+      avatarUrl,
+      emailVerified,
+      hasPassword,
+      emailManagedBySso,
+      nameManaged,
+      profile,
+      version,
+      createdAt,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AccountProfileMessage
+    return MessagesPigeonUtils.deepEquals(this.id, other.id) && MessagesPigeonUtils.deepEquals(this.email, other.email) && MessagesPigeonUtils.deepEquals(this.firstName, other.firstName) && MessagesPigeonUtils.deepEquals(this.lastName, other.lastName) && MessagesPigeonUtils.deepEquals(this.avatarUrl, other.avatarUrl) && MessagesPigeonUtils.deepEquals(this.emailVerified, other.emailVerified) && MessagesPigeonUtils.deepEquals(this.hasPassword, other.hasPassword) && MessagesPigeonUtils.deepEquals(this.emailManagedBySso, other.emailManagedBySso) && MessagesPigeonUtils.deepEquals(this.nameManaged, other.nameManaged) && MessagesPigeonUtils.deepEquals(this.profile, other.profile) && MessagesPigeonUtils.deepEquals(this.version, other.version) && MessagesPigeonUtils.deepEquals(this.createdAt, other.createdAt)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.id)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.email)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.firstName)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.lastName)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.avatarUrl)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.emailVerified)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.hasPassword)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.emailManagedBySso)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.nameManaged)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.profile)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.version)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.createdAt)
+    return result
+  }
+  override fun toString(): String {
+    return "AccountProfileMessage(id=$id, email=$email, firstName=$firstName, lastName=$lastName, avatarUrl=$avatarUrl, emailVerified=$emailVerified, hasPassword=$hasPassword, emailManagedBySso=$emailManagedBySso, nameManaged=$nameManaged, profile=$profile, version=$version, createdAt=$createdAt)"
+  }
+}
+
+/**
+ * `AccountSecurity`, field for field; an open set of values as its raw value.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AccountSecurityMessage (
+  val twoStepEnabled: Boolean,
+  val recoveryCodesRemaining: Long,
+  val canAddSecondFactor: Boolean,
+  val secondFactorKinds: List<String>,
+  val canAddSignInPasskey: Boolean,
+  val canSetPassword: Boolean,
+  val canChangePassword: Boolean,
+  val canChangeEmail: Boolean,
+  val stepUpProofs: List<String>,
+  val linkableSocialProviders: List<LinkableSocialProviderMessage>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AccountSecurityMessage {
+      val twoStepEnabled = pigeonVar_list[0] as Boolean
+      val recoveryCodesRemaining = pigeonVar_list[1] as Long
+      val canAddSecondFactor = pigeonVar_list[2] as Boolean
+      val secondFactorKinds = pigeonVar_list[3] as List<String>
+      val canAddSignInPasskey = pigeonVar_list[4] as Boolean
+      val canSetPassword = pigeonVar_list[5] as Boolean
+      val canChangePassword = pigeonVar_list[6] as Boolean
+      val canChangeEmail = pigeonVar_list[7] as Boolean
+      val stepUpProofs = pigeonVar_list[8] as List<String>
+      val linkableSocialProviders = pigeonVar_list[9] as List<LinkableSocialProviderMessage>
+      return AccountSecurityMessage(twoStepEnabled, recoveryCodesRemaining, canAddSecondFactor, secondFactorKinds, canAddSignInPasskey, canSetPassword, canChangePassword, canChangeEmail, stepUpProofs, linkableSocialProviders)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      twoStepEnabled,
+      recoveryCodesRemaining,
+      canAddSecondFactor,
+      secondFactorKinds,
+      canAddSignInPasskey,
+      canSetPassword,
+      canChangePassword,
+      canChangeEmail,
+      stepUpProofs,
+      linkableSocialProviders,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AccountSecurityMessage
+    return MessagesPigeonUtils.deepEquals(this.twoStepEnabled, other.twoStepEnabled) && MessagesPigeonUtils.deepEquals(this.recoveryCodesRemaining, other.recoveryCodesRemaining) && MessagesPigeonUtils.deepEquals(this.canAddSecondFactor, other.canAddSecondFactor) && MessagesPigeonUtils.deepEquals(this.secondFactorKinds, other.secondFactorKinds) && MessagesPigeonUtils.deepEquals(this.canAddSignInPasskey, other.canAddSignInPasskey) && MessagesPigeonUtils.deepEquals(this.canSetPassword, other.canSetPassword) && MessagesPigeonUtils.deepEquals(this.canChangePassword, other.canChangePassword) && MessagesPigeonUtils.deepEquals(this.canChangeEmail, other.canChangeEmail) && MessagesPigeonUtils.deepEquals(this.stepUpProofs, other.stepUpProofs) && MessagesPigeonUtils.deepEquals(this.linkableSocialProviders, other.linkableSocialProviders)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.twoStepEnabled)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.recoveryCodesRemaining)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.canAddSecondFactor)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.secondFactorKinds)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.canAddSignInPasskey)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.canSetPassword)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.canChangePassword)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.canChangeEmail)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.stepUpProofs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.linkableSocialProviders)
+    return result
+  }
+  override fun toString(): String {
+    return "AccountSecurityMessage(twoStepEnabled=$twoStepEnabled, recoveryCodesRemaining=$recoveryCodesRemaining, canAddSecondFactor=$canAddSecondFactor, secondFactorKinds=$secondFactorKinds, canAddSignInPasskey=$canAddSignInPasskey, canSetPassword=$canSetPassword, canChangePassword=$canChangePassword, canChangeEmail=$canChangeEmail, stepUpProofs=$stepUpProofs, linkableSocialProviders=$linkableSocialProviders)"
+  }
+}
+
+/**
+ * `LinkableSocialProvider`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class LinkableSocialProviderMessage (
+  val slug: String,
+  val kind: String,
+  val label: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): LinkableSocialProviderMessage {
+      val slug = pigeonVar_list[0] as String
+      val kind = pigeonVar_list[1] as String
+      val label = pigeonVar_list[2] as String
+      return LinkableSocialProviderMessage(slug, kind, label)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      slug,
+      kind,
+      label,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as LinkableSocialProviderMessage
+    return MessagesPigeonUtils.deepEquals(this.slug, other.slug) && MessagesPigeonUtils.deepEquals(this.kind, other.kind) && MessagesPigeonUtils.deepEquals(this.label, other.label)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.slug)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.kind)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.label)
+    return result
+  }
+  override fun toString(): String {
+    return "LinkableSocialProviderMessage(slug=$slug, kind=$kind, label=$label)"
+  }
+}
+
+/**
+ * `AccountSession`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AccountSessionMessage (
+  val id: String,
+  val ipAddress: String? = null,
+  val userAgent: String? = null,
+  val isCurrent: Boolean,
+  val createdAt: String,
+  val expiresAt: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AccountSessionMessage {
+      val id = pigeonVar_list[0] as String
+      val ipAddress = pigeonVar_list[1] as String?
+      val userAgent = pigeonVar_list[2] as String?
+      val isCurrent = pigeonVar_list[3] as Boolean
+      val createdAt = pigeonVar_list[4] as String
+      val expiresAt = pigeonVar_list[5] as String
+      return AccountSessionMessage(id, ipAddress, userAgent, isCurrent, createdAt, expiresAt)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      ipAddress,
+      userAgent,
+      isCurrent,
+      createdAt,
+      expiresAt,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AccountSessionMessage
+    return MessagesPigeonUtils.deepEquals(this.id, other.id) && MessagesPigeonUtils.deepEquals(this.ipAddress, other.ipAddress) && MessagesPigeonUtils.deepEquals(this.userAgent, other.userAgent) && MessagesPigeonUtils.deepEquals(this.isCurrent, other.isCurrent) && MessagesPigeonUtils.deepEquals(this.createdAt, other.createdAt) && MessagesPigeonUtils.deepEquals(this.expiresAt, other.expiresAt)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.id)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.ipAddress)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.userAgent)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isCurrent)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.createdAt)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.expiresAt)
+    return result
+  }
+  override fun toString(): String {
+    return "AccountSessionMessage(id=$id, ipAddress=$ipAddress, userAgent=$userAgent, isCurrent=$isCurrent, createdAt=$createdAt, expiresAt=$expiresAt)"
+  }
+}
+
+/**
+ * `PageInfo`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PageInfoMessage (
+  val page: Long,
+  val take: Long,
+  val itemCount: Long,
+  val pageCount: Long,
+  val hasPreviousPage: Boolean,
+  val hasNextPage: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PageInfoMessage {
+      val page = pigeonVar_list[0] as Long
+      val take = pigeonVar_list[1] as Long
+      val itemCount = pigeonVar_list[2] as Long
+      val pageCount = pigeonVar_list[3] as Long
+      val hasPreviousPage = pigeonVar_list[4] as Boolean
+      val hasNextPage = pigeonVar_list[5] as Boolean
+      return PageInfoMessage(page, take, itemCount, pageCount, hasPreviousPage, hasNextPage)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      page,
+      take,
+      itemCount,
+      pageCount,
+      hasPreviousPage,
+      hasNextPage,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PageInfoMessage
+    return MessagesPigeonUtils.deepEquals(this.page, other.page) && MessagesPigeonUtils.deepEquals(this.take, other.take) && MessagesPigeonUtils.deepEquals(this.itemCount, other.itemCount) && MessagesPigeonUtils.deepEquals(this.pageCount, other.pageCount) && MessagesPigeonUtils.deepEquals(this.hasPreviousPage, other.hasPreviousPage) && MessagesPigeonUtils.deepEquals(this.hasNextPage, other.hasNextPage)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.page)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.take)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.itemCount)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.pageCount)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.hasPreviousPage)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.hasNextPage)
+    return result
+  }
+  override fun toString(): String {
+    return "PageInfoMessage(page=$page, take=$take, itemCount=$itemCount, pageCount=$pageCount, hasPreviousPage=$hasPreviousPage, hasNextPage=$hasNextPage)"
+  }
+}
+
+/**
+ * `AccountSessionPage`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AccountSessionPageMessage (
+  val sessions: List<AccountSessionMessage>,
+  val pagination: PageInfoMessage
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AccountSessionPageMessage {
+      val sessions = pigeonVar_list[0] as List<AccountSessionMessage>
+      val pagination = pigeonVar_list[1] as PageInfoMessage
+      return AccountSessionPageMessage(sessions, pagination)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      sessions,
+      pagination,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AccountSessionPageMessage
+    return MessagesPigeonUtils.deepEquals(this.sessions, other.sessions) && MessagesPigeonUtils.deepEquals(this.pagination, other.pagination)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.sessions)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.pagination)
+    return result
+  }
+  override fun toString(): String {
+    return "AccountSessionPageMessage(sessions=$sessions, pagination=$pagination)"
+  }
+}
+
+/**
+ * `AccountFactor`, field for field; an open set of values as its raw value.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AccountFactorMessage (
+  val id: String,
+  val type: String,
+  val label: String,
+  val enrolledAt: String,
+  val lastUsedAt: String? = null,
+  val webauthnRpId: String? = null,
+  val secondFactor: Boolean,
+  val allowed: Boolean,
+  val countsAsSecondFactor: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AccountFactorMessage {
+      val id = pigeonVar_list[0] as String
+      val type = pigeonVar_list[1] as String
+      val label = pigeonVar_list[2] as String
+      val enrolledAt = pigeonVar_list[3] as String
+      val lastUsedAt = pigeonVar_list[4] as String?
+      val webauthnRpId = pigeonVar_list[5] as String?
+      val secondFactor = pigeonVar_list[6] as Boolean
+      val allowed = pigeonVar_list[7] as Boolean
+      val countsAsSecondFactor = pigeonVar_list[8] as Boolean
+      return AccountFactorMessage(id, type, label, enrolledAt, lastUsedAt, webauthnRpId, secondFactor, allowed, countsAsSecondFactor)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      type,
+      label,
+      enrolledAt,
+      lastUsedAt,
+      webauthnRpId,
+      secondFactor,
+      allowed,
+      countsAsSecondFactor,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AccountFactorMessage
+    return MessagesPigeonUtils.deepEquals(this.id, other.id) && MessagesPigeonUtils.deepEquals(this.type, other.type) && MessagesPigeonUtils.deepEquals(this.label, other.label) && MessagesPigeonUtils.deepEquals(this.enrolledAt, other.enrolledAt) && MessagesPigeonUtils.deepEquals(this.lastUsedAt, other.lastUsedAt) && MessagesPigeonUtils.deepEquals(this.webauthnRpId, other.webauthnRpId) && MessagesPigeonUtils.deepEquals(this.secondFactor, other.secondFactor) && MessagesPigeonUtils.deepEquals(this.allowed, other.allowed) && MessagesPigeonUtils.deepEquals(this.countsAsSecondFactor, other.countsAsSecondFactor)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.id)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.type)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.label)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.enrolledAt)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.lastUsedAt)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.webauthnRpId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.secondFactor)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.allowed)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.countsAsSecondFactor)
+    return result
+  }
+  override fun toString(): String {
+    return "AccountFactorMessage(id=$id, type=$type, label=$label, enrolledAt=$enrolledAt, lastUsedAt=$lastUsedAt, webauthnRpId=$webauthnRpId, secondFactor=$secondFactor, allowed=$allowed, countsAsSecondFactor=$countsAsSecondFactor)"
+  }
+}
+
+/**
+ * `EnrolledFactor`, field for field; an open set of values as its raw value.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class EnrolledFactorMessage (
+  val id: String,
+  val type: String,
+  val label: String,
+  val enrolledAt: String,
+  val lastUsedAt: String? = null,
+  val webauthnRpId: String? = null,
+  val secondFactor: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): EnrolledFactorMessage {
+      val id = pigeonVar_list[0] as String
+      val type = pigeonVar_list[1] as String
+      val label = pigeonVar_list[2] as String
+      val enrolledAt = pigeonVar_list[3] as String
+      val lastUsedAt = pigeonVar_list[4] as String?
+      val webauthnRpId = pigeonVar_list[5] as String?
+      val secondFactor = pigeonVar_list[6] as Boolean
+      return EnrolledFactorMessage(id, type, label, enrolledAt, lastUsedAt, webauthnRpId, secondFactor)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      type,
+      label,
+      enrolledAt,
+      lastUsedAt,
+      webauthnRpId,
+      secondFactor,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as EnrolledFactorMessage
+    return MessagesPigeonUtils.deepEquals(this.id, other.id) && MessagesPigeonUtils.deepEquals(this.type, other.type) && MessagesPigeonUtils.deepEquals(this.label, other.label) && MessagesPigeonUtils.deepEquals(this.enrolledAt, other.enrolledAt) && MessagesPigeonUtils.deepEquals(this.lastUsedAt, other.lastUsedAt) && MessagesPigeonUtils.deepEquals(this.webauthnRpId, other.webauthnRpId) && MessagesPigeonUtils.deepEquals(this.secondFactor, other.secondFactor)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.id)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.type)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.label)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.enrolledAt)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.lastUsedAt)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.webauthnRpId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.secondFactor)
+    return result
+  }
+  override fun toString(): String {
+    return "EnrolledFactorMessage(id=$id, type=$type, label=$label, enrolledAt=$enrolledAt, lastUsedAt=$lastUsedAt, webauthnRpId=$webauthnRpId, secondFactor=$secondFactor)"
+  }
+}
+
+/**
+ * `TotpEnrollmentStart`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TotpEnrollmentStartMessage (
+  val enrollmentToken: String,
+  val otpauthUri: String,
+  val manualEntryKey: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TotpEnrollmentStartMessage {
+      val enrollmentToken = pigeonVar_list[0] as String
+      val otpauthUri = pigeonVar_list[1] as String
+      val manualEntryKey = pigeonVar_list[2] as String
+      return TotpEnrollmentStartMessage(enrollmentToken, otpauthUri, manualEntryKey)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      enrollmentToken,
+      otpauthUri,
+      manualEntryKey,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TotpEnrollmentStartMessage
+    return MessagesPigeonUtils.deepEquals(this.enrollmentToken, other.enrollmentToken) && MessagesPigeonUtils.deepEquals(this.otpauthUri, other.otpauthUri) && MessagesPigeonUtils.deepEquals(this.manualEntryKey, other.manualEntryKey)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.enrollmentToken)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.otpauthUri)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.manualEntryKey)
+    return result
+  }
+  override fun toString(): String {
+    return "TotpEnrollmentStartMessage(enrollmentToken=$enrollmentToken, otpauthUri=$otpauthUri, manualEntryKey=$manualEntryKey)"
+  }
+}
+
+/**
+ * `FactorEnrolled`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class FactorEnrolledMessage (
+  val factor: EnrolledFactorMessage,
+  val recoveryCodes: List<String>,
+  val recoveryCodesGeneration: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FactorEnrolledMessage {
+      val factor = pigeonVar_list[0] as EnrolledFactorMessage
+      val recoveryCodes = pigeonVar_list[1] as List<String>
+      val recoveryCodesGeneration = pigeonVar_list[2] as Long
+      return FactorEnrolledMessage(factor, recoveryCodes, recoveryCodesGeneration)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      factor,
+      recoveryCodes,
+      recoveryCodesGeneration,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FactorEnrolledMessage
+    return MessagesPigeonUtils.deepEquals(this.factor, other.factor) && MessagesPigeonUtils.deepEquals(this.recoveryCodes, other.recoveryCodes) && MessagesPigeonUtils.deepEquals(this.recoveryCodesGeneration, other.recoveryCodesGeneration)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.factor)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.recoveryCodes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.recoveryCodesGeneration)
+    return result
+  }
+  override fun toString(): String {
+    return "FactorEnrolledMessage(factor=$factor, recoveryCodes=$recoveryCodes, recoveryCodesGeneration=$recoveryCodesGeneration)"
+  }
+}
+
+/**
+ * `KeyEnrolled`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class KeyEnrolledMessage (
+  val factor: EnrolledFactorMessage,
+  val recoveryCodes: List<String>? = null,
+  val recoveryCodesGeneration: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): KeyEnrolledMessage {
+      val factor = pigeonVar_list[0] as EnrolledFactorMessage
+      val recoveryCodes = pigeonVar_list[1] as List<String>?
+      val recoveryCodesGeneration = pigeonVar_list[2] as Long?
+      return KeyEnrolledMessage(factor, recoveryCodes, recoveryCodesGeneration)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      factor,
+      recoveryCodes,
+      recoveryCodesGeneration,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as KeyEnrolledMessage
+    return MessagesPigeonUtils.deepEquals(this.factor, other.factor) && MessagesPigeonUtils.deepEquals(this.recoveryCodes, other.recoveryCodes) && MessagesPigeonUtils.deepEquals(this.recoveryCodesGeneration, other.recoveryCodesGeneration)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.factor)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.recoveryCodes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.recoveryCodesGeneration)
+    return result
+  }
+  override fun toString(): String {
+    return "KeyEnrolledMessage(factor=$factor, recoveryCodes=$recoveryCodes, recoveryCodesGeneration=$recoveryCodesGeneration)"
+  }
+}
+
+/**
+ * `RecoveryCodes`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class RecoveryCodesMessage (
+  val recoveryCodes: List<String>,
+  val recoveryCodesGeneration: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): RecoveryCodesMessage {
+      val recoveryCodes = pigeonVar_list[0] as List<String>
+      val recoveryCodesGeneration = pigeonVar_list[1] as Long
+      return RecoveryCodesMessage(recoveryCodes, recoveryCodesGeneration)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      recoveryCodes,
+      recoveryCodesGeneration,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as RecoveryCodesMessage
+    return MessagesPigeonUtils.deepEquals(this.recoveryCodes, other.recoveryCodes) && MessagesPigeonUtils.deepEquals(this.recoveryCodesGeneration, other.recoveryCodesGeneration)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.recoveryCodes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.recoveryCodesGeneration)
+    return result
+  }
+  override fun toString(): String {
+    return "RecoveryCodesMessage(recoveryCodes=$recoveryCodes, recoveryCodesGeneration=$recoveryCodesGeneration)"
+  }
+}
+
+/**
+ * `TrustedDevice`, field for field.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TrustedDeviceMessage (
+  val id: String,
+  val environmentId: String,
+  val label: String? = null,
+  val ipAddress: String? = null,
+  val createdAt: String,
+  val lastSeenAt: String,
+  val expiresAt: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TrustedDeviceMessage {
+      val id = pigeonVar_list[0] as String
+      val environmentId = pigeonVar_list[1] as String
+      val label = pigeonVar_list[2] as String?
+      val ipAddress = pigeonVar_list[3] as String?
+      val createdAt = pigeonVar_list[4] as String
+      val lastSeenAt = pigeonVar_list[5] as String
+      val expiresAt = pigeonVar_list[6] as String
+      return TrustedDeviceMessage(id, environmentId, label, ipAddress, createdAt, lastSeenAt, expiresAt)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      environmentId,
+      label,
+      ipAddress,
+      createdAt,
+      lastSeenAt,
+      expiresAt,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TrustedDeviceMessage
+    return MessagesPigeonUtils.deepEquals(this.id, other.id) && MessagesPigeonUtils.deepEquals(this.environmentId, other.environmentId) && MessagesPigeonUtils.deepEquals(this.label, other.label) && MessagesPigeonUtils.deepEquals(this.ipAddress, other.ipAddress) && MessagesPigeonUtils.deepEquals(this.createdAt, other.createdAt) && MessagesPigeonUtils.deepEquals(this.lastSeenAt, other.lastSeenAt) && MessagesPigeonUtils.deepEquals(this.expiresAt, other.expiresAt)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.id)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.environmentId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.label)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.ipAddress)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.createdAt)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.lastSeenAt)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.expiresAt)
+    return result
+  }
+  override fun toString(): String {
+    return "TrustedDeviceMessage(id=$id, environmentId=$environmentId, label=$label, ipAddress=$ipAddress, createdAt=$createdAt, lastSeenAt=$lastSeenAt, expiresAt=$expiresAt)"
+  }
+}
+
+/**
+ * `StepUpHeld`, field for field. The proof itself stays in the native
+ * client.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class StepUpHeldMessage (
+  val expiresAt: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): StepUpHeldMessage {
+      val expiresAt = pigeonVar_list[0] as String
+      return StepUpHeldMessage(expiresAt)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      expiresAt,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as StepUpHeldMessage
+    return MessagesPigeonUtils.deepEquals(this.expiresAt, other.expiresAt)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.expiresAt)
+    return result
+  }
+  override fun toString(): String {
+    return "StepUpHeldMessage(expiresAt=$expiresAt)"
+  }
+}
+
+/**
  * Names to write as one "or" list.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -4206,7 +5021,12 @@ data class FormFormatsMessage (
   val orLists: List<FormListMessage>,
   val numbers: List<Double>,
   /** Days, each as the milliseconds since 1970 to its midnight in UTC. */
-  val days: List<Long>
+  val days: List<Long>,
+  /**
+   * Times, each as the milliseconds since 1970, written as medium dates in
+   * the device's time zone.
+   */
+  val times: List<Long>
 )
  {
   companion object {
@@ -4215,7 +5035,8 @@ data class FormFormatsMessage (
       val orLists = pigeonVar_list[1] as List<FormListMessage>
       val numbers = pigeonVar_list[2] as List<Double>
       val days = pigeonVar_list[3] as List<Long>
-      return FormFormatsMessage(language, orLists, numbers, days)
+      val times = pigeonVar_list[4] as List<Long>
+      return FormFormatsMessage(language, orLists, numbers, days, times)
     }
   }
   fun toList(): List<Any?> {
@@ -4224,6 +5045,7 @@ data class FormFormatsMessage (
       orLists,
       numbers,
       days,
+      times,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -4234,7 +5056,7 @@ data class FormFormatsMessage (
       return true
     }
     val other = other as FormFormatsMessage
-    return MessagesPigeonUtils.deepEquals(this.language, other.language) && MessagesPigeonUtils.deepEquals(this.orLists, other.orLists) && MessagesPigeonUtils.deepEquals(this.numbers, other.numbers) && MessagesPigeonUtils.deepEquals(this.days, other.days)
+    return MessagesPigeonUtils.deepEquals(this.language, other.language) && MessagesPigeonUtils.deepEquals(this.orLists, other.orLists) && MessagesPigeonUtils.deepEquals(this.numbers, other.numbers) && MessagesPigeonUtils.deepEquals(this.days, other.days) && MessagesPigeonUtils.deepEquals(this.times, other.times)
   }
 
   override fun hashCode(): Int {
@@ -4243,10 +5065,11 @@ data class FormFormatsMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.orLists)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.numbers)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.days)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.times)
     return result
   }
   override fun toString(): String {
-    return "FormFormatsMessage(language=$language, orLists=$orLists, numbers=$numbers, days=$days)"
+    return "FormFormatsMessage(language=$language, orLists=$orLists, numbers=$numbers, days=$days, times=$times)"
   }
 }
 
@@ -4259,7 +5082,8 @@ data class FormFormatsMessage (
 data class FormFormattedMessage (
   val orLists: List<String?>,
   val numbers: List<String?>,
-  val days: List<String?>
+  val days: List<String?>,
+  val times: List<String?>
 )
  {
   companion object {
@@ -4267,7 +5091,8 @@ data class FormFormattedMessage (
       val orLists = pigeonVar_list[0] as List<String?>
       val numbers = pigeonVar_list[1] as List<String?>
       val days = pigeonVar_list[2] as List<String?>
-      return FormFormattedMessage(orLists, numbers, days)
+      val times = pigeonVar_list[3] as List<String?>
+      return FormFormattedMessage(orLists, numbers, days, times)
     }
   }
   fun toList(): List<Any?> {
@@ -4275,6 +5100,7 @@ data class FormFormattedMessage (
       orLists,
       numbers,
       days,
+      times,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -4285,7 +5111,7 @@ data class FormFormattedMessage (
       return true
     }
     val other = other as FormFormattedMessage
-    return MessagesPigeonUtils.deepEquals(this.orLists, other.orLists) && MessagesPigeonUtils.deepEquals(this.numbers, other.numbers) && MessagesPigeonUtils.deepEquals(this.days, other.days)
+    return MessagesPigeonUtils.deepEquals(this.orLists, other.orLists) && MessagesPigeonUtils.deepEquals(this.numbers, other.numbers) && MessagesPigeonUtils.deepEquals(this.days, other.days) && MessagesPigeonUtils.deepEquals(this.times, other.times)
   }
 
   override fun hashCode(): Int {
@@ -4293,10 +5119,11 @@ data class FormFormattedMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.orLists)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.numbers)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.days)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.times)
     return result
   }
   override fun toString(): String {
-    return "FormFormattedMessage(orLists=$orLists, numbers=$numbers, days=$days)"
+    return "FormFormattedMessage(orLists=$orLists, numbers=$numbers, days=$days, times=$times)"
   }
 }
 private open class MessagesPigeonCodec : StandardMessageCodec() {
@@ -4644,15 +5471,85 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       197.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FormListMessage.fromList(it)
+          AccountProfileMessage.fromList(it)
         }
       }
       198.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FormFormatsMessage.fromList(it)
+          AccountSecurityMessage.fromList(it)
         }
       }
       199.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          LinkableSocialProviderMessage.fromList(it)
+        }
+      }
+      200.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AccountSessionMessage.fromList(it)
+        }
+      }
+      201.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PageInfoMessage.fromList(it)
+        }
+      }
+      202.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AccountSessionPageMessage.fromList(it)
+        }
+      }
+      203.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AccountFactorMessage.fromList(it)
+        }
+      }
+      204.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          EnrolledFactorMessage.fromList(it)
+        }
+      }
+      205.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TotpEnrollmentStartMessage.fromList(it)
+        }
+      }
+      206.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FactorEnrolledMessage.fromList(it)
+        }
+      }
+      207.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          KeyEnrolledMessage.fromList(it)
+        }
+      }
+      208.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          RecoveryCodesMessage.fromList(it)
+        }
+      }
+      209.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TrustedDeviceMessage.fromList(it)
+        }
+      }
+      210.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          StepUpHeldMessage.fromList(it)
+        }
+      }
+      211.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FormListMessage.fromList(it)
+        }
+      }
+      212.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FormFormatsMessage.fromList(it)
+        }
+      }
+      213.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           FormFormattedMessage.fromList(it)
         }
@@ -4934,16 +5831,72 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(196)
         writeValue(stream, value.toList())
       }
-      is FormListMessage -> {
+      is AccountProfileMessage -> {
         stream.write(197)
         writeValue(stream, value.toList())
       }
-      is FormFormatsMessage -> {
+      is AccountSecurityMessage -> {
         stream.write(198)
         writeValue(stream, value.toList())
       }
-      is FormFormattedMessage -> {
+      is LinkableSocialProviderMessage -> {
         stream.write(199)
+        writeValue(stream, value.toList())
+      }
+      is AccountSessionMessage -> {
+        stream.write(200)
+        writeValue(stream, value.toList())
+      }
+      is PageInfoMessage -> {
+        stream.write(201)
+        writeValue(stream, value.toList())
+      }
+      is AccountSessionPageMessage -> {
+        stream.write(202)
+        writeValue(stream, value.toList())
+      }
+      is AccountFactorMessage -> {
+        stream.write(203)
+        writeValue(stream, value.toList())
+      }
+      is EnrolledFactorMessage -> {
+        stream.write(204)
+        writeValue(stream, value.toList())
+      }
+      is TotpEnrollmentStartMessage -> {
+        stream.write(205)
+        writeValue(stream, value.toList())
+      }
+      is FactorEnrolledMessage -> {
+        stream.write(206)
+        writeValue(stream, value.toList())
+      }
+      is KeyEnrolledMessage -> {
+        stream.write(207)
+        writeValue(stream, value.toList())
+      }
+      is RecoveryCodesMessage -> {
+        stream.write(208)
+        writeValue(stream, value.toList())
+      }
+      is TrustedDeviceMessage -> {
+        stream.write(209)
+        writeValue(stream, value.toList())
+      }
+      is StepUpHeldMessage -> {
+        stream.write(210)
+        writeValue(stream, value.toList())
+      }
+      is FormListMessage -> {
+        stream.write(211)
+        writeValue(stream, value.toList())
+      }
+      is FormFormatsMessage -> {
+        stream.write(212)
+        writeValue(stream, value.toList())
+      }
+      is FormFormattedMessage -> {
+        stream.write(213)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -5414,6 +6367,40 @@ interface CanopyDirectHostApi {
   suspend fun socialSignInUrl(client: Long, provider: String, returnUrl: String, organization: String?, language: String?): String
   suspend fun signInWithSso(client: Long, connectionId: String, type: SsoTypeMessage, returnUrl: String, organization: String?, language: String?): DirectSignInResultMessage
   suspend fun signInWithSocial(client: Long, provider: String, returnUrl: String, organization: String?, language: String?): DirectSignInResultMessage
+  suspend fun getProfile(client: Long): AccountProfileMessage
+  /** `null` as an answer in `profile` clears it. */
+  suspend fun updateProfile(client: Long, firstName: String?, lastName: String?, profile: Map<String, SignupAnswerMessage?>?, version: Long): AccountProfileMessage
+  suspend fun getSecurity(client: Long): AccountSecurityMessage
+  suspend fun changePassword(client: Long, currentPassword: String, newPassword: String)
+  suspend fun setPassword(client: Long, newPassword: String)
+  suspend fun requestEmailChange(client: Long, newEmail: String, currentPassword: String?, language: String?)
+  suspend fun confirmEmailChange(client: Long, code: String)
+  suspend fun listSessions(client: Long, page: Long?, take: Long?): AccountSessionPageMessage
+  suspend fun revokeSession(client: Long, id: String)
+  suspend fun revokeOtherSessions(client: Long): Long
+  suspend fun revokeAllSessions(client: Long)
+  suspend fun listMfaFactors(client: Long): List<AccountFactorMessage>
+  suspend fun startTotpEnrollment(client: Long): TotpEnrollmentStartMessage
+  suspend fun verifyTotpEnrollment(client: Long, enrollmentToken: String, code: String, label: String, language: String?): FactorEnrolledMessage
+  suspend fun removeMfaFactor(client: Long, id: String, language: String?)
+  suspend fun addSecurityKey(client: Long, label: String, language: String?): KeyEnrolledMessage
+  suspend fun addSignInPasskey(client: Long, label: String, language: String?): KeyEnrolledMessage
+  suspend fun regenerateRecoveryCodes(client: Long, language: String?): RecoveryCodesMessage
+  suspend fun listTrustedDevices(client: Long): List<TrustedDeviceMessage>
+  suspend fun revokeTrustedDevice(client: Long, id: String)
+  suspend fun revokeAllTrustedDevices(client: Long)
+  suspend fun stepUpWithTotp(client: Long, code: String): StepUpHeldMessage
+  suspend fun stepUpWithRecoveryCode(client: Long, code: String): StepUpHeldMessage
+  suspend fun stepUpWithPassword(client: Long, password: String): StepUpHeldMessage
+  suspend fun sendStepUpEmailCode(client: Long, language: String?)
+  suspend fun stepUpWithEmailCode(client: Long, code: String): StepUpHeldMessage
+  suspend fun stepUpWithPasskey(client: Long): StepUpHeldMessage
+  suspend fun hasStepUp(client: Long): Boolean
+  suspend fun clearStepUp(client: Long)
+  suspend fun listLinkedAccounts(client: Long): List<LinkedAccountMessage>
+  suspend fun unlinkSocialAccount(client: Long, id: String, currentPassword: String?)
+  suspend fun socialLinkUrl(client: Long, provider: String, returnUrl: String, currentPassword: String?): String
+  suspend fun linkSocialAccount(client: Long, provider: String, returnUrl: String, currentPassword: String?): DirectSignInResultMessage
 
   companion object {
     /** The codec used by CanopyDirectHostApi. */
@@ -6438,6 +7425,684 @@ interface CanopyDirectHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.signInWithSocial(clientArg, providerArg, returnUrlArg, organizationArg, languageArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getProfile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getProfile(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.updateProfile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val firstNameArg = args[1] as String?
+            val lastNameArg = args[2] as String?
+            val profileArg = args[3] as Map<String, SignupAnswerMessage?>?
+            val versionArg = args[4] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.updateProfile(clientArg, firstNameArg, lastNameArg, profileArg, versionArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getSecurity$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getSecurity(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.changePassword$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val currentPasswordArg = args[1] as String
+            val newPasswordArg = args[2] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.changePassword(clientArg, currentPasswordArg, newPasswordArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.setPassword$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val newPasswordArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setPassword(clientArg, newPasswordArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestEmailChange$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val newEmailArg = args[1] as String
+            val currentPasswordArg = args[2] as String?
+            val languageArg = args[3] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.requestEmailChange(clientArg, newEmailArg, currentPasswordArg, languageArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.confirmEmailChange$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val codeArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.confirmEmailChange(clientArg, codeArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listSessions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val pageArg = args[1] as Long?
+            val takeArg = args[2] as Long?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.listSessions(clientArg, pageArg, takeArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeSession$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val idArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.revokeSession(clientArg, idArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeOtherSessions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.revokeOtherSessions(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeAllSessions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.revokeAllSessions(clientArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listMfaFactors$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.listMfaFactors(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.startTotpEnrollment$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startTotpEnrollment(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyTotpEnrollment$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val enrollmentTokenArg = args[1] as String
+            val codeArg = args[2] as String
+            val labelArg = args[3] as String
+            val languageArg = args[4] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.verifyTotpEnrollment(clientArg, enrollmentTokenArg, codeArg, labelArg, languageArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.removeMfaFactor$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val idArg = args[1] as String
+            val languageArg = args[2] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.removeMfaFactor(clientArg, idArg, languageArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.addSecurityKey$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val labelArg = args[1] as String
+            val languageArg = args[2] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.addSecurityKey(clientArg, labelArg, languageArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.addSignInPasskey$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val labelArg = args[1] as String
+            val languageArg = args[2] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.addSignInPasskey(clientArg, labelArg, languageArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.regenerateRecoveryCodes$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val languageArg = args[1] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.regenerateRecoveryCodes(clientArg, languageArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listTrustedDevices$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.listTrustedDevices(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeTrustedDevice$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val idArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.revokeTrustedDevice(clientArg, idArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeAllTrustedDevices$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.revokeAllTrustedDevices(clientArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithTotp$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val codeArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.stepUpWithTotp(clientArg, codeArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithRecoveryCode$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val codeArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.stepUpWithRecoveryCode(clientArg, codeArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithPassword$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val passwordArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.stepUpWithPassword(clientArg, passwordArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.sendStepUpEmailCode$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val languageArg = args[1] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.sendStepUpEmailCode(clientArg, languageArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithEmailCode$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val codeArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.stepUpWithEmailCode(clientArg, codeArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithPasskey$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.stepUpWithPasskey(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.hasStepUp$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.hasStepUp(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.clearStepUp$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.clearStepUp(clientArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listLinkedAccounts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.listLinkedAccounts(clientArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.unlinkSocialAccount$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val idArg = args[1] as String
+            val currentPasswordArg = args[2] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.unlinkSocialAccount(clientArg, idArg, currentPasswordArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.socialLinkUrl$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val providerArg = args[1] as String
+            val returnUrlArg = args[2] as String
+            val currentPasswordArg = args[3] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.socialLinkUrl(clientArg, providerArg, returnUrlArg, currentPasswordArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.linkSocialAccount$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as Long
+            val providerArg = args[1] as String
+            val returnUrlArg = args[2] as String
+            val currentPasswordArg = args[3] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.linkSocialAccount(clientArg, providerArg, returnUrlArg, currentPasswordArg))
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

@@ -81,8 +81,8 @@ internal object DirectCases {
      */
     private val CAPABILITIES = setOf("body_refresh_token", "native_form")
 
-    /** The calls of the Direct client the bridge does not carry: the account calls. */
-    private val NOT_BRIDGED = setOf("revoke_all_sessions", "revoke_all_trusted_devices", "get_css")
+    /** The calls of the Direct client the bridge does not carry: the web form's stylesheet. */
+    private val NOT_BRIDGED = setOf("get_css")
 
     val bundle: Any? by lazy {
         val stream = javaClass.classLoader?.getResourceAsStream("direct-conformance.json")
@@ -321,6 +321,8 @@ private class BridgeReplay(private val testCase: Any?) {
                 "get_text" -> calls.getText(text("language"), text("form")).caseJson()
                 "get_theme" -> calls.getTheme().caseJson()
                 "resolve_sso" -> calls.resolveSso(required("email")).caseJson()
+                "revoke_all_sessions" -> calls.revokeAllSessions().let { null }
+                "revoke_all_trusted_devices" -> calls.revokeAllTrustedDevices().let { null }
                 else -> {
                     world.problem("the replay does not know the call ${call["name"]}")
                     null

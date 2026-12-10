@@ -37,7 +37,7 @@ Future<Drawn> drawScreen(
   double width = 390,
   double height = 3200,
   int focusRequest = 0,
-  CanopySignInLayout layout = CanopySignInLayout.automatic,
+  CanopyFormLayout layout = CanopyFormLayout.automatic,
 }) async {
   final drawn = Drawn();
 
@@ -136,6 +136,16 @@ void expectDrawn(
 
   void link(LinkBlock link) => named(link.accessibilityLabel);
 
+  if (content.back case final back?) {
+    link(back);
+  }
+
+  if (content.tabs case final tabs?) {
+    for (final tab in tabs.tabs) {
+      named(tab.label);
+    }
+  }
+
   List<Block> shown(List<Block> blocks) => [
     for (final block in blocks)
       ...switch (block) {
@@ -144,6 +154,9 @@ void expectDrawn(
           if (isOpen) ...shown(blocks),
         ],
         GroupBlock(:final blocks) => shown(blocks),
+        SectionBlock(:final blocks) => [block, ...shown(blocks)],
+        FieldsetBlock(:final blocks) => [block, ...shown(blocks)],
+        BodyBlock(:final blocks) => shown(blocks),
         PairBlock(:final start, :final end) => [start, end],
         _ => [block],
       },
@@ -232,6 +245,73 @@ void expectDrawn(
           named(message.text);
         case DisclosureBlock(:final title):
           named(title);
+        case SectionBlock(:final title, :final detail, :final badge):
+          words(title);
+
+          if (detail != null) {
+            words(detail);
+          }
+
+          if (badge != null) {
+            words(badge.text);
+          }
+        case RowsBlock(:final rows, :final footer):
+          for (final row in rows) {
+            words(row.title);
+
+            if (row.detail case final detail?) {
+              words(detail);
+            }
+
+            for (final badge in row.badges) {
+              words(badge.text);
+            }
+
+            switch (row.action) {
+              case RowButton(:final label) ||
+                  RowLink(:final label) ||
+                  RowMenu(:final label):
+                named(label);
+              case null:
+                break;
+            }
+          }
+
+          for (final action in footer?.actions ?? const <SectionButton>[]) {
+            named(action.label);
+          }
+        case EmptyStateBlock(:final title, :final detail, :final action):
+          words(title);
+
+          if (detail != null) {
+            words(detail);
+          }
+
+          if (action != null) {
+            named(action.label);
+          }
+        case SaveBarBlock(:final note, :final discard, :final save):
+          words(note);
+
+          for (final button in [?discard, ?save]) {
+            named(
+              button.busy
+                  ? button.busyLabel ?? button.label
+                  : button.accessibilityLabel,
+            );
+          }
+        case DetailBlock(:final text) || HintBlock(:final text):
+          words(text);
+        case FieldsetBlock(:final legend):
+          words(legend);
+        case RadioChoicesBlock(:final items):
+          for (final item in items) {
+            named(item.text);
+          }
+        case ChoiceBlock(:final title):
+          named(title);
+        case BodyBlock():
+          break;
       }
     }
   }

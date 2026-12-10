@@ -151,7 +151,41 @@ abstract final class FormIcons {
         '10l-3.5-3.5M16 10H8',
       ),
     ],
+    FormIcon.shield => const [
+      MarkLine(_shieldOutline),
+      MarkLine('M7.3 10l1.9 1.9 3.6-3.8'),
+    ],
+    FormIcon.shieldOff => const [
+      MarkLine(_shieldOutline),
+      MarkLine('M8 8l4 4M12 8l-4 4'),
+    ],
+    FormIcon.laptop => [
+      MarkLine(_rect(4, 4.5, 12, 8.5, 1.5)),
+      const MarkLine('M2.5 15.5h15'),
+    ],
+    FormIcon.question => const [
+      MarkRing(10, 10, 7.6),
+      MarkLine('M7.9 7.8a2.2 2.2 0 014.2.9c0 1.5-2.1 1.8-2.1 3M10 14.1v.1'),
+    ],
+    FormIcon.codes => [
+      MarkLine(_rect(3, 4, 14, 12, 2)),
+      const MarkLine('M6.5 8h7M6.5 12h4'),
+    ],
+    FormIcon.plus => const [MarkLine('M10 4.5v11M4.5 10h11')],
+    // The web form fills these three dots rather than stroking them.
+    FormIcon.more => const [
+      MarkDot(5, 10, 1.5),
+      MarkDot(10, 10, 1.5),
+      MarkDot(15, 10, 1.5),
+    ],
   };
+
+  static const String _shieldOutline =
+      'M10 2.8l6 2.3v4.4c0 3.8-2.6 6.4-6 7.7-3.4-1.3-6-3.9-6-7.7V5.1z';
+
+  /// The chevron that leads onward from a choice (`chevronRight`), mirrored
+  /// in a right-to-left language.
+  static const List<MarkShape> chevronForward = [MarkLine('M8 5l5 5-5 5')];
 
   /// The chevron that ends a dropdown (`chevronDown`).
   static const List<MarkShape> chevronDown = [

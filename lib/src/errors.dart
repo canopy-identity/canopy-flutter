@@ -55,7 +55,8 @@ sealed class CanopyException implements Exception {
 /// `captcha_unsupported` (a CAPTCHA challenge the client cannot answer),
 /// `passkey_cancelled` (the person dismissed the passkey or security key
 /// prompt, or no key on the device answers it) and `passkey_failed` (the
-/// device could not run the passkey ceremony).
+/// device could not run the passkey ceremony). A refusal with the code
+/// `version_mismatch` is thrown as [CanopyVersionMismatchException].
 final class CanopyRefusedException extends CanopyException {
   /// A refusal with [code], and what else the answer gave.
   const CanopyRefusedException({
@@ -92,6 +93,27 @@ final class CanopyRefusedException extends CanopyException {
 
     return 'CanopyRefusedException: $code$detail$suffix';
   }
+}
+
+/// The record changed since it was read: Canopy refused a save sent with the
+/// version read before (`409`, the code `version_mismatch`), such as
+/// `CanopyDirectClient.updateProfile`'s. Read the record again and apply the
+/// change to what it says now. It carries nothing more to read.
+final class CanopyVersionMismatchException extends CanopyRefusedException {
+  /// A refused save, with what else the answer gave.
+  const CanopyVersionMismatchException({
+    super.description,
+    super.status,
+    super.retryAfterSeconds,
+  }) : super(code: versionMismatchCode);
+
+  /// The code Canopy gives a version mismatch.
+  static const String versionMismatchCode = 'version_mismatch';
+
+  @override
+  String toString() =>
+      'CanopyVersionMismatchException: the record changed since it was read'
+      '${status == null ? '' : ' ($status)'}';
 }
 
 /// No answer could be read from [url]: the request failed, or a successful
@@ -145,6 +167,13 @@ final class CanopyUnsupportedRedirectException extends CanopyException {
 /// The exception a native error message describes.
 CanopyException exceptionOf(ErrorMessage message) {
   switch (message.kind) {
+    case ErrorKind.refused
+        when message.code == CanopyVersionMismatchException.versionMismatchCode:
+      return CanopyVersionMismatchException(
+        description: message.detail,
+        status: message.status,
+        retryAfterSeconds: message.retryAfterSeconds,
+      );
     case ErrorKind.refused:
       return CanopyRefusedException(
         code: message.code ?? 'server_error',

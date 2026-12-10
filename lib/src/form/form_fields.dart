@@ -18,6 +18,8 @@ class FormFields extends FormValue {
     this.factorLabel = '',
     this.rememberDevice = false,
     this.acknowledged = false,
+    this.currentPassword = '',
+    this.includeThisDevice = false,
   });
 
   /// What a ticked sign-up checkbox holds.
@@ -54,6 +56,13 @@ class FormFields extends FormValue {
   /// The recovery codes' acknowledgement is ticked.
   final bool acknowledged;
 
+  /// The password the person holds now, which a change form asks for beside
+  /// a new one.
+  final String currentPassword;
+
+  /// "Sign out this device too" is ticked.
+  final bool includeThisDevice;
+
   /// The value typed into the field [key].
   String operator [](FieldKey key) => switch (key) {
     FieldName.email => email,
@@ -65,6 +74,8 @@ class FormFields extends FormValue {
     FieldName.factorLabel => factorLabel,
     FieldName.acknowledgement => acknowledged ? ticked : '',
     FieldName.rememberDevice => rememberDevice ? ticked : '',
+    FieldName.currentPassword => currentPassword,
+    FieldName.includeThisDevice => includeThisDevice ? ticked : '',
     ProfileField(:final key) => profile[key] ?? '',
   };
 
@@ -82,6 +93,8 @@ class FormFields extends FormValue {
     FieldName.factorLabel => copyWith(factorLabel: value),
     FieldName.acknowledgement => copyWith(acknowledged: value == ticked),
     FieldName.rememberDevice => copyWith(rememberDevice: value == ticked),
+    FieldName.currentPassword => copyWith(currentPassword: value),
+    FieldName.includeThisDevice => copyWith(includeThisDevice: value == ticked),
     ProfileField(:final key) => copyWith(profile: {...profile, key: value}),
   };
 
@@ -97,6 +110,8 @@ class FormFields extends FormValue {
     String? factorLabel,
     bool? rememberDevice,
     bool? acknowledged,
+    String? currentPassword,
+    bool? includeThisDevice,
   }) => FormFields(
     email: email ?? this.email,
     password: password ?? this.password,
@@ -108,6 +123,8 @@ class FormFields extends FormValue {
     factorLabel: factorLabel ?? this.factorLabel,
     rememberDevice: rememberDevice ?? this.rememberDevice,
     acknowledged: acknowledged ?? this.acknowledged,
+    currentPassword: currentPassword ?? this.currentPassword,
+    includeThisDevice: includeThisDevice ?? this.includeThisDevice,
   );
 
   /// The values that survive the screen being drawn again after an answer:
@@ -117,7 +134,8 @@ class FormFields extends FormValue {
 
   /// The passwords alone: a refusal that is not about the code leaves the
   /// code typed.
-  FormFields forgetPasswords() => copyWith(password: '', confirmPassword: '');
+  FormFields forgetPasswords() =>
+      copyWith(currentPassword: '', password: '', confirmPassword: '');
 
   /// Everything but the address, for a new screen.
   FormFields keepOnlyEmail() => FormFields(email: email);
@@ -134,13 +152,16 @@ class FormFields extends FormValue {
     factorLabel,
     rememberDevice,
     acknowledged,
+    currentPassword,
+    includeThisDevice,
   ];
 
   @override
   String toString() =>
       'FormFields(email: $email, firstName: $firstName, lastName: $lastName, '
       'profile: $profile, factorLabel: $factorLabel, '
-      'rememberDevice: $rememberDevice, acknowledged: $acknowledged)';
+      'rememberDevice: $rememberDevice, acknowledged: $acknowledged, '
+      'includeThisDevice: $includeThisDevice)';
 }
 
 /// What the form is doing while a request is out: the action pressed, and

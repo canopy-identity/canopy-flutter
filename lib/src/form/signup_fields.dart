@@ -20,6 +20,7 @@ class LocalizedField extends FormValue {
     required this.type,
     required this.required,
     required this.personCanSee,
+    this.personCanEdit = true,
     required this.maxLength,
     required this.min,
     required this.max,
@@ -28,6 +29,23 @@ class LocalizedField extends FormValue {
     required this.patternMessage,
     required this.choices,
   });
+
+  /// A name as the profile asks it: required only where the Environment's
+  /// [list] holds it so.
+  factory LocalizedField.name(String key, List<CanopySignupField> list) =>
+      LocalizedField(
+        key: key,
+        type: CanopySignupFieldType.builtIn,
+        required: list.any((field) => field.key == key && field.required),
+        personCanSee: true,
+        maxLength: null,
+        min: null,
+        max: null,
+        label: '',
+        helpText: null,
+        patternMessage: null,
+        choices: const [],
+      );
 
   /// [field] in the language [words] holds.
   factory LocalizedField.of(CanopySignupField field, Words words) {
@@ -43,6 +61,7 @@ class LocalizedField extends FormValue {
       type: field.type,
       required: field.required,
       personCanSee: field.personCanSee ?? false,
+      personCanEdit: field.personCanEdit ?? false,
       maxLength: field.maxLength,
       min: field.min,
       max: field.max,
@@ -80,6 +99,9 @@ class LocalizedField extends FormValue {
   /// The person is asked it.
   final bool personCanSee;
 
+  /// The person may change their answer once given.
+  final bool personCanEdit;
+
   /// The longest answer it takes.
   final int? maxLength;
 
@@ -114,6 +136,7 @@ class LocalizedField extends FormValue {
     type,
     required,
     personCanSee,
+    personCanEdit,
     maxLength,
     min,
     max,
@@ -133,6 +156,7 @@ class AskedFields extends FormValue {
     required this.blocks,
     required this.summary,
     required this.refused,
+    this.refusedItems = const [],
     required this.stray,
     required this.opening,
   });
@@ -146,6 +170,9 @@ class AskedFields extends FormValue {
 
   /// The refused fields, in the list's order.
   final List<FieldKey> refused;
+
+  /// The refused fields as the list of them names each.
+  final List<ErrorSummaryItem> refusedItems;
 
   /// A refusal named a field this form does not draw.
   final bool stray;
@@ -166,7 +193,14 @@ class AskedFields extends FormValue {
   }
 
   @override
-  List<Object?> get props => [blocks, summary, refused, stray, opening];
+  List<Object?> get props => [
+    blocks,
+    summary,
+    refused,
+    refusedItems,
+    stray,
+    opening,
+  ];
 }
 
 /// How a form asks the Environment's sign-up fields.
@@ -187,10 +221,36 @@ extension SignupFields on Describing {
     required FieldBlock? password,
     FieldBlock? confirm,
     required FormAction submit,
+  }) => askLocalized(
+    [for (final field in list) LocalizedField.of(field, words)],
+    problems,
+    first,
+    last,
+    email: email,
+    password: password,
+    confirm: confirm,
+    submit: submit,
+  );
+
+  /// The fields of [localized] a form asks, as [askFields] draws them.
+  ///
+  /// With [locked], the line under a field the person sees and may not
+  /// change, such a field is drawn read-only, showing its answer in
+  /// [values], by key, as the controls hold them. [nameMaxLength] is the most
+  /// characters a name takes.
+  AskedFields askLocalized(
+    List<LocalizedField> localized,
+    List<CanopySignupFieldProblem> problems,
+    String first,
+    String last, {
+    FieldBlock? email,
+    FieldBlock? password,
+    FieldBlock? confirm,
+    FormAction? submit,
+    String? locked,
+    Map<String, String> values = const {},
+    int? nameMaxLength,
   }) {
-    final localized = [
-      for (final field in list) LocalizedField.of(field, words),
-    ];
     final errors = <String, String>{};
 
     for (final problem in problems) {
@@ -238,11 +298,17 @@ extension SignupFields on Describing {
         continue;
       }
 
-      final made = _control(asked, errors[asked.key], first, last, submit);
+      var made = _control(asked, errors[asked.key], first, last, submit);
+
+      if (asked.isBuiltIn) {
+        made = made.copyWith(maxLength: nameMaxLength);
+      } else if (locked != null && !asked.personCanEdit) {
+        made = _lockedControl(made, asked, values[asked.key] ?? '', locked);
+      }
 
       drawn.add((asked.key, made));
 
-      if (made.control != PlainControl.checkbox) {
+      if (made.control != PlainControl.checkbox && !made.readOnly) {
         opening ??= made.key;
       }
 
@@ -264,10 +330,65 @@ extension SignupFields on Describing {
           ? ErrorSummaryBlock(t(WordingKey.fieldsSummary), refused)
           : null,
       refused: [for (final item in refused) item.field],
+      refusedItems: refused,
       stray: problems.any((it) => !errors.containsKey(it.key)),
       opening: opening,
     );
   }
+
+  /// A field the person sees and may not change: its answer read-only, with
+  /// the line saying who may change it, required of nobody; a choice shows
+  /// as the words it is offered under.
+  SignupFieldBlock _lockedControl(
+    SignupFieldBlock made,
+    LocalizedField asked,
+    String value,
+    String locked,
+  ) {
+    final dropdown = made.control is DropdownControl;
+    final held = made.copyWith(
+      readOnly: true,
+      locked: locked,
+      optional: null,
+      required: false,
+      error: null,
+      count: null,
+      note: null,
+      shown: dropdown
+          ? asked.choices
+                    .where((choice) => choice.value == value)
+                    .firstOrNull
+                    ?.label ??
+                value
+          : value,
+      accessibilityLabel: asked.type == CanopySignupFieldType.checkbox
+          ? labelText(asked.label)
+          : asked.label,
+      accessibilityHint: Screens.described([asked.helpText, locked]),
+    );
+
+    // A choice shows as words in a field, as the web form draws it
+    // read-only.
+    return dropdown
+        ? held.copyWith(control: PlainControl.text, role: FieldRole.text)
+        : held;
+  }
+
+  /// A name read-only, as the profile shows a name the person may not
+  /// change.
+  SignupFieldBlock readOnlyName(FieldKey key, String label, String value) =>
+      SignupFieldBlock(
+        key: key,
+        role: key == FieldName.firstName
+            ? FieldRole.givenName
+            : FieldRole.familyName,
+        control: PlainControl.text,
+        label: label,
+        required: false,
+        readOnly: true,
+        shown: value,
+        accessibilityLabel: label,
+      );
 
   /// One field as the control its type takes; a name as a text field.
   SignupFieldBlock _control(
@@ -275,7 +396,7 @@ extension SignupFields on Describing {
     String? error,
     String first,
     String last,
-    FormAction submit,
+    FormAction? submit,
   ) {
     final optional = asked.required ? null : t(WordingKey.commonOptional);
 

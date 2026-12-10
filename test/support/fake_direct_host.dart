@@ -423,4 +423,190 @@ class FakeDirectHost extends CanopyDirectHostApi {
     organization,
     language,
   ]);
+
+  @override
+  Future<AccountProfileMessage> getProfile(int client) =>
+      _answer('getProfile', [client]);
+
+  @override
+  Future<AccountProfileMessage> updateProfile(
+    int client,
+    String? firstName,
+    String? lastName,
+    Map<String, SignupAnswerMessage?>? profile,
+    int version,
+  ) =>
+      _answer('updateProfile', [client, firstName, lastName, profile, version]);
+
+  @override
+  Future<AccountSecurityMessage> getSecurity(int client) =>
+      _answer('getSecurity', [client]);
+
+  @override
+  Future<void> changePassword(
+    int client,
+    String currentPassword,
+    String newPassword,
+  ) => _answer('changePassword', [client, currentPassword, newPassword]);
+
+  @override
+  Future<void> setPassword(int client, String newPassword) =>
+      _answer('setPassword', [client, newPassword]);
+
+  @override
+  Future<void> requestEmailChange(
+    int client,
+    String newEmail,
+    String? currentPassword,
+    String? language,
+  ) => _answer('requestEmailChange', [
+    client,
+    newEmail,
+    currentPassword,
+    language,
+  ]);
+
+  @override
+  Future<void> confirmEmailChange(int client, String code) =>
+      _answer('confirmEmailChange', [client, code]);
+
+  @override
+  Future<AccountSessionPageMessage> listSessions(
+    int client,
+    int? page,
+    int? take,
+  ) => _answer('listSessions', [client, page, take]);
+
+  @override
+  Future<void> revokeSession(int client, String id) =>
+      _answer('revokeSession', [client, id]);
+
+  @override
+  Future<int> revokeOtherSessions(int client) =>
+      _answer('revokeOtherSessions', [client]);
+
+  @override
+  Future<void> revokeAllSessions(int client) =>
+      _answer('revokeAllSessions', [client]);
+
+  @override
+  Future<List<AccountFactorMessage>> listMfaFactors(int client) =>
+      _answer('listMfaFactors', [client]);
+
+  @override
+  Future<TotpEnrollmentStartMessage> startTotpEnrollment(int client) =>
+      _answer('startTotpEnrollment', [client]);
+
+  @override
+  Future<FactorEnrolledMessage> verifyTotpEnrollment(
+    int client,
+    String enrollmentToken,
+    String code,
+    String label,
+    String? language,
+  ) => _answer('verifyTotpEnrollment', [
+    client,
+    enrollmentToken,
+    code,
+    label,
+    language,
+  ]);
+
+  @override
+  Future<void> removeMfaFactor(int client, String id, String? language) =>
+      _answer('removeMfaFactor', [client, id, language]);
+
+  @override
+  Future<KeyEnrolledMessage> addSecurityKey(
+    int client,
+    String label,
+    String? language,
+  ) => _answer('addSecurityKey', [client, label, language]);
+
+  @override
+  Future<KeyEnrolledMessage> addSignInPasskey(
+    int client,
+    String label,
+    String? language,
+  ) => _answer('addSignInPasskey', [client, label, language]);
+
+  @override
+  Future<RecoveryCodesMessage> regenerateRecoveryCodes(
+    int client,
+    String? language,
+  ) => _answer('regenerateRecoveryCodes', [client, language]);
+
+  @override
+  Future<List<TrustedDeviceMessage>> listTrustedDevices(int client) =>
+      _answer('listTrustedDevices', [client]);
+
+  @override
+  Future<void> revokeTrustedDevice(int client, String id) =>
+      _answer('revokeTrustedDevice', [client, id]);
+
+  @override
+  Future<void> revokeAllTrustedDevices(int client) =>
+      _answer('revokeAllTrustedDevices', [client]);
+
+  @override
+  Future<StepUpHeldMessage> stepUpWithTotp(int client, String code) =>
+      _answer('stepUpWithTotp', [client, code]);
+
+  @override
+  Future<StepUpHeldMessage> stepUpWithRecoveryCode(int client, String code) =>
+      _answer('stepUpWithRecoveryCode', [client, code]);
+
+  @override
+  Future<StepUpHeldMessage> stepUpWithPassword(int client, String password) =>
+      _answer('stepUpWithPassword', [client, password]);
+
+  @override
+  Future<void> sendStepUpEmailCode(int client, String? language) =>
+      _answer('sendStepUpEmailCode', [client, language]);
+
+  @override
+  Future<StepUpHeldMessage> stepUpWithEmailCode(int client, String code) =>
+      _answer('stepUpWithEmailCode', [client, code]);
+
+  @override
+  Future<StepUpHeldMessage> stepUpWithPasskey(int client) =>
+      _answer('stepUpWithPasskey', [client]);
+
+  @override
+  Future<bool> hasStepUp(int client) => _answer('hasStepUp', [client]);
+
+  @override
+  Future<void> clearStepUp(int client) => _answer('clearStepUp', [client]);
+
+  @override
+  Future<List<LinkedAccountMessage>> listLinkedAccounts(int client) =>
+      _answer('listLinkedAccounts', [client]);
+
+  @override
+  Future<void> unlinkSocialAccount(
+    int client,
+    String id,
+    String? currentPassword,
+  ) => _answer('unlinkSocialAccount', [client, id, currentPassword]);
+
+  @override
+  Future<String> socialLinkUrl(
+    int client,
+    String provider,
+    String returnUrl,
+    String? currentPassword,
+  ) => _answer('socialLinkUrl', [client, provider, returnUrl, currentPassword]);
+
+  @override
+  Future<DirectSignInResultMessage> linkSocialAccount(
+    int client,
+    String provider,
+    String returnUrl,
+    String? currentPassword,
+  ) => _answer('linkSocialAccount', [
+    client,
+    provider,
+    returnUrl,
+    currentPassword,
+  ]);
 }

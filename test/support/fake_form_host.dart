@@ -63,6 +63,13 @@ class FakeFormHost extends CanopyFormHostApi {
               DateTime.fromMillisecondsSinceEpoch(day, isUtc: true),
             ),
         ],
+        times: [
+          for (final time in request.times)
+            _write(
+              language,
+              DateTime.fromMillisecondsSinceEpoch(time, isUtc: true),
+            ),
+        ],
       ),
     );
   }

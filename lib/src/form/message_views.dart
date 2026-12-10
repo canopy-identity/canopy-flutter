@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'block_context.dart';
 import 'blocks.dart';
+import 'button_views.dart';
 import 'form_action.dart';
 import 'link_views.dart';
 import 'marks.dart';
@@ -168,13 +169,15 @@ class ErrorSummaryView extends StatelessWidget {
                   children: [
                     Semantics(
                       header: true,
-                      child: Text(
-                        block.title,
-                        style: theme.body(
-                          alerts.fontSize,
-                          status.ink,
-                          weight: alerts.titleFontWeight,
-                          lineHeight: alerts.lineHeight,
+                      child: WholeWords(
+                        child: Text(
+                          block.title,
+                          style: theme.body(
+                            alerts.fontSize,
+                            status.ink,
+                            weight: alerts.titleFontWeight,
+                            lineHeight: alerts.lineHeight,
+                          ),
                         ),
                       ),
                     ),

@@ -4199,6 +4199,825 @@ struct SignupFieldProblemMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// `AccountProfile`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AccountProfileMessage: Hashable, CustomStringConvertible {
+  var id: String
+  var email: String
+  var firstName: String
+  var lastName: String
+  var avatarUrl: String? = nil
+  var emailVerified: Bool
+  var hasPassword: Bool
+  var emailManagedBySso: Bool
+  var nameManaged: Bool
+  var profile: [String: SignupAnswerMessage]
+  var version: Int64
+  var createdAt: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AccountProfileMessage? {
+    let id = pigeonVar_list[0] as! String
+    let email = pigeonVar_list[1] as! String
+    let firstName = pigeonVar_list[2] as! String
+    let lastName = pigeonVar_list[3] as! String
+    let avatarUrl: String? = nilOrValue(pigeonVar_list[4])
+    let emailVerified = pigeonVar_list[5] as! Bool
+    let hasPassword = pigeonVar_list[6] as! Bool
+    let emailManagedBySso = pigeonVar_list[7] as! Bool
+    let nameManaged = pigeonVar_list[8] as! Bool
+    let profile = pigeonVar_list[9] as! [String: SignupAnswerMessage]
+    let version = pigeonVar_list[10] as! Int64
+    let createdAt = pigeonVar_list[11] as! String
+
+    return AccountProfileMessage(
+      id: id,
+      email: email,
+      firstName: firstName,
+      lastName: lastName,
+      avatarUrl: avatarUrl,
+      emailVerified: emailVerified,
+      hasPassword: hasPassword,
+      emailManagedBySso: emailManagedBySso,
+      nameManaged: nameManaged,
+      profile: profile,
+      version: version,
+      createdAt: createdAt
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      email,
+      firstName,
+      lastName,
+      avatarUrl,
+      emailVerified,
+      hasPassword,
+      emailManagedBySso,
+      nameManaged,
+      profile,
+      version,
+      createdAt,
+    ]
+  }
+  static func == (lhs: AccountProfileMessage, rhs: AccountProfileMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.email, rhs.email) && MessagesPigeonInternal.deepEquals(lhs.firstName, rhs.firstName) && MessagesPigeonInternal.deepEquals(lhs.lastName, rhs.lastName) && MessagesPigeonInternal.deepEquals(lhs.avatarUrl, rhs.avatarUrl) && MessagesPigeonInternal.deepEquals(lhs.emailVerified, rhs.emailVerified) && MessagesPigeonInternal.deepEquals(lhs.hasPassword, rhs.hasPassword) && MessagesPigeonInternal.deepEquals(lhs.emailManagedBySso, rhs.emailManagedBySso) && MessagesPigeonInternal.deepEquals(lhs.nameManaged, rhs.nameManaged) && MessagesPigeonInternal.deepEquals(lhs.profile, rhs.profile) && MessagesPigeonInternal.deepEquals(lhs.version, rhs.version) && MessagesPigeonInternal.deepEquals(lhs.createdAt, rhs.createdAt)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AccountProfileMessage")
+    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: email, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: firstName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lastName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: avatarUrl, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: emailVerified, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: hasPassword, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: emailManagedBySso, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: nameManaged, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: profile, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: version, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: createdAt, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AccountProfileMessage(id: \(String(describing: id)), email: \(String(describing: email)), firstName: \(String(describing: firstName)), lastName: \(String(describing: lastName)), avatarUrl: \(String(describing: avatarUrl)), emailVerified: \(String(describing: emailVerified)), hasPassword: \(String(describing: hasPassword)), emailManagedBySso: \(String(describing: emailManagedBySso)), nameManaged: \(String(describing: nameManaged)), profile: \(String(describing: profile)), version: \(String(describing: version)), createdAt: \(String(describing: createdAt)))"
+  }
+}
+
+/// `AccountSecurity`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AccountSecurityMessage: Hashable, CustomStringConvertible {
+  var twoStepEnabled: Bool
+  var recoveryCodesRemaining: Int64
+  var canAddSecondFactor: Bool
+  var secondFactorKinds: [String]
+  var canAddSignInPasskey: Bool
+  var canSetPassword: Bool
+  var canChangePassword: Bool
+  var canChangeEmail: Bool
+  var stepUpProofs: [String]
+  var linkableSocialProviders: [LinkableSocialProviderMessage]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AccountSecurityMessage? {
+    let twoStepEnabled = pigeonVar_list[0] as! Bool
+    let recoveryCodesRemaining = pigeonVar_list[1] as! Int64
+    let canAddSecondFactor = pigeonVar_list[2] as! Bool
+    let secondFactorKinds = pigeonVar_list[3] as! [String]
+    let canAddSignInPasskey = pigeonVar_list[4] as! Bool
+    let canSetPassword = pigeonVar_list[5] as! Bool
+    let canChangePassword = pigeonVar_list[6] as! Bool
+    let canChangeEmail = pigeonVar_list[7] as! Bool
+    let stepUpProofs = pigeonVar_list[8] as! [String]
+    let linkableSocialProviders = pigeonVar_list[9] as! [LinkableSocialProviderMessage]
+
+    return AccountSecurityMessage(
+      twoStepEnabled: twoStepEnabled,
+      recoveryCodesRemaining: recoveryCodesRemaining,
+      canAddSecondFactor: canAddSecondFactor,
+      secondFactorKinds: secondFactorKinds,
+      canAddSignInPasskey: canAddSignInPasskey,
+      canSetPassword: canSetPassword,
+      canChangePassword: canChangePassword,
+      canChangeEmail: canChangeEmail,
+      stepUpProofs: stepUpProofs,
+      linkableSocialProviders: linkableSocialProviders
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      twoStepEnabled,
+      recoveryCodesRemaining,
+      canAddSecondFactor,
+      secondFactorKinds,
+      canAddSignInPasskey,
+      canSetPassword,
+      canChangePassword,
+      canChangeEmail,
+      stepUpProofs,
+      linkableSocialProviders,
+    ]
+  }
+  static func == (lhs: AccountSecurityMessage, rhs: AccountSecurityMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.twoStepEnabled, rhs.twoStepEnabled) && MessagesPigeonInternal.deepEquals(lhs.recoveryCodesRemaining, rhs.recoveryCodesRemaining) && MessagesPigeonInternal.deepEquals(lhs.canAddSecondFactor, rhs.canAddSecondFactor) && MessagesPigeonInternal.deepEquals(lhs.secondFactorKinds, rhs.secondFactorKinds) && MessagesPigeonInternal.deepEquals(lhs.canAddSignInPasskey, rhs.canAddSignInPasskey) && MessagesPigeonInternal.deepEquals(lhs.canSetPassword, rhs.canSetPassword) && MessagesPigeonInternal.deepEquals(lhs.canChangePassword, rhs.canChangePassword) && MessagesPigeonInternal.deepEquals(lhs.canChangeEmail, rhs.canChangeEmail) && MessagesPigeonInternal.deepEquals(lhs.stepUpProofs, rhs.stepUpProofs) && MessagesPigeonInternal.deepEquals(lhs.linkableSocialProviders, rhs.linkableSocialProviders)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AccountSecurityMessage")
+    MessagesPigeonInternal.deepHash(value: twoStepEnabled, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: recoveryCodesRemaining, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: canAddSecondFactor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: secondFactorKinds, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: canAddSignInPasskey, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: canSetPassword, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: canChangePassword, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: canChangeEmail, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: stepUpProofs, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: linkableSocialProviders, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AccountSecurityMessage(twoStepEnabled: \(String(describing: twoStepEnabled)), recoveryCodesRemaining: \(String(describing: recoveryCodesRemaining)), canAddSecondFactor: \(String(describing: canAddSecondFactor)), secondFactorKinds: \(String(describing: secondFactorKinds)), canAddSignInPasskey: \(String(describing: canAddSignInPasskey)), canSetPassword: \(String(describing: canSetPassword)), canChangePassword: \(String(describing: canChangePassword)), canChangeEmail: \(String(describing: canChangeEmail)), stepUpProofs: \(String(describing: stepUpProofs)), linkableSocialProviders: \(String(describing: linkableSocialProviders)))"
+  }
+}
+
+/// `LinkableSocialProvider`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct LinkableSocialProviderMessage: Hashable, CustomStringConvertible {
+  var slug: String
+  var kind: String
+  var label: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> LinkableSocialProviderMessage? {
+    let slug = pigeonVar_list[0] as! String
+    let kind = pigeonVar_list[1] as! String
+    let label = pigeonVar_list[2] as! String
+
+    return LinkableSocialProviderMessage(
+      slug: slug,
+      kind: kind,
+      label: label
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      slug,
+      kind,
+      label,
+    ]
+  }
+  static func == (lhs: LinkableSocialProviderMessage, rhs: LinkableSocialProviderMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.slug, rhs.slug) && MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("LinkableSocialProviderMessage")
+    MessagesPigeonInternal.deepHash(value: slug, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "LinkableSocialProviderMessage(slug: \(String(describing: slug)), kind: \(String(describing: kind)), label: \(String(describing: label)))"
+  }
+}
+
+/// `AccountSession`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AccountSessionMessage: Hashable, CustomStringConvertible {
+  var id: String
+  var ipAddress: String? = nil
+  var userAgent: String? = nil
+  var isCurrent: Bool
+  var createdAt: String
+  var expiresAt: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AccountSessionMessage? {
+    let id = pigeonVar_list[0] as! String
+    let ipAddress: String? = nilOrValue(pigeonVar_list[1])
+    let userAgent: String? = nilOrValue(pigeonVar_list[2])
+    let isCurrent = pigeonVar_list[3] as! Bool
+    let createdAt = pigeonVar_list[4] as! String
+    let expiresAt = pigeonVar_list[5] as! String
+
+    return AccountSessionMessage(
+      id: id,
+      ipAddress: ipAddress,
+      userAgent: userAgent,
+      isCurrent: isCurrent,
+      createdAt: createdAt,
+      expiresAt: expiresAt
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      ipAddress,
+      userAgent,
+      isCurrent,
+      createdAt,
+      expiresAt,
+    ]
+  }
+  static func == (lhs: AccountSessionMessage, rhs: AccountSessionMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.ipAddress, rhs.ipAddress) && MessagesPigeonInternal.deepEquals(lhs.userAgent, rhs.userAgent) && MessagesPigeonInternal.deepEquals(lhs.isCurrent, rhs.isCurrent) && MessagesPigeonInternal.deepEquals(lhs.createdAt, rhs.createdAt) && MessagesPigeonInternal.deepEquals(lhs.expiresAt, rhs.expiresAt)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AccountSessionMessage")
+    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: ipAddress, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: userAgent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isCurrent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: createdAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: expiresAt, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AccountSessionMessage(id: \(String(describing: id)), ipAddress: \(String(describing: ipAddress)), userAgent: \(String(describing: userAgent)), isCurrent: \(String(describing: isCurrent)), createdAt: \(String(describing: createdAt)), expiresAt: \(String(describing: expiresAt)))"
+  }
+}
+
+/// `PageInfo`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct PageInfoMessage: Hashable, CustomStringConvertible {
+  var page: Int64
+  var take: Int64
+  var itemCount: Int64
+  var pageCount: Int64
+  var hasPreviousPage: Bool
+  var hasNextPage: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PageInfoMessage? {
+    let page = pigeonVar_list[0] as! Int64
+    let take = pigeonVar_list[1] as! Int64
+    let itemCount = pigeonVar_list[2] as! Int64
+    let pageCount = pigeonVar_list[3] as! Int64
+    let hasPreviousPage = pigeonVar_list[4] as! Bool
+    let hasNextPage = pigeonVar_list[5] as! Bool
+
+    return PageInfoMessage(
+      page: page,
+      take: take,
+      itemCount: itemCount,
+      pageCount: pageCount,
+      hasPreviousPage: hasPreviousPage,
+      hasNextPage: hasNextPage
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      page,
+      take,
+      itemCount,
+      pageCount,
+      hasPreviousPage,
+      hasNextPage,
+    ]
+  }
+  static func == (lhs: PageInfoMessage, rhs: PageInfoMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.page, rhs.page) && MessagesPigeonInternal.deepEquals(lhs.take, rhs.take) && MessagesPigeonInternal.deepEquals(lhs.itemCount, rhs.itemCount) && MessagesPigeonInternal.deepEquals(lhs.pageCount, rhs.pageCount) && MessagesPigeonInternal.deepEquals(lhs.hasPreviousPage, rhs.hasPreviousPage) && MessagesPigeonInternal.deepEquals(lhs.hasNextPage, rhs.hasNextPage)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PageInfoMessage")
+    MessagesPigeonInternal.deepHash(value: page, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: take, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: itemCount, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: pageCount, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: hasPreviousPage, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: hasNextPage, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "PageInfoMessage(page: \(String(describing: page)), take: \(String(describing: take)), itemCount: \(String(describing: itemCount)), pageCount: \(String(describing: pageCount)), hasPreviousPage: \(String(describing: hasPreviousPage)), hasNextPage: \(String(describing: hasNextPage)))"
+  }
+}
+
+/// `AccountSessionPage`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AccountSessionPageMessage: Hashable, CustomStringConvertible {
+  var sessions: [AccountSessionMessage]
+  var pagination: PageInfoMessage
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AccountSessionPageMessage? {
+    let sessions = pigeonVar_list[0] as! [AccountSessionMessage]
+    let pagination = pigeonVar_list[1] as! PageInfoMessage
+
+    return AccountSessionPageMessage(
+      sessions: sessions,
+      pagination: pagination
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      sessions,
+      pagination,
+    ]
+  }
+  static func == (lhs: AccountSessionPageMessage, rhs: AccountSessionPageMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.sessions, rhs.sessions) && MessagesPigeonInternal.deepEquals(lhs.pagination, rhs.pagination)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AccountSessionPageMessage")
+    MessagesPigeonInternal.deepHash(value: sessions, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: pagination, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AccountSessionPageMessage(sessions: \(String(describing: sessions)), pagination: \(String(describing: pagination)))"
+  }
+}
+
+/// `AccountFactor`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AccountFactorMessage: Hashable, CustomStringConvertible {
+  var id: String
+  var type: String
+  var label: String
+  var enrolledAt: String
+  var lastUsedAt: String? = nil
+  var webauthnRpId: String? = nil
+  var secondFactor: Bool
+  var allowed: Bool
+  var countsAsSecondFactor: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AccountFactorMessage? {
+    let id = pigeonVar_list[0] as! String
+    let type = pigeonVar_list[1] as! String
+    let label = pigeonVar_list[2] as! String
+    let enrolledAt = pigeonVar_list[3] as! String
+    let lastUsedAt: String? = nilOrValue(pigeonVar_list[4])
+    let webauthnRpId: String? = nilOrValue(pigeonVar_list[5])
+    let secondFactor = pigeonVar_list[6] as! Bool
+    let allowed = pigeonVar_list[7] as! Bool
+    let countsAsSecondFactor = pigeonVar_list[8] as! Bool
+
+    return AccountFactorMessage(
+      id: id,
+      type: type,
+      label: label,
+      enrolledAt: enrolledAt,
+      lastUsedAt: lastUsedAt,
+      webauthnRpId: webauthnRpId,
+      secondFactor: secondFactor,
+      allowed: allowed,
+      countsAsSecondFactor: countsAsSecondFactor
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      type,
+      label,
+      enrolledAt,
+      lastUsedAt,
+      webauthnRpId,
+      secondFactor,
+      allowed,
+      countsAsSecondFactor,
+    ]
+  }
+  static func == (lhs: AccountFactorMessage, rhs: AccountFactorMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.type, rhs.type) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label) && MessagesPigeonInternal.deepEquals(lhs.enrolledAt, rhs.enrolledAt) && MessagesPigeonInternal.deepEquals(lhs.lastUsedAt, rhs.lastUsedAt) && MessagesPigeonInternal.deepEquals(lhs.webauthnRpId, rhs.webauthnRpId) && MessagesPigeonInternal.deepEquals(lhs.secondFactor, rhs.secondFactor) && MessagesPigeonInternal.deepEquals(lhs.allowed, rhs.allowed) && MessagesPigeonInternal.deepEquals(lhs.countsAsSecondFactor, rhs.countsAsSecondFactor)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AccountFactorMessage")
+    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: type, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: enrolledAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lastUsedAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: webauthnRpId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: secondFactor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: allowed, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: countsAsSecondFactor, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AccountFactorMessage(id: \(String(describing: id)), type: \(String(describing: type)), label: \(String(describing: label)), enrolledAt: \(String(describing: enrolledAt)), lastUsedAt: \(String(describing: lastUsedAt)), webauthnRpId: \(String(describing: webauthnRpId)), secondFactor: \(String(describing: secondFactor)), allowed: \(String(describing: allowed)), countsAsSecondFactor: \(String(describing: countsAsSecondFactor)))"
+  }
+}
+
+/// `EnrolledFactor`, field for field; an open set of values as its raw value.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct EnrolledFactorMessage: Hashable, CustomStringConvertible {
+  var id: String
+  var type: String
+  var label: String
+  var enrolledAt: String
+  var lastUsedAt: String? = nil
+  var webauthnRpId: String? = nil
+  var secondFactor: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> EnrolledFactorMessage? {
+    let id = pigeonVar_list[0] as! String
+    let type = pigeonVar_list[1] as! String
+    let label = pigeonVar_list[2] as! String
+    let enrolledAt = pigeonVar_list[3] as! String
+    let lastUsedAt: String? = nilOrValue(pigeonVar_list[4])
+    let webauthnRpId: String? = nilOrValue(pigeonVar_list[5])
+    let secondFactor = pigeonVar_list[6] as! Bool
+
+    return EnrolledFactorMessage(
+      id: id,
+      type: type,
+      label: label,
+      enrolledAt: enrolledAt,
+      lastUsedAt: lastUsedAt,
+      webauthnRpId: webauthnRpId,
+      secondFactor: secondFactor
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      type,
+      label,
+      enrolledAt,
+      lastUsedAt,
+      webauthnRpId,
+      secondFactor,
+    ]
+  }
+  static func == (lhs: EnrolledFactorMessage, rhs: EnrolledFactorMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.type, rhs.type) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label) && MessagesPigeonInternal.deepEquals(lhs.enrolledAt, rhs.enrolledAt) && MessagesPigeonInternal.deepEquals(lhs.lastUsedAt, rhs.lastUsedAt) && MessagesPigeonInternal.deepEquals(lhs.webauthnRpId, rhs.webauthnRpId) && MessagesPigeonInternal.deepEquals(lhs.secondFactor, rhs.secondFactor)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("EnrolledFactorMessage")
+    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: type, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: enrolledAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lastUsedAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: webauthnRpId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: secondFactor, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "EnrolledFactorMessage(id: \(String(describing: id)), type: \(String(describing: type)), label: \(String(describing: label)), enrolledAt: \(String(describing: enrolledAt)), lastUsedAt: \(String(describing: lastUsedAt)), webauthnRpId: \(String(describing: webauthnRpId)), secondFactor: \(String(describing: secondFactor)))"
+  }
+}
+
+/// `TotpEnrollmentStart`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct TotpEnrollmentStartMessage: Hashable, CustomStringConvertible {
+  var enrollmentToken: String
+  var otpauthUri: String
+  var manualEntryKey: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> TotpEnrollmentStartMessage? {
+    let enrollmentToken = pigeonVar_list[0] as! String
+    let otpauthUri = pigeonVar_list[1] as! String
+    let manualEntryKey = pigeonVar_list[2] as! String
+
+    return TotpEnrollmentStartMessage(
+      enrollmentToken: enrollmentToken,
+      otpauthUri: otpauthUri,
+      manualEntryKey: manualEntryKey
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      enrollmentToken,
+      otpauthUri,
+      manualEntryKey,
+    ]
+  }
+  static func == (lhs: TotpEnrollmentStartMessage, rhs: TotpEnrollmentStartMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.enrollmentToken, rhs.enrollmentToken) && MessagesPigeonInternal.deepEquals(lhs.otpauthUri, rhs.otpauthUri) && MessagesPigeonInternal.deepEquals(lhs.manualEntryKey, rhs.manualEntryKey)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("TotpEnrollmentStartMessage")
+    MessagesPigeonInternal.deepHash(value: enrollmentToken, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: otpauthUri, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: manualEntryKey, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "TotpEnrollmentStartMessage(enrollmentToken: \(String(describing: enrollmentToken)), otpauthUri: \(String(describing: otpauthUri)), manualEntryKey: \(String(describing: manualEntryKey)))"
+  }
+}
+
+/// `FactorEnrolled`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct FactorEnrolledMessage: Hashable, CustomStringConvertible {
+  var factor: EnrolledFactorMessage
+  var recoveryCodes: [String]
+  var recoveryCodesGeneration: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> FactorEnrolledMessage? {
+    let factor = pigeonVar_list[0] as! EnrolledFactorMessage
+    let recoveryCodes = pigeonVar_list[1] as! [String]
+    let recoveryCodesGeneration = pigeonVar_list[2] as! Int64
+
+    return FactorEnrolledMessage(
+      factor: factor,
+      recoveryCodes: recoveryCodes,
+      recoveryCodesGeneration: recoveryCodesGeneration
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      factor,
+      recoveryCodes,
+      recoveryCodesGeneration,
+    ]
+  }
+  static func == (lhs: FactorEnrolledMessage, rhs: FactorEnrolledMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.factor, rhs.factor) && MessagesPigeonInternal.deepEquals(lhs.recoveryCodes, rhs.recoveryCodes) && MessagesPigeonInternal.deepEquals(lhs.recoveryCodesGeneration, rhs.recoveryCodesGeneration)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("FactorEnrolledMessage")
+    MessagesPigeonInternal.deepHash(value: factor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: recoveryCodes, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: recoveryCodesGeneration, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "FactorEnrolledMessage(factor: \(String(describing: factor)), recoveryCodes: \(String(describing: recoveryCodes)), recoveryCodesGeneration: \(String(describing: recoveryCodesGeneration)))"
+  }
+}
+
+/// `KeyEnrolled`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct KeyEnrolledMessage: Hashable, CustomStringConvertible {
+  var factor: EnrolledFactorMessage
+  var recoveryCodes: [String]? = nil
+  var recoveryCodesGeneration: Int64? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> KeyEnrolledMessage? {
+    let factor = pigeonVar_list[0] as! EnrolledFactorMessage
+    let recoveryCodes: [String]? = nilOrValue(pigeonVar_list[1])
+    let recoveryCodesGeneration: Int64? = nilOrValue(pigeonVar_list[2])
+
+    return KeyEnrolledMessage(
+      factor: factor,
+      recoveryCodes: recoveryCodes,
+      recoveryCodesGeneration: recoveryCodesGeneration
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      factor,
+      recoveryCodes,
+      recoveryCodesGeneration,
+    ]
+  }
+  static func == (lhs: KeyEnrolledMessage, rhs: KeyEnrolledMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.factor, rhs.factor) && MessagesPigeonInternal.deepEquals(lhs.recoveryCodes, rhs.recoveryCodes) && MessagesPigeonInternal.deepEquals(lhs.recoveryCodesGeneration, rhs.recoveryCodesGeneration)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("KeyEnrolledMessage")
+    MessagesPigeonInternal.deepHash(value: factor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: recoveryCodes, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: recoveryCodesGeneration, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "KeyEnrolledMessage(factor: \(String(describing: factor)), recoveryCodes: \(String(describing: recoveryCodes)), recoveryCodesGeneration: \(String(describing: recoveryCodesGeneration)))"
+  }
+}
+
+/// `RecoveryCodes`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct RecoveryCodesMessage: Hashable, CustomStringConvertible {
+  var recoveryCodes: [String]
+  var recoveryCodesGeneration: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> RecoveryCodesMessage? {
+    let recoveryCodes = pigeonVar_list[0] as! [String]
+    let recoveryCodesGeneration = pigeonVar_list[1] as! Int64
+
+    return RecoveryCodesMessage(
+      recoveryCodes: recoveryCodes,
+      recoveryCodesGeneration: recoveryCodesGeneration
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      recoveryCodes,
+      recoveryCodesGeneration,
+    ]
+  }
+  static func == (lhs: RecoveryCodesMessage, rhs: RecoveryCodesMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.recoveryCodes, rhs.recoveryCodes) && MessagesPigeonInternal.deepEquals(lhs.recoveryCodesGeneration, rhs.recoveryCodesGeneration)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("RecoveryCodesMessage")
+    MessagesPigeonInternal.deepHash(value: recoveryCodes, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: recoveryCodesGeneration, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "RecoveryCodesMessage(recoveryCodes: \(String(describing: recoveryCodes)), recoveryCodesGeneration: \(String(describing: recoveryCodesGeneration)))"
+  }
+}
+
+/// `TrustedDevice`, field for field.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct TrustedDeviceMessage: Hashable, CustomStringConvertible {
+  var id: String
+  var environmentId: String
+  var label: String? = nil
+  var ipAddress: String? = nil
+  var createdAt: String
+  var lastSeenAt: String
+  var expiresAt: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> TrustedDeviceMessage? {
+    let id = pigeonVar_list[0] as! String
+    let environmentId = pigeonVar_list[1] as! String
+    let label: String? = nilOrValue(pigeonVar_list[2])
+    let ipAddress: String? = nilOrValue(pigeonVar_list[3])
+    let createdAt = pigeonVar_list[4] as! String
+    let lastSeenAt = pigeonVar_list[5] as! String
+    let expiresAt = pigeonVar_list[6] as! String
+
+    return TrustedDeviceMessage(
+      id: id,
+      environmentId: environmentId,
+      label: label,
+      ipAddress: ipAddress,
+      createdAt: createdAt,
+      lastSeenAt: lastSeenAt,
+      expiresAt: expiresAt
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      environmentId,
+      label,
+      ipAddress,
+      createdAt,
+      lastSeenAt,
+      expiresAt,
+    ]
+  }
+  static func == (lhs: TrustedDeviceMessage, rhs: TrustedDeviceMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.environmentId, rhs.environmentId) && MessagesPigeonInternal.deepEquals(lhs.label, rhs.label) && MessagesPigeonInternal.deepEquals(lhs.ipAddress, rhs.ipAddress) && MessagesPigeonInternal.deepEquals(lhs.createdAt, rhs.createdAt) && MessagesPigeonInternal.deepEquals(lhs.lastSeenAt, rhs.lastSeenAt) && MessagesPigeonInternal.deepEquals(lhs.expiresAt, rhs.expiresAt)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("TrustedDeviceMessage")
+    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: environmentId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: ipAddress, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: createdAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lastSeenAt, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: expiresAt, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "TrustedDeviceMessage(id: \(String(describing: id)), environmentId: \(String(describing: environmentId)), label: \(String(describing: label)), ipAddress: \(String(describing: ipAddress)), createdAt: \(String(describing: createdAt)), lastSeenAt: \(String(describing: lastSeenAt)), expiresAt: \(String(describing: expiresAt)))"
+  }
+}
+
+/// `StepUpHeld`, field for field. The proof itself stays in the native
+/// client.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct StepUpHeldMessage: Hashable, CustomStringConvertible {
+  var expiresAt: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> StepUpHeldMessage? {
+    let expiresAt = pigeonVar_list[0] as! String
+
+    return StepUpHeldMessage(
+      expiresAt: expiresAt
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      expiresAt
+    ]
+  }
+  static func == (lhs: StepUpHeldMessage, rhs: StepUpHeldMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.expiresAt, rhs.expiresAt)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("StepUpHeldMessage")
+    MessagesPigeonInternal.deepHash(value: expiresAt, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "StepUpHeldMessage(expiresAt: \(String(describing: expiresAt)))"
+  }
+}
+
 /// Names to write as one "or" list.
 ///
 /// Generated class from Pigeon that represents data sent in messages.
@@ -4247,6 +5066,9 @@ struct FormFormatsMessage: Hashable, CustomStringConvertible {
   var numbers: [Double]
   /// Days, each as the milliseconds since 1970 to its midnight in UTC.
   var days: [Int64]
+  /// Times, each as the milliseconds since 1970, written as medium dates in
+  /// the device's time zone.
+  var times: [Int64]
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -4255,12 +5077,14 @@ struct FormFormatsMessage: Hashable, CustomStringConvertible {
     let orLists = pigeonVar_list[1] as! [FormListMessage]
     let numbers = pigeonVar_list[2] as! [Double]
     let days = pigeonVar_list[3] as! [Int64]
+    let times = pigeonVar_list[4] as! [Int64]
 
     return FormFormatsMessage(
       language: language,
       orLists: orLists,
       numbers: numbers,
-      days: days
+      days: days,
+      times: times
     )
   }
   func toList() -> [Any?] {
@@ -4269,13 +5093,14 @@ struct FormFormatsMessage: Hashable, CustomStringConvertible {
       orLists,
       numbers,
       days,
+      times,
     ]
   }
   static func == (lhs: FormFormatsMessage, rhs: FormFormatsMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.language, rhs.language) && MessagesPigeonInternal.deepEquals(lhs.orLists, rhs.orLists) && MessagesPigeonInternal.deepEquals(lhs.numbers, rhs.numbers) && MessagesPigeonInternal.deepEquals(lhs.days, rhs.days)
+    return MessagesPigeonInternal.deepEquals(lhs.language, rhs.language) && MessagesPigeonInternal.deepEquals(lhs.orLists, rhs.orLists) && MessagesPigeonInternal.deepEquals(lhs.numbers, rhs.numbers) && MessagesPigeonInternal.deepEquals(lhs.days, rhs.days) && MessagesPigeonInternal.deepEquals(lhs.times, rhs.times)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -4284,10 +5109,11 @@ struct FormFormatsMessage: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: orLists, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: numbers, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: days, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: times, hasher: &hasher)
   }
 
   public var description: String {
-    return "FormFormatsMessage(language: \(String(describing: language)), orLists: \(String(describing: orLists)), numbers: \(String(describing: numbers)), days: \(String(describing: days)))"
+    return "FormFormatsMessage(language: \(String(describing: language)), orLists: \(String(describing: orLists)), numbers: \(String(describing: numbers)), days: \(String(describing: days)), times: \(String(describing: times)))"
   }
 }
 
@@ -4299,6 +5125,7 @@ struct FormFormattedMessage: Hashable, CustomStringConvertible {
   var orLists: [String?]
   var numbers: [String?]
   var days: [String?]
+  var times: [String?]
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -4306,11 +5133,13 @@ struct FormFormattedMessage: Hashable, CustomStringConvertible {
     let orLists = pigeonVar_list[0] as! [String?]
     let numbers = pigeonVar_list[1] as! [String?]
     let days = pigeonVar_list[2] as! [String?]
+    let times = pigeonVar_list[3] as! [String?]
 
     return FormFormattedMessage(
       orLists: orLists,
       numbers: numbers,
-      days: days
+      days: days,
+      times: times
     )
   }
   func toList() -> [Any?] {
@@ -4318,13 +5147,14 @@ struct FormFormattedMessage: Hashable, CustomStringConvertible {
       orLists,
       numbers,
       days,
+      times,
     ]
   }
   static func == (lhs: FormFormattedMessage, rhs: FormFormattedMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.orLists, rhs.orLists) && MessagesPigeonInternal.deepEquals(lhs.numbers, rhs.numbers) && MessagesPigeonInternal.deepEquals(lhs.days, rhs.days)
+    return MessagesPigeonInternal.deepEquals(lhs.orLists, rhs.orLists) && MessagesPigeonInternal.deepEquals(lhs.numbers, rhs.numbers) && MessagesPigeonInternal.deepEquals(lhs.days, rhs.days) && MessagesPigeonInternal.deepEquals(lhs.times, rhs.times)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -4332,10 +5162,11 @@ struct FormFormattedMessage: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: orLists, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: numbers, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: days, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: times, hasher: &hasher)
   }
 
   public var description: String {
-    return "FormFormattedMessage(orLists: \(String(describing: orLists)), numbers: \(String(describing: numbers)), days: \(String(describing: days)))"
+    return "FormFormattedMessage(orLists: \(String(describing: orLists)), numbers: \(String(describing: numbers)), days: \(String(describing: days)), times: \(String(describing: times)))"
   }
 }
 
@@ -4515,10 +5346,38 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 196:
       return SignupFieldProblemMessage.fromList(self.readValue() as! [Any?])
     case 197:
-      return FormListMessage.fromList(self.readValue() as! [Any?])
+      return AccountProfileMessage.fromList(self.readValue() as! [Any?])
     case 198:
-      return FormFormatsMessage.fromList(self.readValue() as! [Any?])
+      return AccountSecurityMessage.fromList(self.readValue() as! [Any?])
     case 199:
+      return LinkableSocialProviderMessage.fromList(self.readValue() as! [Any?])
+    case 200:
+      return AccountSessionMessage.fromList(self.readValue() as! [Any?])
+    case 201:
+      return PageInfoMessage.fromList(self.readValue() as! [Any?])
+    case 202:
+      return AccountSessionPageMessage.fromList(self.readValue() as! [Any?])
+    case 203:
+      return AccountFactorMessage.fromList(self.readValue() as! [Any?])
+    case 204:
+      return EnrolledFactorMessage.fromList(self.readValue() as! [Any?])
+    case 205:
+      return TotpEnrollmentStartMessage.fromList(self.readValue() as! [Any?])
+    case 206:
+      return FactorEnrolledMessage.fromList(self.readValue() as! [Any?])
+    case 207:
+      return KeyEnrolledMessage.fromList(self.readValue() as! [Any?])
+    case 208:
+      return RecoveryCodesMessage.fromList(self.readValue() as! [Any?])
+    case 209:
+      return TrustedDeviceMessage.fromList(self.readValue() as! [Any?])
+    case 210:
+      return StepUpHeldMessage.fromList(self.readValue() as! [Any?])
+    case 211:
+      return FormListMessage.fromList(self.readValue() as! [Any?])
+    case 212:
+      return FormFormatsMessage.fromList(self.readValue() as! [Any?])
+    case 213:
       return FormFormattedMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -4732,14 +5591,56 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? SignupFieldProblemMessage {
       super.writeByte(196)
       super.writeValue(value.toList())
-    } else if let value = value as? FormListMessage {
+    } else if let value = value as? AccountProfileMessage {
       super.writeByte(197)
       super.writeValue(value.toList())
-    } else if let value = value as? FormFormatsMessage {
+    } else if let value = value as? AccountSecurityMessage {
       super.writeByte(198)
       super.writeValue(value.toList())
-    } else if let value = value as? FormFormattedMessage {
+    } else if let value = value as? LinkableSocialProviderMessage {
       super.writeByte(199)
+      super.writeValue(value.toList())
+    } else if let value = value as? AccountSessionMessage {
+      super.writeByte(200)
+      super.writeValue(value.toList())
+    } else if let value = value as? PageInfoMessage {
+      super.writeByte(201)
+      super.writeValue(value.toList())
+    } else if let value = value as? AccountSessionPageMessage {
+      super.writeByte(202)
+      super.writeValue(value.toList())
+    } else if let value = value as? AccountFactorMessage {
+      super.writeByte(203)
+      super.writeValue(value.toList())
+    } else if let value = value as? EnrolledFactorMessage {
+      super.writeByte(204)
+      super.writeValue(value.toList())
+    } else if let value = value as? TotpEnrollmentStartMessage {
+      super.writeByte(205)
+      super.writeValue(value.toList())
+    } else if let value = value as? FactorEnrolledMessage {
+      super.writeByte(206)
+      super.writeValue(value.toList())
+    } else if let value = value as? KeyEnrolledMessage {
+      super.writeByte(207)
+      super.writeValue(value.toList())
+    } else if let value = value as? RecoveryCodesMessage {
+      super.writeByte(208)
+      super.writeValue(value.toList())
+    } else if let value = value as? TrustedDeviceMessage {
+      super.writeByte(209)
+      super.writeValue(value.toList())
+    } else if let value = value as? StepUpHeldMessage {
+      super.writeByte(210)
+      super.writeValue(value.toList())
+    } else if let value = value as? FormListMessage {
+      super.writeByte(211)
+      super.writeValue(value.toList())
+    } else if let value = value as? FormFormatsMessage {
+      super.writeByte(212)
+      super.writeValue(value.toList())
+    } else if let value = value as? FormFormattedMessage {
+      super.writeByte(213)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -5186,6 +6087,40 @@ protocol CanopyDirectHostApi {
   func socialSignInUrl(client: Int64, provider: String, returnUrl: String, organization: String?, language: String?) async throws -> String
   func signInWithSso(client: Int64, connectionId: String, type: SsoTypeMessage, returnUrl: String, organization: String?, language: String?) async throws -> DirectSignInResultMessage
   func signInWithSocial(client: Int64, provider: String, returnUrl: String, organization: String?, language: String?) async throws -> DirectSignInResultMessage
+  func getProfile(client: Int64) async throws -> AccountProfileMessage
+  /// `null` as an answer in `profile` clears it.
+  func updateProfile(client: Int64, firstName: String?, lastName: String?, profile: [String: SignupAnswerMessage?]?, version: Int64) async throws -> AccountProfileMessage
+  func getSecurity(client: Int64) async throws -> AccountSecurityMessage
+  func changePassword(client: Int64, currentPassword: String, newPassword: String) async throws
+  func setPassword(client: Int64, newPassword: String) async throws
+  func requestEmailChange(client: Int64, newEmail: String, currentPassword: String?, language: String?) async throws
+  func confirmEmailChange(client: Int64, code: String) async throws
+  func listSessions(client: Int64, page: Int64?, take: Int64?) async throws -> AccountSessionPageMessage
+  func revokeSession(client: Int64, id: String) async throws
+  func revokeOtherSessions(client: Int64) async throws -> Int64
+  func revokeAllSessions(client: Int64) async throws
+  func listMfaFactors(client: Int64) async throws -> [AccountFactorMessage]
+  func startTotpEnrollment(client: Int64) async throws -> TotpEnrollmentStartMessage
+  func verifyTotpEnrollment(client: Int64, enrollmentToken: String, code: String, label: String, language: String?) async throws -> FactorEnrolledMessage
+  func removeMfaFactor(client: Int64, id: String, language: String?) async throws
+  func addSecurityKey(client: Int64, label: String, language: String?) async throws -> KeyEnrolledMessage
+  func addSignInPasskey(client: Int64, label: String, language: String?) async throws -> KeyEnrolledMessage
+  func regenerateRecoveryCodes(client: Int64, language: String?) async throws -> RecoveryCodesMessage
+  func listTrustedDevices(client: Int64) async throws -> [TrustedDeviceMessage]
+  func revokeTrustedDevice(client: Int64, id: String) async throws
+  func revokeAllTrustedDevices(client: Int64) async throws
+  func stepUpWithTotp(client: Int64, code: String) async throws -> StepUpHeldMessage
+  func stepUpWithRecoveryCode(client: Int64, code: String) async throws -> StepUpHeldMessage
+  func stepUpWithPassword(client: Int64, password: String) async throws -> StepUpHeldMessage
+  func sendStepUpEmailCode(client: Int64, language: String?) async throws
+  func stepUpWithEmailCode(client: Int64, code: String) async throws -> StepUpHeldMessage
+  func stepUpWithPasskey(client: Int64) async throws -> StepUpHeldMessage
+  func hasStepUp(client: Int64) async throws -> Bool
+  func clearStepUp(client: Int64) async throws
+  func listLinkedAccounts(client: Int64) async throws -> [LinkedAccountMessage]
+  func unlinkSocialAccount(client: Int64, id: String, currentPassword: String?) async throws
+  func socialLinkUrl(client: Int64, provider: String, returnUrl: String, currentPassword: String?) async throws -> String
+  func linkSocialAccount(client: Int64, provider: String, returnUrl: String, currentPassword: String?) async throws -> DirectSignInResultMessage
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -6115,6 +7050,607 @@ class CanopyDirectHostApiSetup {
       }
     } else {
       signInWithSocialChannel.setMessageHandler(nil)
+    }
+    let getProfileChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getProfile\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getProfileChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getProfile(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getProfileChannel.setMessageHandler(nil)
+    }
+    /// `null` as an answer in `profile` clears it.
+    let updateProfileChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.updateProfile\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      updateProfileChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let firstNameArg: String? = nilOrValue(args[1])
+        let lastNameArg: String? = nilOrValue(args[2])
+        let profileArg: [String: SignupAnswerMessage?]? = nilOrValue(args[3])
+        let versionArg = args[4] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.updateProfile(client: clientArg, firstName: firstNameArg, lastName: lastNameArg, profile: profileArg, version: versionArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      updateProfileChannel.setMessageHandler(nil)
+    }
+    let getSecurityChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getSecurity\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getSecurityChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getSecurity(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getSecurityChannel.setMessageHandler(nil)
+    }
+    let changePasswordChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.changePassword\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      changePasswordChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let currentPasswordArg = args[1] as! String
+        let newPasswordArg = args[2] as! String
+        Task { @MainActor in
+          do {
+            try await api.changePassword(client: clientArg, currentPassword: currentPasswordArg, newPassword: newPasswordArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      changePasswordChannel.setMessageHandler(nil)
+    }
+    let setPasswordChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.setPassword\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setPasswordChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let newPasswordArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            try await api.setPassword(client: clientArg, newPassword: newPasswordArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      setPasswordChannel.setMessageHandler(nil)
+    }
+    let requestEmailChangeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestEmailChange\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      requestEmailChangeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let newEmailArg = args[1] as! String
+        let currentPasswordArg: String? = nilOrValue(args[2])
+        let languageArg: String? = nilOrValue(args[3])
+        Task { @MainActor in
+          do {
+            try await api.requestEmailChange(client: clientArg, newEmail: newEmailArg, currentPassword: currentPasswordArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      requestEmailChangeChannel.setMessageHandler(nil)
+    }
+    let confirmEmailChangeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.confirmEmailChange\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      confirmEmailChangeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let codeArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            try await api.confirmEmailChange(client: clientArg, code: codeArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      confirmEmailChangeChannel.setMessageHandler(nil)
+    }
+    let listSessionsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listSessions\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      listSessionsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let pageArg: Int64? = nilOrValue(args[1])
+        let takeArg: Int64? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            let result = try await api.listSessions(client: clientArg, page: pageArg, take: takeArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      listSessionsChannel.setMessageHandler(nil)
+    }
+    let revokeSessionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeSession\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      revokeSessionChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let idArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            try await api.revokeSession(client: clientArg, id: idArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      revokeSessionChannel.setMessageHandler(nil)
+    }
+    let revokeOtherSessionsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeOtherSessions\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      revokeOtherSessionsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.revokeOtherSessions(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      revokeOtherSessionsChannel.setMessageHandler(nil)
+    }
+    let revokeAllSessionsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeAllSessions\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      revokeAllSessionsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            try await api.revokeAllSessions(client: clientArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      revokeAllSessionsChannel.setMessageHandler(nil)
+    }
+    let listMfaFactorsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listMfaFactors\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      listMfaFactorsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.listMfaFactors(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      listMfaFactorsChannel.setMessageHandler(nil)
+    }
+    let startTotpEnrollmentChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.startTotpEnrollment\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startTotpEnrollmentChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.startTotpEnrollment(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startTotpEnrollmentChannel.setMessageHandler(nil)
+    }
+    let verifyTotpEnrollmentChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyTotpEnrollment\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      verifyTotpEnrollmentChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let enrollmentTokenArg = args[1] as! String
+        let codeArg = args[2] as! String
+        let labelArg = args[3] as! String
+        let languageArg: String? = nilOrValue(args[4])
+        Task { @MainActor in
+          do {
+            let result = try await api.verifyTotpEnrollment(client: clientArg, enrollmentToken: enrollmentTokenArg, code: codeArg, label: labelArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      verifyTotpEnrollmentChannel.setMessageHandler(nil)
+    }
+    let removeMfaFactorChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.removeMfaFactor\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      removeMfaFactorChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let idArg = args[1] as! String
+        let languageArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            try await api.removeMfaFactor(client: clientArg, id: idArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      removeMfaFactorChannel.setMessageHandler(nil)
+    }
+    let addSecurityKeyChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.addSecurityKey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      addSecurityKeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let labelArg = args[1] as! String
+        let languageArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            let result = try await api.addSecurityKey(client: clientArg, label: labelArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      addSecurityKeyChannel.setMessageHandler(nil)
+    }
+    let addSignInPasskeyChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.addSignInPasskey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      addSignInPasskeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let labelArg = args[1] as! String
+        let languageArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            let result = try await api.addSignInPasskey(client: clientArg, label: labelArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      addSignInPasskeyChannel.setMessageHandler(nil)
+    }
+    let regenerateRecoveryCodesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.regenerateRecoveryCodes\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      regenerateRecoveryCodesChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let languageArg: String? = nilOrValue(args[1])
+        Task { @MainActor in
+          do {
+            let result = try await api.regenerateRecoveryCodes(client: clientArg, language: languageArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      regenerateRecoveryCodesChannel.setMessageHandler(nil)
+    }
+    let listTrustedDevicesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listTrustedDevices\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      listTrustedDevicesChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.listTrustedDevices(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      listTrustedDevicesChannel.setMessageHandler(nil)
+    }
+    let revokeTrustedDeviceChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeTrustedDevice\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      revokeTrustedDeviceChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let idArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            try await api.revokeTrustedDevice(client: clientArg, id: idArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      revokeTrustedDeviceChannel.setMessageHandler(nil)
+    }
+    let revokeAllTrustedDevicesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeAllTrustedDevices\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      revokeAllTrustedDevicesChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            try await api.revokeAllTrustedDevices(client: clientArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      revokeAllTrustedDevicesChannel.setMessageHandler(nil)
+    }
+    let stepUpWithTotpChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithTotp\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      stepUpWithTotpChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let codeArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.stepUpWithTotp(client: clientArg, code: codeArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      stepUpWithTotpChannel.setMessageHandler(nil)
+    }
+    let stepUpWithRecoveryCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithRecoveryCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      stepUpWithRecoveryCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let codeArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.stepUpWithRecoveryCode(client: clientArg, code: codeArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      stepUpWithRecoveryCodeChannel.setMessageHandler(nil)
+    }
+    let stepUpWithPasswordChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithPassword\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      stepUpWithPasswordChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let passwordArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.stepUpWithPassword(client: clientArg, password: passwordArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      stepUpWithPasswordChannel.setMessageHandler(nil)
+    }
+    let sendStepUpEmailCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.sendStepUpEmailCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      sendStepUpEmailCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let languageArg: String? = nilOrValue(args[1])
+        Task { @MainActor in
+          do {
+            try await api.sendStepUpEmailCode(client: clientArg, language: languageArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      sendStepUpEmailCodeChannel.setMessageHandler(nil)
+    }
+    let stepUpWithEmailCodeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithEmailCode\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      stepUpWithEmailCodeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let codeArg = args[1] as! String
+        Task { @MainActor in
+          do {
+            let result = try await api.stepUpWithEmailCode(client: clientArg, code: codeArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      stepUpWithEmailCodeChannel.setMessageHandler(nil)
+    }
+    let stepUpWithPasskeyChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithPasskey\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      stepUpWithPasskeyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.stepUpWithPasskey(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      stepUpWithPasskeyChannel.setMessageHandler(nil)
+    }
+    let hasStepUpChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.hasStepUp\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      hasStepUpChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.hasStepUp(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      hasStepUpChannel.setMessageHandler(nil)
+    }
+    let clearStepUpChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.clearStepUp\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      clearStepUpChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            try await api.clearStepUp(client: clientArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      clearStepUpChannel.setMessageHandler(nil)
+    }
+    let listLinkedAccountsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listLinkedAccounts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      listLinkedAccountsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.listLinkedAccounts(client: clientArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      listLinkedAccountsChannel.setMessageHandler(nil)
+    }
+    let unlinkSocialAccountChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.unlinkSocialAccount\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      unlinkSocialAccountChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let idArg = args[1] as! String
+        let currentPasswordArg: String? = nilOrValue(args[2])
+        Task { @MainActor in
+          do {
+            try await api.unlinkSocialAccount(client: clientArg, id: idArg, currentPassword: currentPasswordArg)
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      unlinkSocialAccountChannel.setMessageHandler(nil)
+    }
+    let socialLinkUrlChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.socialLinkUrl\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      socialLinkUrlChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let providerArg = args[1] as! String
+        let returnUrlArg = args[2] as! String
+        let currentPasswordArg: String? = nilOrValue(args[3])
+        Task { @MainActor in
+          do {
+            let result = try await api.socialLinkUrl(client: clientArg, provider: providerArg, returnUrl: returnUrlArg, currentPassword: currentPasswordArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      socialLinkUrlChannel.setMessageHandler(nil)
+    }
+    let linkSocialAccountChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.linkSocialAccount\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      linkSocialAccountChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let clientArg = args[0] as! Int64
+        let providerArg = args[1] as! String
+        let returnUrlArg = args[2] as! String
+        let currentPasswordArg: String? = nilOrValue(args[3])
+        Task { @MainActor in
+          do {
+            let result = try await api.linkSocialAccount(client: clientArg, provider: providerArg, returnUrl: returnUrlArg, currentPassword: currentPasswordArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      linkSocialAccountChannel.setMessageHandler(nil)
     }
   }
 }

@@ -32,6 +32,12 @@ enum FieldName implements FieldKey {
 
   /// "Remember this device".
   rememberDevice,
+
+  /// The password the person has now, which proves a change.
+  currentPassword,
+
+  /// "Include this device", on signing out everywhere.
+  includeThisDevice,
 }
 
 /// One of the Environment's own sign-up fields, by key.

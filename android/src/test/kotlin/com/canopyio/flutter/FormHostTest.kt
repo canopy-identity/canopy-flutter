@@ -52,11 +52,14 @@ class FormHostTest {
                     orLists = listOf(FormListMessage(listOf("a", "b"))),
                     numbers = listOf(1.0, 5000.0),
                     days = listOf(1_793_664_000_000L),
+                    // 3 November 2026 at noon in UTC, the same day in every zone near it.
+                    times = listOf(1_793_707_200_000L),
                 )
             )
 
         assertEquals(listOf("1", "5,000"), written.numbers)
         assertEquals(listOf("3 November 2026"), written.days)
+        assertEquals(listOf("Nov 3, 2026"), written.times)
         assertEquals(1, written.orLists.size)
     }
 

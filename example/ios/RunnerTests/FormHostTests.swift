@@ -45,13 +45,16 @@ final class FormHostTests: XCTestCase {
         language: "en",
         orLists: [FormListMessage(names: ["a", "b"])],
         numbers: [1, 5000],
-        days: [day]
+        days: [day],
+        // 3 November 2026 at noon in UTC, the same day in every zone near it.
+        times: [1_793_707_200_000]
       )
     )
 
     XCTAssertEqual(written.orLists, ["a or b"])
     XCTAssertEqual(written.numbers, ["1", "5,000"])
     XCTAssertEqual(written.days, ["3 November 2026"])
+    XCTAssertEqual(written.times, ["Nov 3, 2026"])
   }
 }
 

@@ -40,6 +40,12 @@ abstract final class Sheet {
 
   /// The marker a refusal in the list of refused fields stands after.
   static const String listMarker = '•';
+
+  /// The text scale from which a row's action goes under its words and a
+  /// list's footer and the save bar stack: where iOS's accessibility text
+  /// sizes begin (its body text at 28 points over the default 17). The web
+  /// form has no rule for it; its rows wrap as the window narrows.
+  static const double largeTextScale = 1.65;
 }
 
 /// The CSS weights the stylesheet sets text in.
@@ -512,4 +518,360 @@ abstract final class SheetPlainFailure {
 
   /// The button's padding above and below its words.
   static const double paddingBlock = 12;
+}
+
+/// The way back above a change screen's heading. `.hp-back`
+abstract final class SheetBack {
+  /// `.hp-back{gap:6px}`
+  static const double gap = 6;
+
+  /// `.hp-back{margin-bottom:18px}`
+  static const double marginBottom = 18;
+
+  /// `.hp-back{font-size:14px}`
+  static const double fontSize = 14;
+
+  /// `.hp-back svg{width:16px}`
+  static const double iconSize = 16;
+}
+
+/// The tabs between sibling screens, beyond what the theme's `tabs` sizes.
+/// `.hp-tabs`, `.hp-tab`
+abstract final class SheetTabs {
+  /// `.hp-tabs+.hp-slot{margin-top:24px}`: the alert under the tabs.
+  static const double alertGap = 24;
+
+  /// `.hp-tab{gap:8px}`
+  static const double iconGap = 8;
+
+  /// `.hp-tab{padding:6px 12px}`
+  static const double paddingBlock = 6;
+
+  /// `.hp-tab{padding:6px 12px}`
+  static const double paddingInline = 12;
+
+  /// `.hp-tab svg{width:16px}`
+  static const double iconSize = 16;
+
+  /// `.hp-tab[aria-current="page"]{box-shadow:0 1px 2px rgba(0,0,0,.08)}`
+  static const double shadowY = 1;
+
+  /// The current tab's shadow's blur.
+  static const double shadowBlur = 2;
+
+  /// The current tab's shadow's opacity.
+  static const double shadowOpacity = 0.08;
+}
+
+/// A titled section of a settings screen. `.hp-section`
+abstract final class SheetSection {
+  /// `.hp-section{margin-top:24px}`
+  static const double marginTop = 24;
+
+  /// `.hp-section{gap:8px}`
+  static const double gap = 8;
+
+  /// `.hp-section__head h2{gap:8px}`
+  static const double titleGap = 8;
+
+  /// `.hp-section__head h2{font-size:13px;font-weight:700}`
+  static const double titleFontSize = 13;
+
+  /// `.hp-section__head h2 svg{width:15px}`
+  static const double iconSize = 15;
+
+  /// `.hp-section__detail{font-size:12px}`
+  static const double detailFontSize = 12;
+
+  /// `.hp-section__detail{line-height:1.5}`
+  static const double detailLineHeight = 1.5;
+
+  /// `.hp-section__detail{margin-top:4px}`
+  static const double detailGap = 4;
+
+  /// `.hp-section__detail--inset{padding-inline-start:23px}`: in line with
+  /// the title past its icon.
+  static const double detailInset = 23;
+}
+
+/// A pill beside a title. `.hp-badge`
+abstract final class SheetBadge {
+  /// `.hp-badge{font-size:12px;font-weight:600}`
+  static const double fontSize = 12;
+
+  /// `.hp-badge{padding:1px 8px}`
+  static const double paddingBlock = 1;
+
+  /// `.hp-badge{padding:1px 8px}`
+  static const double paddingInline = 8;
+}
+
+/// Rows in one bordered list. `.hp-rows`, `.hp-row`, `.hp-rows__foot`
+abstract final class SheetRows {
+  /// `.hp-row{gap:8px 13px}`
+  static const double rowGap = 8;
+
+  /// `.hp-row{gap:8px 13px}`
+  static const double columnGap = 13;
+
+  /// `.hp-row{padding:12px 14px 12px 16px}`
+  static const double paddingBlock = 12;
+
+  /// `.hp-row{padding:12px 14px 12px 16px}`
+  static const double paddingTrailing = 14;
+
+  /// `.hp-row{padding:12px 14px 12px 16px}`
+  static const double paddingLeading = 16;
+
+  /// `.hp-row__icon{width:34px;height:34px}`
+  static const double iconSize = 34;
+
+  /// `.hp-row__icon svg{width:17px}`
+  static const double iconGlyph = 17;
+
+  /// `.hp-row__title{gap:8px}`
+  static const double titleGap = 8;
+
+  /// `.hp-row__title{font-size:13.5px;font-weight:600}`
+  static const double titleFontSize = 13.5;
+
+  /// `.hp-row__detail{margin-top:3px}`
+  static const double detailGap = 3;
+
+  /// `.hp-row__detail{font-size:11.5px}`
+  static const double detailFontSize = 11.5;
+
+  /// `.hp-row__detail{line-height:1.45}`
+  static const double detailLineHeight = 1.45;
+
+  /// `.hp-row__link{padding:6px 8px}`
+  static const double linkPaddingBlock = 6;
+
+  /// `.hp-row__link{padding:6px 8px}`
+  static const double linkPaddingInline = 8;
+
+  /// `.hp-row__link{font-size:13.5px;font-weight:600}`
+  static const double linkFontSize = 13.5;
+
+  /// `.hp-menu__toggle{width:32px;height:32px}`
+  static const double menuSize = 32;
+
+  /// `.hp-menu__toggle svg{width:18px}`
+  static const double menuGlyph = 18;
+
+  /// `.hp-rows__foot{gap:8px 12px}`
+  static const double footRowGap = 8;
+
+  /// `.hp-rows__foot{gap:8px 12px}`
+  static const double footColumnGap = 12;
+
+  /// `.hp-rows__foot{min-height:52px}`
+  static const double footMinHeight = 52;
+
+  /// `.hp-rows__foot{padding:9px 12px 9px 16px}`
+  static const double footPaddingBlock = 9;
+
+  /// `.hp-rows__foot{padding:9px 12px 9px 16px}`
+  static const double footPaddingTrailing = 12;
+
+  /// `.hp-rows__foot{padding:9px 12px 9px 16px}`
+  static const double footPaddingLeading = 16;
+
+  /// `@media (max-width:479px){.hp-rows__foot{padding:10px 12px}}`
+  static const double narrowFootPaddingBlock = 10;
+
+  /// `@media (max-width:479px){.hp-rows__foot{padding:10px 12px}}`
+  static const double narrowFootPaddingInline = 12;
+
+  /// `.hp-rows__foot{background:color-mix(in srgb,var(--_hp-surface-2)
+  /// 55%,var(--_hp-surface))}`
+  static const double footPanelShare = 0.55;
+
+  /// `.hp-rows__note{font-size:12px}`
+  static const double noteFontSize = 12;
+
+  /// `.hp-rows__note{line-height:1.5}`
+  static const double noteLineHeight = 1.5;
+
+  /// `.hp-rows__actions{gap:8px}`
+  static const double actionsGap = 8;
+
+  /// `@media (max-width:479px)`: under it the note hides and the actions run
+  /// the full width.
+  static const double narrowBelow = 480;
+}
+
+/// A small button: a row's, a section's, the save bar's.
+/// `.hp-button--small`
+abstract final class SheetSmallButton {
+  /// `.hp-button--small{min-height:36px}`
+  static const double minHeight = 36;
+
+  /// `.hp-button--small{padding:6px 13px}`
+  static const double paddingBlock = 6;
+
+  /// `.hp-button--small{padding:6px 13px}`
+  static const double paddingInline = 13;
+
+  /// `.hp-button--small{font-size:14px}`
+  static const double fontSize = 14;
+}
+
+/// An empty list's placeholder. `.hp-empty`
+abstract final class SheetEmptyState {
+  /// `.hp-empty{gap:6px}`
+  static const double gap = 6;
+
+  /// `.hp-empty{padding:28px 16px}`
+  static const double paddingBlock = 28;
+
+  /// `.hp-empty{padding:28px 16px}`
+  static const double paddingInline = 16;
+
+  /// `.hp-empty__icon{width:40px;height:40px}`
+  static const double iconSize = 40;
+
+  /// `.hp-empty__icon svg{width:18px}`
+  static const double iconGlyph = 18;
+
+  /// `.hp-empty__icon{margin-bottom:4px}`
+  static const double iconGap = 4;
+
+  /// `.hp-empty__title{font-size:13.5px;font-weight:600}`
+  static const double titleFontSize = 13.5;
+
+  /// `.hp-empty__detail{max-width:24rem}`
+  static const double detailMaxWidth = 384;
+
+  /// `.hp-empty__detail{font-size:12px}`
+  static const double detailFontSize = 12;
+
+  /// `.hp-empty__detail{line-height:1.5}`
+  static const double detailLineHeight = 1.5;
+
+  /// `.hp-empty__actions{margin-top:8px}`
+  static const double actionsGap = 8;
+}
+
+/// The foot of a form that saves several fields at once. `.hp-save-bar`
+abstract final class SheetSaveBar {
+  /// `.hp-save-bar{gap:8px 12px}`
+  static const double rowGap = 8;
+
+  /// `.hp-save-bar{gap:8px 12px}`
+  static const double columnGap = 12;
+
+  /// `.hp-save-bar{margin-top:24px}`
+  static const double marginTop = 24;
+
+  /// `.hp-save-bar{min-height:54px}`
+  static const double minHeight = 54;
+
+  /// `.hp-save-bar{padding:9px 12px 9px 16px}`
+  static const double paddingBlock = 9;
+
+  /// `.hp-save-bar{padding:9px 12px 9px 16px}`
+  static const double paddingTrailing = 12;
+
+  /// `.hp-save-bar{padding:9px 12px 9px 16px}`
+  static const double paddingLeading = 16;
+
+  /// `.hp-save-bar{font-size:14px}`
+  static const double fontSize = 14;
+
+  /// `.hp-save-bar__note{gap:8px}`
+  static const double noteGap = 8;
+
+  /// `.hp-save-bar__note svg{width:17px}`
+  static const double iconSize = 17;
+
+  /// `.hp-save-bar--unsaved .hp-save-bar__note::before{width:8px;height:8px}`
+  static const double dotSize = 8;
+
+  /// `.hp-save-bar__actions{gap:8px}`
+  static const double actionsGap = 8;
+
+  /// `@media(max-width:420px){.hp-save-bar__actions{width:100%}}`
+  static const double fullWidthBelow = 421;
+}
+
+/// Controls under a legend, in a bordered panel. `.hp-fieldset`
+abstract final class SheetFieldset {
+  /// `.hp-fieldset{padding:16px}`
+  static const double padding = 16;
+
+  /// `.hp-fieldset{gap:14px}`
+  static const double gap = 14;
+
+  /// `.hp-fieldset legend{font-weight:650;font-size:14.5px}`
+  static const double legendFontSize = 14.5;
+
+  /// `.hp-fieldset legend{padding:0 6px;margin-inline-start:-6px}`: the
+  /// legend stands in the top border, which breaks for it.
+  static const double legendPadding = 6;
+}
+
+/// Several choices under one name. `.hp-choices`, `.hp-check`
+abstract final class SheetRadios {
+  /// `.hp-choices{gap:10px}`
+  static const double gap = 10;
+
+  /// `.hp-check{gap:10px}`
+  static const double itemGap = 10;
+
+  /// `.hp-check{font-size:14.5px}`
+  static const double fontSize = 14.5;
+
+  /// `.hp-check input{width:18px;height:18px}`
+  static const double size = 18;
+
+  /// `.hp-check input{margin-top:2px}`
+  static const double lift = 2;
+
+  /// The browser's own radio button, drawn as `accent-color` paints it: a
+  /// ring, with a dot in the link color when chosen. No rule sizes the dot;
+  /// it is half the button, as the platforms' own radio buttons draw it.
+  static const double dotShare = 0.5;
+}
+
+/// A large choice that leads onward. `.hp-choice`
+abstract final class SheetChoice {
+  /// `.hp-choice{gap:14px}`
+  static const double gap = 14;
+
+  /// `.hp-choice{padding:16px}`
+  static const double padding = 16;
+
+  /// `.hp-choice__icon{width:38px;height:38px}`
+  static const double iconSize = 38;
+
+  /// `.hp-choice__icon svg{width:19px}`
+  static const double iconGlyph = 19;
+
+  /// `.hp-choice__detail{font-size:14px}`
+  static const double detailFontSize = 14;
+
+  /// `.hp-choice__detail{margin-top:2px}`
+  static const double detailGap = 2;
+
+  /// `.hp-choice__chevron{width:18px;height:18px}`
+  static const double chevronSize = 18;
+
+  /// `.hp-choice__chevron{margin-top:10px}`
+  static const double chevronLift = 10;
+}
+
+/// The line under a field the person may not change. `.hp-locked`
+abstract final class SheetLocked {
+  /// `.hp-locked{gap:6px}`
+  static const double gap = 6;
+
+  /// `.hp-locked svg{width:15px}`
+  static const double iconSize = 15;
+
+  /// `.hp-locked svg{margin-top:2px}`
+  static const double iconLift = 2;
+
+  /// `.hp-check-wrap .hp-locked{padding-inline-start:28px}`
+  static const double checkboxInset = 28;
 }

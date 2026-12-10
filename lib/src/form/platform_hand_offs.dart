@@ -59,16 +59,19 @@ class PlatformFormats implements FormLocaleFormats {
   final Map<(String, String), String?> _orLists = {};
   final Map<(String, double), String?> _numbers = {};
   final Map<(String, int), String?> _days = {};
+  final Map<(String, int), String?> _times = {};
   final Set<(String, List<String>)> _wantedLists = {};
   final Set<(String, double)> _wantedNumbers = {};
   final Set<(String, int)> _wantedDays = {};
+  final Set<(String, int)> _wantedTimes = {};
   Future<void>? _reading;
 
   /// Whether a value asked for is not yet read.
   bool get wanting =>
       _wantedLists.isNotEmpty ||
       _wantedNumbers.isNotEmpty ||
-      _wantedDays.isNotEmpty;
+      _wantedDays.isNotEmpty ||
+      _wantedTimes.isNotEmpty;
 
   static const String _separator = '\u0000';
 
@@ -111,6 +114,19 @@ class PlatformFormats implements FormLocaleFormats {
     return null;
   }
 
+  @override
+  String? mediumDate(String language, DateTime time) {
+    final key = (language, time.millisecondsSinceEpoch);
+
+    if (_times.containsKey(key)) {
+      return _times[key];
+    }
+
+    _wantedTimes.add(key);
+
+    return null;
+  }
+
   /// Reads every value noted, one call per language. A value the device
   /// cannot write, or a call that fails, is kept as none, so the form writes
   /// it its own way.
@@ -122,15 +138,18 @@ class PlatformFormats implements FormLocaleFormats {
     final lists = {..._wantedLists};
     final numbers = {..._wantedNumbers};
     final days = {..._wantedDays};
+    final times = {..._wantedTimes};
 
     _wantedLists.clear();
     _wantedNumbers.clear();
     _wantedDays.clear();
+    _wantedTimes.clear();
 
     final languages = {
       for (final (language, _) in lists) language,
       for (final (language, _) in numbers) language,
       for (final (language, _) in days) language,
+      for (final (language, _) in times) language,
     };
 
     for (final language in languages) {
@@ -146,6 +165,10 @@ class PlatformFormats implements FormLocaleFormats {
         for (final (tag, day) in days)
           if (tag == language) day,
       ];
+      final ownTimes = [
+        for (final (tag, time) in times)
+          if (tag == language) time,
+      ];
       FormFormattedMessage? written;
 
       try {
@@ -157,6 +180,7 @@ class PlatformFormats implements FormLocaleFormats {
             ],
             numbers: ownNumbers,
             days: ownDays,
+            times: ownTimes,
           ),
         );
       } on Exception {
@@ -174,6 +198,10 @@ class PlatformFormats implements FormLocaleFormats {
 
       for (final (index, day) in ownDays.indexed) {
         _days[(language, day)] = written?.days.elementAtOrNull(index);
+      }
+
+      for (final (index, time) in ownTimes.indexed) {
+        _times[(language, time)] = written?.times.elementAtOrNull(index);
       }
     }
   }

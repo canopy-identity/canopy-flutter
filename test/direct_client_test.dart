@@ -4,6 +4,7 @@ import 'package:canopy_flutter/src/platform.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/account_samples.dart';
 import 'support/fake_direct_host.dart';
 import 'support/fake_platform.dart';
 import 'support/schema_samples.dart';
@@ -1016,6 +1017,432 @@ void main() {
         ),
         throwsA(isA<CanopyCancelledException>()),
       );
+    });
+  });
+
+  group('the account', () {
+    test('reads the profile and saves it with its version', () async {
+      host.answers['getProfile'] = sampleAccountProfileMessage();
+      host.answers['updateProfile'] = sampleAccountProfileMessage();
+
+      final client = makeClient();
+
+      expectAccountProfileMessage(
+        await client.getProfile(),
+        sampleAccountProfileMessage(),
+      );
+      expect(host.last('getProfile'), [host.handle]);
+
+      final saved = await client.updateProfile(
+        firstName: 'Ada',
+        profile: const {
+          'team': CanopySignupText('engines'),
+          'age': CanopySignupNumber(36),
+          'newsletter': CanopySignupFlag(false),
+          'nickname': null,
+        },
+        version: 11,
+      );
+      final arguments = host.last('updateProfile');
+      final profile = arguments[3]! as Map<String, SignupAnswerMessage?>;
+
+      expectAccountProfileMessage(saved, sampleAccountProfileMessage());
+      expect(arguments.take(3), [host.handle, 'Ada', null]);
+      expect(profile['team']!.text, 'engines');
+      expect(profile['age']!.number, 36);
+      expect(profile['newsletter']!.flag, isFalse);
+      expect(profile.containsKey('nickname'), isTrue);
+      expect(profile['nickname'], isNull);
+      expect(arguments[4], 11);
+
+      await client.updateProfile(version: 12);
+
+      expect(host.last('updateProfile'), [host.handle, null, null, null, 12]);
+    });
+
+    test('throws a save refused for its version as a mismatch', () async {
+      host.failure = canopyFailure(
+        ErrorMessage(
+          kind: ErrorKind.refused,
+          code: 'version_mismatch',
+          detail: 'The profile changed.',
+          status: 409,
+        ),
+      );
+
+      final error = await makeClient()
+          .updateProfile(firstName: 'Ada', version: 3)
+          .then<Object?>((_) => null, onError: (Object error) => error);
+
+      expect(error, isA<CanopyVersionMismatchException>());
+      expect(error, isA<CanopyRefusedException>());
+      expect((error! as CanopyException).code, 'version_mismatch');
+      expect((error as CanopyException).status, 409);
+    });
+
+    test('reads what the account security allows', () async {
+      host.answers['getSecurity'] = sampleAccountSecurityMessage();
+
+      final security = await makeClient().getSecurity();
+
+      expectAccountSecurityMessage(security, sampleAccountSecurityMessage());
+      expect(security.stepUpProofs[1], CanopyStepUpProof.emailCode);
+      expect(security.secondFactorKinds.first, CanopySecondFactorKind.totp);
+    });
+
+    test('changes the password and the address', () async {
+      final client = makeClient();
+
+      await client.changePassword(
+        currentPassword: 'old-made-up',
+        newPassword: 'new-made-up',
+      );
+      await client.setPassword('first-made-up');
+      await client.requestEmailChange(
+        newEmail: 'ada@example.com',
+        currentPassword: 'old-made-up',
+        language: 'fr',
+      );
+      await client.requestEmailChange(newEmail: 'ada@example.org');
+      await client.confirmEmailChange('123456');
+
+      expect(host.last('changePassword'), [
+        host.handle,
+        'old-made-up',
+        'new-made-up',
+      ]);
+      expect(host.last('setPassword'), [host.handle, 'first-made-up']);
+      expect(
+        host.calls
+            .where((call) => call.method == 'requestEmailChange')
+            .map((call) => call.arguments),
+        [
+          [host.handle, 'ada@example.com', 'old-made-up', 'fr'],
+          [host.handle, 'ada@example.org', null, null],
+        ],
+      );
+      expect(host.last('confirmEmailChange'), [host.handle, '123456']);
+    });
+
+    test('throws a change that asks for a proof first', () async {
+      host.failure = canopyFailure(
+        ErrorMessage(
+          kind: ErrorKind.refused,
+          code: 'mfa.step_up_required',
+          status: 403,
+        ),
+      );
+
+      await expectLater(
+        makeClient().setPassword('first-made-up'),
+        throwsA(
+          isA<CanopyRefusedException>()
+              .having((error) => error.code, 'code', 'mfa.step_up_required')
+              .having((error) => error.status, 'status', 403),
+        ),
+      );
+    });
+
+    test('lists and ends sessions', () async {
+      host.answers['listSessions'] = sampleAccountSessionPageMessage();
+      host.answers['revokeOtherSessions'] = 3;
+
+      final client = makeClient();
+      final page = await client.listSessions(page: 2, take: 3);
+
+      expectAccountSessionPageMessage(page, sampleAccountSessionPageMessage());
+      expect(host.last('listSessions'), [host.handle, 2, 3]);
+
+      await client.listSessions();
+
+      expect(host.last('listSessions'), [host.handle, null, null]);
+
+      await client.revokeSession('session-1');
+
+      expect(host.last('revokeSession'), [host.handle, 'session-1']);
+      expect(await client.revokeOtherSessions(), 3);
+
+      await client.revokeAllSessions();
+
+      expect(host.last('revokeAllSessions'), [host.handle]);
+    });
+
+    test('lists, adds and removes second factors', () async {
+      host.answers['listMfaFactors'] = [sampleAccountFactorMessage()];
+      host.answers['startTotpEnrollment'] = TotpEnrollmentStartMessage(
+        enrollmentToken: 'enrollment-1',
+        otpauthUri: 'otpauth://totp/Canopy:ada',
+        manualEntryKey: 'JBSWY3DP',
+      );
+      host.answers['verifyTotpEnrollment'] = FactorEnrolledMessage(
+        factor: sampleEnrolledFactorMessage(),
+        recoveryCodes: ['code-1', 'code-2'],
+        recoveryCodesGeneration: 4,
+      );
+      host.answers['regenerateRecoveryCodes'] = RecoveryCodesMessage(
+        recoveryCodes: ['code-3'],
+        recoveryCodesGeneration: 5,
+      );
+
+      final client = makeClient();
+      final factors = await client.listMfaFactors();
+
+      expectAccountFactorMessage(factors.single, sampleAccountFactorMessage());
+      expect(factors.single.type, CanopyFactorType.webauthn);
+
+      final start = await client.startTotpEnrollment();
+
+      expect(start.enrollmentToken, 'enrollment-1');
+      expect(start.otpauthUri, 'otpauth://totp/Canopy:ada');
+      expect(start.manualEntryKey, 'JBSWY3DP');
+
+      final enrolled = await client.verifyTotpEnrollment(
+        enrollmentToken: 'enrollment-1',
+        code: '123456',
+        label: 'Phone',
+        language: 'de',
+      );
+
+      expect(host.last('verifyTotpEnrollment'), [
+        host.handle,
+        'enrollment-1',
+        '123456',
+        'Phone',
+        'de',
+      ]);
+      expectEnrolledFactorMessage(
+        enrolled.factor,
+        sampleEnrolledFactorMessage(),
+      );
+      expect(enrolled.recoveryCodes, ['code-1', 'code-2']);
+      expect(enrolled.recoveryCodesGeneration, 4);
+
+      await client.removeMfaFactor(id: 'factor-1');
+
+      expect(host.last('removeMfaFactor'), [host.handle, 'factor-1', null]);
+
+      final codes = await client.regenerateRecoveryCodes(language: 'es');
+
+      expect(host.last('regenerateRecoveryCodes'), [host.handle, 'es']);
+      expect(codes.recoveryCodes, ['code-3']);
+      expect(codes.recoveryCodesGeneration, 5);
+    });
+
+    test('adds a security key and a passkey to sign in with', () async {
+      host.answers['addSecurityKey'] = KeyEnrolledMessage(
+        factor: sampleEnrolledFactorMessage(),
+        recoveryCodes: ['code-1'],
+        recoveryCodesGeneration: 1,
+      );
+      host.answers['addSignInPasskey'] = KeyEnrolledMessage(
+        factor: sampleEnrolledFactorMessage(),
+      );
+
+      final client = makeClient();
+      final key = await client.addSecurityKey(label: 'YubiKey', language: 'en');
+      final passkey = await client.addSignInPasskey(label: 'This phone');
+
+      expect(host.last('addSecurityKey'), [host.handle, 'YubiKey', 'en']);
+      expect(host.last('addSignInPasskey'), [host.handle, 'This phone', null]);
+      expectEnrolledFactorMessage(key.factor, sampleEnrolledFactorMessage());
+      expect(key.recoveryCodes, ['code-1']);
+      expect(key.recoveryCodesGeneration, 1);
+      expect(passkey.recoveryCodes, isNull);
+      expect(passkey.recoveryCodesGeneration, isNull);
+
+      host.failure = canopyFailure(
+        ErrorMessage(kind: ErrorKind.refused, code: 'passkey_cancelled'),
+      );
+
+      await expectLater(
+        client.addSignInPasskey(label: 'This phone'),
+        throwsA(
+          isA<CanopyRefusedException>().having(
+            (error) => error.code,
+            'code',
+            'passkey_cancelled',
+          ),
+        ),
+      );
+    });
+
+    test('lists and forgets trusted devices', () async {
+      host.answers['listTrustedDevices'] = [sampleTrustedDeviceMessage()];
+
+      final client = makeClient();
+
+      expectTrustedDeviceMessage(
+        (await client.listTrustedDevices()).single,
+        sampleTrustedDeviceMessage(),
+      );
+
+      await client.revokeTrustedDevice('device-1');
+      await client.revokeAllTrustedDevices();
+
+      expect(host.last('revokeTrustedDevice'), [host.handle, 'device-1']);
+      expect(host.last('revokeAllTrustedDevices'), [host.handle]);
+    });
+
+    test('proves the person again in each way', () async {
+      final held = StepUpHeldMessage(expiresAt: '2026-12-09T12:05:00Z');
+
+      for (final method in [
+        'stepUpWithTotp',
+        'stepUpWithRecoveryCode',
+        'stepUpWithPassword',
+        'stepUpWithEmailCode',
+        'stepUpWithPasskey',
+      ]) {
+        host.answers[method] = held;
+      }
+
+      host.answers['hasStepUp'] = true;
+
+      final client = makeClient();
+      final proofs = [
+        await client.stepUpWithTotp('111111'),
+        await client.stepUpWithRecoveryCode('abcd-efgh'),
+        await client.stepUpWithPassword('made-up-password'),
+        await client.stepUpWithEmailCode('222222'),
+        await client.stepUpWithPasskey(),
+      ];
+
+      await client.sendStepUpEmailCode(language: 'it');
+
+      expect(
+        proofs,
+        everyElement(const CanopyStepUpHeld(expiresAt: '2026-12-09T12:05:00Z')),
+      );
+      expect(host.last('stepUpWithTotp'), [host.handle, '111111']);
+      expect(host.last('stepUpWithRecoveryCode'), [host.handle, 'abcd-efgh']);
+      expect(host.last('stepUpWithPassword'), [
+        host.handle,
+        'made-up-password',
+      ]);
+      expect(host.last('stepUpWithEmailCode'), [host.handle, '222222']);
+      expect(host.last('stepUpWithPasskey'), [host.handle]);
+      expect(host.last('sendStepUpEmailCode'), [host.handle, 'it']);
+      expect(await client.hasStepUp(), isTrue);
+
+      await client.clearStepUp();
+
+      expect(host.last('clearStepUp'), [host.handle]);
+    });
+
+    test('throws a wrong proof', () async {
+      host.failure = canopyFailure(
+        ErrorMessage(
+          kind: ErrorKind.refused,
+          code: 'mfa.step_up_invalid',
+          status: 400,
+        ),
+      );
+
+      await expectLater(
+        makeClient().stepUpWithTotp('000000'),
+        throwsA(
+          isA<CanopyRefusedException>().having(
+            (error) => error.code,
+            'code',
+            'mfa.step_up_invalid',
+          ),
+        ),
+      );
+    });
+
+    test('throws login_required when nobody is signed in', () async {
+      host.failure = canopyFailure(
+        ErrorMessage(kind: ErrorKind.refused, code: 'login_required'),
+      );
+
+      await expectLater(
+        makeClient().getProfile(),
+        throwsA(
+          isA<CanopyRefusedException>().having(
+            (error) => error.code,
+            'code',
+            'login_required',
+          ),
+        ),
+      );
+    });
+
+    test('lists, links and unlinks social accounts', () async {
+      host.answers['listLinkedAccounts'] = [sampleLinkedAccountMessage()];
+      host.answers['socialLinkUrl'] = 'https://accounts.example.com/authorize';
+      host.answers['linkSocialAccount'] = DirectSignInResultMessage(
+        kind: DirectSignInResultKind.linked,
+        account: sampleLinkedAccountMessage(),
+      );
+
+      final client = makeClient();
+
+      expectLinkedAccountMessage(
+        (await client.listLinkedAccounts()).single,
+        sampleLinkedAccountMessage(),
+      );
+      expect(
+        await client.socialLinkUrl(
+          provider: 'google',
+          returnUrl: 'com.example.app:/sso',
+          currentPassword: 'made-up-password',
+        ),
+        'https://accounts.example.com/authorize',
+      );
+      expect(host.last('socialLinkUrl'), [
+        host.handle,
+        'google',
+        'com.example.app:/sso',
+        'made-up-password',
+      ]);
+
+      final linked = await client.linkSocialAccount(
+        provider: 'github',
+        returnUrl: 'com.example.app:/sso',
+      );
+
+      expect(host.last('linkSocialAccount'), [
+        host.handle,
+        'github',
+        'com.example.app:/sso',
+        null,
+      ]);
+      expectLinkedAccountMessage(
+        (linked as CanopyDirectLinked).account,
+        sampleLinkedAccountMessage(),
+      );
+
+      await client.unlinkSocialAccount(id: 'link-1');
+
+      expect(host.last('unlinkSocialAccount'), [host.handle, 'link-1', null]);
+    });
+
+    test('account values compare by value', () async {
+      const held = CanopyStepUpHeld(expiresAt: 'later');
+
+      expect(held, const CanopyStepUpHeld(expiresAt: 'later'));
+      expect(
+        held.hashCode,
+        const CanopyStepUpHeld(expiresAt: 'later').hashCode,
+      );
+      expect(
+        const CanopyStepUpProof('carrier-pigeon').rawValue,
+        'carrier-pigeon',
+      );
+
+      host.answers['getProfile'] = sampleAccountProfileMessage();
+      host.answers['getSecurity'] = sampleAccountSecurityMessage();
+      host.answers['listSessions'] = sampleAccountSessionPageMessage();
+
+      final client = makeClient();
+      final first = await client.getProfile();
+      final second = await client.getProfile();
+
+      expect(await client.getSecurity(), await client.getSecurity());
+      expect(await client.listSessions(), await client.listSessions());
+
+      expect(first, second);
+      expect(first.hashCode, second.hashCode);
     });
   });
 

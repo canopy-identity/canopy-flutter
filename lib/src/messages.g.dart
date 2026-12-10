@@ -4872,6 +4872,992 @@ class SignupFieldProblemMessage {
   }
 }
 
+/// `AccountProfile`, field for field; an open set of values as its raw value.
+class AccountProfileMessage {
+  AccountProfileMessage({
+    required this.id,
+    required this.email,
+    required this.firstName,
+    required this.lastName,
+    this.avatarUrl,
+    required this.emailVerified,
+    required this.hasPassword,
+    required this.emailManagedBySso,
+    required this.nameManaged,
+    required this.profile,
+    required this.version,
+    required this.createdAt,
+  });
+
+  String id;
+
+  String email;
+
+  String firstName;
+
+  String lastName;
+
+  String? avatarUrl;
+
+  bool emailVerified;
+
+  bool hasPassword;
+
+  bool emailManagedBySso;
+
+  bool nameManaged;
+
+  Map<String, SignupAnswerMessage> profile;
+
+  int version;
+
+  String createdAt;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      email,
+      firstName,
+      lastName,
+      avatarUrl,
+      emailVerified,
+      hasPassword,
+      emailManagedBySso,
+      nameManaged,
+      profile,
+      version,
+      createdAt,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountProfileMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountProfileMessage(
+      id: result[0]! as String,
+      email: result[1]! as String,
+      firstName: result[2]! as String,
+      lastName: result[3]! as String,
+      avatarUrl: result[4] as String?,
+      emailVerified: result[5]! as bool,
+      hasPassword: result[6]! as bool,
+      emailManagedBySso: result[7]! as bool,
+      nameManaged: result[8]! as bool,
+      profile: (result[9]! as Map<Object?, Object?>)
+          .cast<String, SignupAnswerMessage>(),
+      version: result[10]! as int,
+      createdAt: result[11]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountProfileMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(email, other.email) &&
+        _deepEquals(firstName, other.firstName) &&
+        _deepEquals(lastName, other.lastName) &&
+        _deepEquals(avatarUrl, other.avatarUrl) &&
+        _deepEquals(emailVerified, other.emailVerified) &&
+        _deepEquals(hasPassword, other.hasPassword) &&
+        _deepEquals(emailManagedBySso, other.emailManagedBySso) &&
+        _deepEquals(nameManaged, other.nameManaged) &&
+        _deepEquals(profile, other.profile) &&
+        _deepEquals(version, other.version) &&
+        _deepEquals(createdAt, other.createdAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountProfileMessage(id: $id, email: $email, firstName: $firstName, lastName: $lastName, avatarUrl: $avatarUrl, emailVerified: $emailVerified, hasPassword: $hasPassword, emailManagedBySso: $emailManagedBySso, nameManaged: $nameManaged, profile: $profile, version: $version, createdAt: $createdAt)';
+  }
+}
+
+/// `AccountSecurity`, field for field; an open set of values as its raw value.
+class AccountSecurityMessage {
+  AccountSecurityMessage({
+    required this.twoStepEnabled,
+    required this.recoveryCodesRemaining,
+    required this.canAddSecondFactor,
+    required this.secondFactorKinds,
+    required this.canAddSignInPasskey,
+    required this.canSetPassword,
+    required this.canChangePassword,
+    required this.canChangeEmail,
+    required this.stepUpProofs,
+    required this.linkableSocialProviders,
+  });
+
+  bool twoStepEnabled;
+
+  int recoveryCodesRemaining;
+
+  bool canAddSecondFactor;
+
+  List<String> secondFactorKinds;
+
+  bool canAddSignInPasskey;
+
+  bool canSetPassword;
+
+  bool canChangePassword;
+
+  bool canChangeEmail;
+
+  List<String> stepUpProofs;
+
+  List<LinkableSocialProviderMessage> linkableSocialProviders;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      twoStepEnabled,
+      recoveryCodesRemaining,
+      canAddSecondFactor,
+      secondFactorKinds,
+      canAddSignInPasskey,
+      canSetPassword,
+      canChangePassword,
+      canChangeEmail,
+      stepUpProofs,
+      linkableSocialProviders,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountSecurityMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountSecurityMessage(
+      twoStepEnabled: result[0]! as bool,
+      recoveryCodesRemaining: result[1]! as int,
+      canAddSecondFactor: result[2]! as bool,
+      secondFactorKinds: (result[3]! as List<Object?>).cast<String>(),
+      canAddSignInPasskey: result[4]! as bool,
+      canSetPassword: result[5]! as bool,
+      canChangePassword: result[6]! as bool,
+      canChangeEmail: result[7]! as bool,
+      stepUpProofs: (result[8]! as List<Object?>).cast<String>(),
+      linkableSocialProviders: (result[9]! as List<Object?>)
+          .cast<LinkableSocialProviderMessage>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountSecurityMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(twoStepEnabled, other.twoStepEnabled) &&
+        _deepEquals(recoveryCodesRemaining, other.recoveryCodesRemaining) &&
+        _deepEquals(canAddSecondFactor, other.canAddSecondFactor) &&
+        _deepEquals(secondFactorKinds, other.secondFactorKinds) &&
+        _deepEquals(canAddSignInPasskey, other.canAddSignInPasskey) &&
+        _deepEquals(canSetPassword, other.canSetPassword) &&
+        _deepEquals(canChangePassword, other.canChangePassword) &&
+        _deepEquals(canChangeEmail, other.canChangeEmail) &&
+        _deepEquals(stepUpProofs, other.stepUpProofs) &&
+        _deepEquals(linkableSocialProviders, other.linkableSocialProviders);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountSecurityMessage(twoStepEnabled: $twoStepEnabled, recoveryCodesRemaining: $recoveryCodesRemaining, canAddSecondFactor: $canAddSecondFactor, secondFactorKinds: $secondFactorKinds, canAddSignInPasskey: $canAddSignInPasskey, canSetPassword: $canSetPassword, canChangePassword: $canChangePassword, canChangeEmail: $canChangeEmail, stepUpProofs: $stepUpProofs, linkableSocialProviders: $linkableSocialProviders)';
+  }
+}
+
+/// `LinkableSocialProvider`, field for field.
+class LinkableSocialProviderMessage {
+  LinkableSocialProviderMessage({
+    required this.slug,
+    required this.kind,
+    required this.label,
+  });
+
+  String slug;
+
+  String kind;
+
+  String label;
+
+  List<Object?> _toList() {
+    return <Object?>[slug, kind, label];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static LinkableSocialProviderMessage decode(Object result) {
+    result as List<Object?>;
+    return LinkableSocialProviderMessage(
+      slug: result[0]! as String,
+      kind: result[1]! as String,
+      label: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! LinkableSocialProviderMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(slug, other.slug) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(label, other.label);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'LinkableSocialProviderMessage(slug: $slug, kind: $kind, label: $label)';
+  }
+}
+
+/// `AccountSession`, field for field.
+class AccountSessionMessage {
+  AccountSessionMessage({
+    required this.id,
+    this.ipAddress,
+    this.userAgent,
+    required this.isCurrent,
+    required this.createdAt,
+    required this.expiresAt,
+  });
+
+  String id;
+
+  String? ipAddress;
+
+  String? userAgent;
+
+  bool isCurrent;
+
+  String createdAt;
+
+  String expiresAt;
+
+  List<Object?> _toList() {
+    return <Object?>[id, ipAddress, userAgent, isCurrent, createdAt, expiresAt];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountSessionMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountSessionMessage(
+      id: result[0]! as String,
+      ipAddress: result[1] as String?,
+      userAgent: result[2] as String?,
+      isCurrent: result[3]! as bool,
+      createdAt: result[4]! as String,
+      expiresAt: result[5]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountSessionMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(ipAddress, other.ipAddress) &&
+        _deepEquals(userAgent, other.userAgent) &&
+        _deepEquals(isCurrent, other.isCurrent) &&
+        _deepEquals(createdAt, other.createdAt) &&
+        _deepEquals(expiresAt, other.expiresAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountSessionMessage(id: $id, ipAddress: $ipAddress, userAgent: $userAgent, isCurrent: $isCurrent, createdAt: $createdAt, expiresAt: $expiresAt)';
+  }
+}
+
+/// `PageInfo`, field for field.
+class PageInfoMessage {
+  PageInfoMessage({
+    required this.page,
+    required this.take,
+    required this.itemCount,
+    required this.pageCount,
+    required this.hasPreviousPage,
+    required this.hasNextPage,
+  });
+
+  int page;
+
+  int take;
+
+  int itemCount;
+
+  int pageCount;
+
+  bool hasPreviousPage;
+
+  bool hasNextPage;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      page,
+      take,
+      itemCount,
+      pageCount,
+      hasPreviousPage,
+      hasNextPage,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PageInfoMessage decode(Object result) {
+    result as List<Object?>;
+    return PageInfoMessage(
+      page: result[0]! as int,
+      take: result[1]! as int,
+      itemCount: result[2]! as int,
+      pageCount: result[3]! as int,
+      hasPreviousPage: result[4]! as bool,
+      hasNextPage: result[5]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PageInfoMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(page, other.page) &&
+        _deepEquals(take, other.take) &&
+        _deepEquals(itemCount, other.itemCount) &&
+        _deepEquals(pageCount, other.pageCount) &&
+        _deepEquals(hasPreviousPage, other.hasPreviousPage) &&
+        _deepEquals(hasNextPage, other.hasNextPage);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PageInfoMessage(page: $page, take: $take, itemCount: $itemCount, pageCount: $pageCount, hasPreviousPage: $hasPreviousPage, hasNextPage: $hasNextPage)';
+  }
+}
+
+/// `AccountSessionPage`, field for field.
+class AccountSessionPageMessage {
+  AccountSessionPageMessage({required this.sessions, required this.pagination});
+
+  List<AccountSessionMessage> sessions;
+
+  PageInfoMessage pagination;
+
+  List<Object?> _toList() {
+    return <Object?>[sessions, pagination];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountSessionPageMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountSessionPageMessage(
+      sessions: (result[0]! as List<Object?>).cast<AccountSessionMessage>(),
+      pagination: result[1]! as PageInfoMessage,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountSessionPageMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(sessions, other.sessions) &&
+        _deepEquals(pagination, other.pagination);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountSessionPageMessage(sessions: $sessions, pagination: $pagination)';
+  }
+}
+
+/// `AccountFactor`, field for field; an open set of values as its raw value.
+class AccountFactorMessage {
+  AccountFactorMessage({
+    required this.id,
+    required this.type,
+    required this.label,
+    required this.enrolledAt,
+    this.lastUsedAt,
+    this.webauthnRpId,
+    required this.secondFactor,
+    required this.allowed,
+    required this.countsAsSecondFactor,
+  });
+
+  String id;
+
+  String type;
+
+  String label;
+
+  String enrolledAt;
+
+  String? lastUsedAt;
+
+  String? webauthnRpId;
+
+  bool secondFactor;
+
+  bool allowed;
+
+  bool countsAsSecondFactor;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      type,
+      label,
+      enrolledAt,
+      lastUsedAt,
+      webauthnRpId,
+      secondFactor,
+      allowed,
+      countsAsSecondFactor,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccountFactorMessage decode(Object result) {
+    result as List<Object?>;
+    return AccountFactorMessage(
+      id: result[0]! as String,
+      type: result[1]! as String,
+      label: result[2]! as String,
+      enrolledAt: result[3]! as String,
+      lastUsedAt: result[4] as String?,
+      webauthnRpId: result[5] as String?,
+      secondFactor: result[6]! as bool,
+      allowed: result[7]! as bool,
+      countsAsSecondFactor: result[8]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccountFactorMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(type, other.type) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(enrolledAt, other.enrolledAt) &&
+        _deepEquals(lastUsedAt, other.lastUsedAt) &&
+        _deepEquals(webauthnRpId, other.webauthnRpId) &&
+        _deepEquals(secondFactor, other.secondFactor) &&
+        _deepEquals(allowed, other.allowed) &&
+        _deepEquals(countsAsSecondFactor, other.countsAsSecondFactor);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccountFactorMessage(id: $id, type: $type, label: $label, enrolledAt: $enrolledAt, lastUsedAt: $lastUsedAt, webauthnRpId: $webauthnRpId, secondFactor: $secondFactor, allowed: $allowed, countsAsSecondFactor: $countsAsSecondFactor)';
+  }
+}
+
+/// `EnrolledFactor`, field for field; an open set of values as its raw value.
+class EnrolledFactorMessage {
+  EnrolledFactorMessage({
+    required this.id,
+    required this.type,
+    required this.label,
+    required this.enrolledAt,
+    this.lastUsedAt,
+    this.webauthnRpId,
+    required this.secondFactor,
+  });
+
+  String id;
+
+  String type;
+
+  String label;
+
+  String enrolledAt;
+
+  String? lastUsedAt;
+
+  String? webauthnRpId;
+
+  bool secondFactor;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      type,
+      label,
+      enrolledAt,
+      lastUsedAt,
+      webauthnRpId,
+      secondFactor,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static EnrolledFactorMessage decode(Object result) {
+    result as List<Object?>;
+    return EnrolledFactorMessage(
+      id: result[0]! as String,
+      type: result[1]! as String,
+      label: result[2]! as String,
+      enrolledAt: result[3]! as String,
+      lastUsedAt: result[4] as String?,
+      webauthnRpId: result[5] as String?,
+      secondFactor: result[6]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! EnrolledFactorMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(type, other.type) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(enrolledAt, other.enrolledAt) &&
+        _deepEquals(lastUsedAt, other.lastUsedAt) &&
+        _deepEquals(webauthnRpId, other.webauthnRpId) &&
+        _deepEquals(secondFactor, other.secondFactor);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'EnrolledFactorMessage(id: $id, type: $type, label: $label, enrolledAt: $enrolledAt, lastUsedAt: $lastUsedAt, webauthnRpId: $webauthnRpId, secondFactor: $secondFactor)';
+  }
+}
+
+/// `TotpEnrollmentStart`, field for field.
+class TotpEnrollmentStartMessage {
+  TotpEnrollmentStartMessage({
+    required this.enrollmentToken,
+    required this.otpauthUri,
+    required this.manualEntryKey,
+  });
+
+  String enrollmentToken;
+
+  String otpauthUri;
+
+  String manualEntryKey;
+
+  List<Object?> _toList() {
+    return <Object?>[enrollmentToken, otpauthUri, manualEntryKey];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TotpEnrollmentStartMessage decode(Object result) {
+    result as List<Object?>;
+    return TotpEnrollmentStartMessage(
+      enrollmentToken: result[0]! as String,
+      otpauthUri: result[1]! as String,
+      manualEntryKey: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TotpEnrollmentStartMessage ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(enrollmentToken, other.enrollmentToken) &&
+        _deepEquals(otpauthUri, other.otpauthUri) &&
+        _deepEquals(manualEntryKey, other.manualEntryKey);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TotpEnrollmentStartMessage(enrollmentToken: $enrollmentToken, otpauthUri: $otpauthUri, manualEntryKey: $manualEntryKey)';
+  }
+}
+
+/// `FactorEnrolled`, field for field.
+class FactorEnrolledMessage {
+  FactorEnrolledMessage({
+    required this.factor,
+    required this.recoveryCodes,
+    required this.recoveryCodesGeneration,
+  });
+
+  EnrolledFactorMessage factor;
+
+  List<String> recoveryCodes;
+
+  int recoveryCodesGeneration;
+
+  List<Object?> _toList() {
+    return <Object?>[factor, recoveryCodes, recoveryCodesGeneration];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static FactorEnrolledMessage decode(Object result) {
+    result as List<Object?>;
+    return FactorEnrolledMessage(
+      factor: result[0]! as EnrolledFactorMessage,
+      recoveryCodes: (result[1]! as List<Object?>).cast<String>(),
+      recoveryCodesGeneration: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FactorEnrolledMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(factor, other.factor) &&
+        _deepEquals(recoveryCodes, other.recoveryCodes) &&
+        _deepEquals(recoveryCodesGeneration, other.recoveryCodesGeneration);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FactorEnrolledMessage(factor: $factor, recoveryCodes: $recoveryCodes, recoveryCodesGeneration: $recoveryCodesGeneration)';
+  }
+}
+
+/// `KeyEnrolled`, field for field.
+class KeyEnrolledMessage {
+  KeyEnrolledMessage({
+    required this.factor,
+    this.recoveryCodes,
+    this.recoveryCodesGeneration,
+  });
+
+  EnrolledFactorMessage factor;
+
+  List<String>? recoveryCodes;
+
+  int? recoveryCodesGeneration;
+
+  List<Object?> _toList() {
+    return <Object?>[factor, recoveryCodes, recoveryCodesGeneration];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static KeyEnrolledMessage decode(Object result) {
+    result as List<Object?>;
+    return KeyEnrolledMessage(
+      factor: result[0]! as EnrolledFactorMessage,
+      recoveryCodes: (result[1] as List<Object?>?)?.cast<String>(),
+      recoveryCodesGeneration: result[2] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! KeyEnrolledMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(factor, other.factor) &&
+        _deepEquals(recoveryCodes, other.recoveryCodes) &&
+        _deepEquals(recoveryCodesGeneration, other.recoveryCodesGeneration);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'KeyEnrolledMessage(factor: $factor, recoveryCodes: $recoveryCodes, recoveryCodesGeneration: $recoveryCodesGeneration)';
+  }
+}
+
+/// `RecoveryCodes`, field for field.
+class RecoveryCodesMessage {
+  RecoveryCodesMessage({
+    required this.recoveryCodes,
+    required this.recoveryCodesGeneration,
+  });
+
+  List<String> recoveryCodes;
+
+  int recoveryCodesGeneration;
+
+  List<Object?> _toList() {
+    return <Object?>[recoveryCodes, recoveryCodesGeneration];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static RecoveryCodesMessage decode(Object result) {
+    result as List<Object?>;
+    return RecoveryCodesMessage(
+      recoveryCodes: (result[0]! as List<Object?>).cast<String>(),
+      recoveryCodesGeneration: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! RecoveryCodesMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(recoveryCodes, other.recoveryCodes) &&
+        _deepEquals(recoveryCodesGeneration, other.recoveryCodesGeneration);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'RecoveryCodesMessage(recoveryCodes: $recoveryCodes, recoveryCodesGeneration: $recoveryCodesGeneration)';
+  }
+}
+
+/// `TrustedDevice`, field for field.
+class TrustedDeviceMessage {
+  TrustedDeviceMessage({
+    required this.id,
+    required this.environmentId,
+    this.label,
+    this.ipAddress,
+    required this.createdAt,
+    required this.lastSeenAt,
+    required this.expiresAt,
+  });
+
+  String id;
+
+  String environmentId;
+
+  String? label;
+
+  String? ipAddress;
+
+  String createdAt;
+
+  String lastSeenAt;
+
+  String expiresAt;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      environmentId,
+      label,
+      ipAddress,
+      createdAt,
+      lastSeenAt,
+      expiresAt,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TrustedDeviceMessage decode(Object result) {
+    result as List<Object?>;
+    return TrustedDeviceMessage(
+      id: result[0]! as String,
+      environmentId: result[1]! as String,
+      label: result[2] as String?,
+      ipAddress: result[3] as String?,
+      createdAt: result[4]! as String,
+      lastSeenAt: result[5]! as String,
+      expiresAt: result[6]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TrustedDeviceMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(environmentId, other.environmentId) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(ipAddress, other.ipAddress) &&
+        _deepEquals(createdAt, other.createdAt) &&
+        _deepEquals(lastSeenAt, other.lastSeenAt) &&
+        _deepEquals(expiresAt, other.expiresAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TrustedDeviceMessage(id: $id, environmentId: $environmentId, label: $label, ipAddress: $ipAddress, createdAt: $createdAt, lastSeenAt: $lastSeenAt, expiresAt: $expiresAt)';
+  }
+}
+
+/// `StepUpHeld`, field for field. The proof itself stays in the native
+/// client.
+class StepUpHeldMessage {
+  StepUpHeldMessage({required this.expiresAt});
+
+  String expiresAt;
+
+  List<Object?> _toList() {
+    return <Object?>[expiresAt];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static StepUpHeldMessage decode(Object result) {
+    result as List<Object?>;
+    return StepUpHeldMessage(expiresAt: result[0]! as String);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! StepUpHeldMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(expiresAt, other.expiresAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'StepUpHeldMessage(expiresAt: $expiresAt)';
+  }
+}
+
 /// Names to write as one "or" list.
 class FormListMessage {
   FormListMessage({required this.names});
@@ -4921,6 +5907,7 @@ class FormFormatsMessage {
     required this.orLists,
     required this.numbers,
     required this.days,
+    required this.times,
   });
 
   /// The form's language, as the text read names it.
@@ -4933,8 +5920,12 @@ class FormFormatsMessage {
   /// Days, each as the milliseconds since 1970 to its midnight in UTC.
   List<int> days;
 
+  /// Times, each as the milliseconds since 1970, written as medium dates in
+  /// the device's time zone.
+  List<int> times;
+
   List<Object?> _toList() {
-    return <Object?>[language, orLists, numbers, days];
+    return <Object?>[language, orLists, numbers, days, times];
   }
 
   Object encode() {
@@ -4948,6 +5939,7 @@ class FormFormatsMessage {
       orLists: (result[1]! as List<Object?>).cast<FormListMessage>(),
       numbers: (result[2]! as List<Object?>).cast<double>(),
       days: (result[3]! as List<Object?>).cast<int>(),
+      times: (result[4]! as List<Object?>).cast<int>(),
     );
   }
 
@@ -4963,7 +5955,8 @@ class FormFormatsMessage {
     return _deepEquals(language, other.language) &&
         _deepEquals(orLists, other.orLists) &&
         _deepEquals(numbers, other.numbers) &&
-        _deepEquals(days, other.days);
+        _deepEquals(days, other.days) &&
+        _deepEquals(times, other.times);
   }
 
   @override
@@ -4972,7 +5965,7 @@ class FormFormatsMessage {
 
   @override
   String toString() {
-    return 'FormFormatsMessage(language: $language, orLists: $orLists, numbers: $numbers, days: $days)';
+    return 'FormFormatsMessage(language: $language, orLists: $orLists, numbers: $numbers, days: $days, times: $times)';
   }
 }
 
@@ -4983,6 +5976,7 @@ class FormFormattedMessage {
     required this.orLists,
     required this.numbers,
     required this.days,
+    required this.times,
   });
 
   List<String?> orLists;
@@ -4991,8 +5985,10 @@ class FormFormattedMessage {
 
   List<String?> days;
 
+  List<String?> times;
+
   List<Object?> _toList() {
-    return <Object?>[orLists, numbers, days];
+    return <Object?>[orLists, numbers, days, times];
   }
 
   Object encode() {
@@ -5005,6 +6001,7 @@ class FormFormattedMessage {
       orLists: (result[0]! as List<Object?>).cast<String?>(),
       numbers: (result[1]! as List<Object?>).cast<String?>(),
       days: (result[2]! as List<Object?>).cast<String?>(),
+      times: (result[3]! as List<Object?>).cast<String?>(),
     );
   }
 
@@ -5019,7 +6016,8 @@ class FormFormattedMessage {
     }
     return _deepEquals(orLists, other.orLists) &&
         _deepEquals(numbers, other.numbers) &&
-        _deepEquals(days, other.days);
+        _deepEquals(days, other.days) &&
+        _deepEquals(times, other.times);
   }
 
   @override
@@ -5028,7 +6026,7 @@ class FormFormattedMessage {
 
   @override
   String toString() {
-    return 'FormFormattedMessage(orLists: $orLists, numbers: $numbers, days: $days)';
+    return 'FormFormattedMessage(orLists: $orLists, numbers: $numbers, days: $days, times: $times)';
   }
 }
 
@@ -5243,14 +6241,56 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is SignupFieldProblemMessage) {
       buffer.putUint8(196);
       writeValue(buffer, value.encode());
-    } else if (value is FormListMessage) {
+    } else if (value is AccountProfileMessage) {
       buffer.putUint8(197);
       writeValue(buffer, value.encode());
-    } else if (value is FormFormatsMessage) {
+    } else if (value is AccountSecurityMessage) {
       buffer.putUint8(198);
       writeValue(buffer, value.encode());
-    } else if (value is FormFormattedMessage) {
+    } else if (value is LinkableSocialProviderMessage) {
       buffer.putUint8(199);
+      writeValue(buffer, value.encode());
+    } else if (value is AccountSessionMessage) {
+      buffer.putUint8(200);
+      writeValue(buffer, value.encode());
+    } else if (value is PageInfoMessage) {
+      buffer.putUint8(201);
+      writeValue(buffer, value.encode());
+    } else if (value is AccountSessionPageMessage) {
+      buffer.putUint8(202);
+      writeValue(buffer, value.encode());
+    } else if (value is AccountFactorMessage) {
+      buffer.putUint8(203);
+      writeValue(buffer, value.encode());
+    } else if (value is EnrolledFactorMessage) {
+      buffer.putUint8(204);
+      writeValue(buffer, value.encode());
+    } else if (value is TotpEnrollmentStartMessage) {
+      buffer.putUint8(205);
+      writeValue(buffer, value.encode());
+    } else if (value is FactorEnrolledMessage) {
+      buffer.putUint8(206);
+      writeValue(buffer, value.encode());
+    } else if (value is KeyEnrolledMessage) {
+      buffer.putUint8(207);
+      writeValue(buffer, value.encode());
+    } else if (value is RecoveryCodesMessage) {
+      buffer.putUint8(208);
+      writeValue(buffer, value.encode());
+    } else if (value is TrustedDeviceMessage) {
+      buffer.putUint8(209);
+      writeValue(buffer, value.encode());
+    } else if (value is StepUpHeldMessage) {
+      buffer.putUint8(210);
+      writeValue(buffer, value.encode());
+    } else if (value is FormListMessage) {
+      buffer.putUint8(211);
+      writeValue(buffer, value.encode());
+    } else if (value is FormFormatsMessage) {
+      buffer.putUint8(212);
+      writeValue(buffer, value.encode());
+    } else if (value is FormFormattedMessage) {
+      buffer.putUint8(213);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -5408,10 +6448,38 @@ class _PigeonCodec extends StandardMessageCodec {
       case 196:
         return SignupFieldProblemMessage.decode(readValue(buffer)!);
       case 197:
-        return FormListMessage.decode(readValue(buffer)!);
+        return AccountProfileMessage.decode(readValue(buffer)!);
       case 198:
-        return FormFormatsMessage.decode(readValue(buffer)!);
+        return AccountSecurityMessage.decode(readValue(buffer)!);
       case 199:
+        return LinkableSocialProviderMessage.decode(readValue(buffer)!);
+      case 200:
+        return AccountSessionMessage.decode(readValue(buffer)!);
+      case 201:
+        return PageInfoMessage.decode(readValue(buffer)!);
+      case 202:
+        return AccountSessionPageMessage.decode(readValue(buffer)!);
+      case 203:
+        return AccountFactorMessage.decode(readValue(buffer)!);
+      case 204:
+        return EnrolledFactorMessage.decode(readValue(buffer)!);
+      case 205:
+        return TotpEnrollmentStartMessage.decode(readValue(buffer)!);
+      case 206:
+        return FactorEnrolledMessage.decode(readValue(buffer)!);
+      case 207:
+        return KeyEnrolledMessage.decode(readValue(buffer)!);
+      case 208:
+        return RecoveryCodesMessage.decode(readValue(buffer)!);
+      case 209:
+        return TrustedDeviceMessage.decode(readValue(buffer)!);
+      case 210:
+        return StepUpHeldMessage.decode(readValue(buffer)!);
+      case 211:
+        return FormListMessage.decode(readValue(buffer)!);
+      case 212:
+        return FormFormatsMessage.decode(readValue(buffer)!);
+      case 213:
         return FormFormattedMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -6960,6 +8028,714 @@ class CanopyDirectHostApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
       <Object?>[client, provider, returnUrl, organization, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as DirectSignInResultMessage;
+  }
+
+  Future<AccountProfileMessage> getProfile(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getProfile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccountProfileMessage;
+  }
+
+  /// `null` as an answer in `profile` clears it.
+  Future<AccountProfileMessage> updateProfile(
+    int client,
+    String? firstName,
+    String? lastName,
+    Map<String, SignupAnswerMessage?>? profile,
+    int version,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.updateProfile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, firstName, lastName, profile, version],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccountProfileMessage;
+  }
+
+  Future<AccountSecurityMessage> getSecurity(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.getSecurity$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccountSecurityMessage;
+  }
+
+  Future<void> changePassword(
+    int client,
+    String currentPassword,
+    String newPassword,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.changePassword$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, currentPassword, newPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> setPassword(int client, String newPassword) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.setPassword$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, newPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> requestEmailChange(
+    int client,
+    String newEmail,
+    String? currentPassword,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.requestEmailChange$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, newEmail, currentPassword, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> confirmEmailChange(int client, String code) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.confirmEmailChange$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<AccountSessionPageMessage> listSessions(
+    int client,
+    int? page,
+    int? take,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listSessions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, page, take],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccountSessionPageMessage;
+  }
+
+  Future<void> revokeSession(int client, String id) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, id],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<int> revokeOtherSessions(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeOtherSessions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as int;
+  }
+
+  Future<void> revokeAllSessions(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeAllSessions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<List<AccountFactorMessage>> listMfaFactors(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listMfaFactors$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>)
+        .cast<AccountFactorMessage>();
+  }
+
+  Future<TotpEnrollmentStartMessage> startTotpEnrollment(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.startTotpEnrollment$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as TotpEnrollmentStartMessage;
+  }
+
+  Future<FactorEnrolledMessage> verifyTotpEnrollment(
+    int client,
+    String enrollmentToken,
+    String code,
+    String label,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.verifyTotpEnrollment$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, enrollmentToken, code, label, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as FactorEnrolledMessage;
+  }
+
+  Future<void> removeMfaFactor(int client, String id, String? language) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.removeMfaFactor$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, id, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<KeyEnrolledMessage> addSecurityKey(
+    int client,
+    String label,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.addSecurityKey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, label, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as KeyEnrolledMessage;
+  }
+
+  Future<KeyEnrolledMessage> addSignInPasskey(
+    int client,
+    String label,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.addSignInPasskey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, label, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as KeyEnrolledMessage;
+  }
+
+  Future<RecoveryCodesMessage> regenerateRecoveryCodes(
+    int client,
+    String? language,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.regenerateRecoveryCodes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as RecoveryCodesMessage;
+  }
+
+  Future<List<TrustedDeviceMessage>> listTrustedDevices(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listTrustedDevices$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>)
+        .cast<TrustedDeviceMessage>();
+  }
+
+  Future<void> revokeTrustedDevice(int client, String id) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeTrustedDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, id],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> revokeAllTrustedDevices(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.revokeAllTrustedDevices$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<StepUpHeldMessage> stepUpWithTotp(int client, String code) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithTotp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<StepUpHeldMessage> stepUpWithRecoveryCode(
+    int client,
+    String code,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithRecoveryCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<StepUpHeldMessage> stepUpWithPassword(
+    int client,
+    String password,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithPassword$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, password],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<void> sendStepUpEmailCode(int client, String? language) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.sendStepUpEmailCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, language],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<StepUpHeldMessage> stepUpWithEmailCode(int client, String code) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithEmailCode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, code],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<StepUpHeldMessage> stepUpWithPasskey(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.stepUpWithPasskey$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StepUpHeldMessage;
+  }
+
+  Future<bool> hasStepUp(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.hasStepUp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> clearStepUp(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.clearStepUp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<List<LinkedAccountMessage>> listLinkedAccounts(int client) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.listLinkedAccounts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>)
+        .cast<LinkedAccountMessage>();
+  }
+
+  Future<void> unlinkSocialAccount(
+    int client,
+    String id,
+    String? currentPassword,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.unlinkSocialAccount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, id, currentPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<String> socialLinkUrl(
+    int client,
+    String provider,
+    String returnUrl,
+    String? currentPassword,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.socialLinkUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, provider, returnUrl, currentPassword],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
+  }
+
+  Future<DirectSignInResultMessage> linkSocialAccount(
+    int client,
+    String provider,
+    String returnUrl,
+    String? currentPassword,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyDirectHostApi.linkSocialAccount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[client, provider, returnUrl, currentPassword],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
