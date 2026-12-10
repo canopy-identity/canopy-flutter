@@ -9,6 +9,8 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Added
 
 - `CanopyDirectClient`, for an app that draws its own sign-in form and signs
@@ -86,6 +88,19 @@ Each released version's section is the body of its GitHub Release, verbatim.
   while a request is out back does nothing, as the link does. On a screen
   with no way back, and with only Cancel, back is the app's. The iPhone's
   back is unchanged.
+
+### Changed
+
+- The Android side now builds on `canopy-android` 0.3.0 and the iOS side on
+  `canopy-ios` 0.4.0, the releases that carry their Direct API clients. The
+  minimum Android and iOS versions are unchanged. On Android, 0.3.0 adds
+  AndroidX Credential Manager 1.6.0 (`androidx.credentials:credentials` and
+  `androidx.credentials:credentials-play-services-auth`) to your app for the
+  passkey prompts, which raises `androidx.core` to 1.15.0 and
+  `androidx.tracing` to 1.2.0. On iOS, every request now carries a
+  `User-Agent` naming the app, the device and the SDK, so the sessions and
+  remembered devices a sign-in opens are named for the device. Nothing you
+  write changes.
 
 ## [0.2.2] - 2026-12-05
 

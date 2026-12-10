@@ -78,7 +78,7 @@ kotlin {
 dependencies {
     // Exact, never a range: an app resolves the native SDK this plugin was
     // built and tested against. Raised on purpose, with a changelog entry.
-    implementation("com.canopy-io:canopy-android:0.2.1")
+    implementation("com.canopy-io:canopy-android:0.3.0")
 
     // Tests only, never part of an app: the versions canopy-android's own
     // tests use. Android ships org.json, the JVM that runs the tests does not.
