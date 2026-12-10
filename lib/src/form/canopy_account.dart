@@ -211,7 +211,11 @@ class _CanopyAccountState extends State<CanopyAccount>
 
     return ListenableBuilder(
       listenable: model,
-      builder: (context, _) => _drawn(context, model),
+      builder: (context, _) => withSystemBack(
+        model.backAction,
+        model.perform,
+        _drawn(context, model),
+      ),
     );
   }
 

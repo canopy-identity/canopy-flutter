@@ -79,6 +79,13 @@ Each released version's section is the body of its GitHub Release, verbatim.
   `CanopyAccountStart` names, tells `onOutcome` a `CanopyAccountOutcome`,
   reports each `CanopyAccountScreen`, and keeps its tab and the profile's
   unsaved edits through state restoration, never a password or a code.
+- On Android, the system's back goes back inside `CanopySignIn` and
+  `CanopyAccount` on a screen that shows a way back, doing what that link
+  does: a change screen goes back to the security settings, and a sign-in
+  screen with a back link goes back to signing in. An open menu closes first;
+  while a request is out back does nothing, as the link does. On a screen
+  with no way back, and with only Cancel, back is the app's. The iPhone's
+  back is unchanged.
 
 ## [0.2.2] - 2026-12-05
 

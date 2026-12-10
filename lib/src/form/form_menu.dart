@@ -341,10 +341,39 @@ class _OpenMenu extends StatelessWidget {
   }
 }
 
+/// The menus open in one form, which the form's own Back reads: a Back that
+/// closes a menu does nothing more.
+class OpenMenus {
+  final Set<Object> _open = {};
+
+  /// A menu is open.
+  bool get any => _open.isNotEmpty;
+
+  void _mark(Object menu, {required bool open}) =>
+      open ? _open.add(menu) : _open.remove(menu);
+}
+
+/// Hands [menus] to the form's menus below it.
+class OpenMenusScope extends InheritedWidget {
+  /// [menus] for the menus in [child].
+  const OpenMenusScope({super.key, required this.menus, required super.child});
+
+  /// The form's open menus.
+  final OpenMenus menus;
+
+  /// The nearest scope's open menus, if any.
+  static OpenMenus? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<OpenMenusScope>()?.menus;
+
+  @override
+  bool updateShouldNotify(OpenMenusScope oldWidget) =>
+      !identical(menus, oldWidget.menus);
+}
+
 /// While the menu is [open], Back closes it rather than leaving the screen.
 /// It stands around what opens the menu, inside the screen's route, where
-/// Back reaches it.
-class _BackCloses extends StatelessWidget {
+/// Back reaches it, and marks the menu open in the form's [OpenMenus].
+class _BackCloses extends StatefulWidget {
   const _BackCloses({
     required this.open,
     required this.close,
@@ -356,15 +385,39 @@ class _BackCloses extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: !open,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) {
-        close();
-      }
-    },
-    child: child,
-  );
+  State<_BackCloses> createState() => _BackClosesState();
+}
+
+class _BackClosesState extends State<_BackCloses> {
+  OpenMenus? _menus;
+
+  @override
+  void dispose() {
+    _menus?._mark(this, open: false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final menus = OpenMenusScope.maybeOf(context);
+
+    if (!identical(menus, _menus)) {
+      _menus?._mark(this, open: false);
+      _menus = menus;
+    }
+
+    menus?._mark(this, open: widget.open);
+
+    return PopScope<Object?>(
+      canPop: !widget.open,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          widget.close();
+        }
+      },
+      child: widget.child,
+    );
+  }
 }
 
 class _MenuPlacement extends SingleChildLayoutDelegate {

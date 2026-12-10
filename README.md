@@ -210,7 +210,7 @@ CanopySignedIn(
 
 ## Sign-in form
 
-`CanopySignIn` is Canopy's sign-in form drawn as Flutter widgets in your own screen, in the Environment's look, over a `CanopyDirectClient`. It signs people in by password, emailed code, passkey, social and single sign-on, signs them up with the Environment's own fields, verifies their address, resets their password, asks for and sets up second factors, and accepts invitations, as the Environment allows each, in the Environment's languages. It draws its own background, scrolls, keeps its content clear of the system's bars and above the keyboard, and never closes itself: it tells `onOutcome` how it ended.
+`CanopySignIn` is Canopy's sign-in form drawn as Flutter widgets in your own screen, in the Environment's look, over a `CanopyDirectClient`. It signs people in by password, emailed code, passkey, social and single sign-on, signs them up with the Environment's own fields, verifies their address, resets their password, asks for and sets up second factors, and accepts invitations, as the Environment allows each, in the Environment's languages. It draws its own background, scrolls, keeps its content clear of the system's bars and above the keyboard, and never closes itself: it tells `onOutcome` how it ended. On Android, on a screen that shows a way back to signing in, such as resetting a password, the system's back goes back to signing in as that link does; on any other screen, and with only Cancel, back is the app's, as it is on the iPhone.
 
 ```dart
 import 'package:canopy_flutter/canopy_flutter.dart';
@@ -289,7 +289,7 @@ The form is drawn dark or light by the appearance's `colorScheme` (`system` foll
 
 ## Account form
 
-`CanopyAccount` is Canopy's account form drawn as Flutter widgets in your own screen, in the Environment's look and wording, for the person signed in on a `CanopyDirectClient`. Its **Security** tab manages the address, the password, passkeys, linked social accounts, two-step verification (authenticator apps, security keys and recovery codes), signed-in devices and trusted devices; its **Profile** tab edits the name and the Environment's own profile fields. A change that needs fresh proof asks for it on the form, with the person's passkey, authenticator, recovery code, password or an emailed code, then carries on. It draws its own background, scrolls, keeps its content clear of the system's bars and above the keyboard, and never closes itself: it tells `onOutcome` when there is no session to show.
+`CanopyAccount` is Canopy's account form drawn as Flutter widgets in your own screen, in the Environment's look and wording, for the person signed in on a `CanopyDirectClient`. Its **Security** tab manages the address, the password, passkeys, linked social accounts, two-step verification (authenticator apps, security keys and recovery codes), signed-in devices and trusted devices; its **Profile** tab edits the name and the Environment's own profile fields. A change that needs fresh proof asks for it on the form, with the person's passkey, authenticator, recovery code, password or an emailed code, then carries on. It draws its own background, scrolls, keeps its content clear of the system's bars and above the keyboard, and never closes itself: it tells `onOutcome` when there is no session to show. On Android, on a change screen the system's back goes back to the security settings, as **Back to Security settings** does; on the tabs, back is the app's, as it is on the iPhone.
 
 ```dart
 import 'package:canopy_flutter/canopy_flutter.dart';

@@ -1,10 +1,12 @@
 import 'dart:async';
-import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../direct_api_types.dart';
 import 'appearance.dart';
+import 'form_action.dart';
+import 'form_menu.dart';
 import 'platform_hand_offs.dart';
 import 'resolved_theme.dart';
 import 'screen_content.dart';
@@ -21,9 +23,10 @@ List<String> deviceLanguages() => [
 /// for the sign-in form and the account form: an overlay where the app has
 /// none, its own text style, the appearance over the nearest scope's, light
 /// or dark, the words' direction, and a screen whose values the device
-/// writes held back until it has written them.
+/// writes held back until it has written them, and the system's back.
 mixin FormHostState<T extends StatefulWidget> on State<T> {
   late final OverlayEntry _ownOverlay = OverlayEntry(builder: _styled);
+  final OpenMenus _menus = OpenMenus();
   ScreenContent? _shown;
   bool _reading = false;
 
@@ -121,6 +124,33 @@ mixin FormHostState<T extends StatefulWidget> on State<T> {
         },
         child: drawn,
       );
+
+  /// [drawn] under the system's back. On Android, while the screen shows a
+  /// way back ([action]), Back runs it through [perform] as pressing the link
+  /// does, once no menu is open: a Back that closes a menu does only that.
+  /// With no way back, and on every other platform (the iPhone's edge swipe
+  /// included), Back is the app's.
+  Widget withSystemBack(
+    FormAction? action,
+    void Function(FormAction action) perform,
+    Widget drawn,
+  ) {
+    final scoped = OpenMenusScope(menus: _menus, child: drawn);
+
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return scoped;
+    }
+
+    return PopScope<Object?>(
+      canPop: action == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && action != null && !_menus.any) {
+          perform(action);
+        }
+      },
+      child: scoped,
+    );
+  }
 
   /// A plain screen while nothing of the Environment's look is read.
   Widget plainStatus(bool dark) => PlainStatusView(dark: dark);

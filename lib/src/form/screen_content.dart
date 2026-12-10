@@ -276,6 +276,17 @@ class ScreenContent extends FormValue {
   /// a pair included.
   List<Block> get blocks => flattened([for (final s in sections) ...s]);
 
+  /// What the screen's way back runs, the link drawn with the back arrow: the
+  /// one above the heading, else one among the blocks. `null` when the screen
+  /// has none; Cancel is never one.
+  FormAction? get backAction =>
+      (back ??
+              [
+                for (final block in blocks)
+                  if (block is LinksBlock) ...block.links,
+              ].where((link) => link.back).firstOrNull)
+          ?.action;
+
   /// [blocks] with what each holds laid out beside it: a disclosure and what
   /// it holds, what a group, a section, a fieldset or a body holds, and both
   /// halves of a pair.

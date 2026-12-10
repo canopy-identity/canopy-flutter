@@ -41,6 +41,9 @@ class FakeAccountCalls implements CanopyDirectClient {
   /// What the next profile save answers.
   CanopyAccountProfile? saved;
 
+  /// Holds a request to change the address until it completes.
+  Completer<void>? emailChangeGate;
+
   /// The session's changes.
   final StreamController<CanopyDirectSessionSnapshot> sessionChanges =
       StreamController.broadcast();
@@ -186,7 +189,10 @@ class FakeAccountCalls implements CanopyDirectClient {
     required String newEmail,
     String? currentPassword,
     String? language,
-  }) async => _note('requestEmailChange', newEmail);
+  }) async {
+    await emailChangeGate?.future;
+    _note('requestEmailChange', newEmail);
+  }
 
   @override
   Future<void> confirmEmailChange(String code) async =>

@@ -257,6 +257,11 @@ class SignInModel extends ChangeNotifier {
     },
   };
 
+  /// What the system's back runs on the screen drawn now: its way back, the
+  /// link drawn with the back arrow, or `null` when it has none and back is
+  /// the app's.
+  FormAction? get backAction => content?.backAction;
+
   /// The language shown, once the words are read.
   String? get language => words?.text.language;
 

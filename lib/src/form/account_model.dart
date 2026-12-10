@@ -228,6 +228,11 @@ class AccountModel extends ChangeNotifier {
     },
   };
 
+  /// What the system's back runs on the screen drawn now: its way back,
+  /// "Back to Security settings", or `null` when it has none and back is the
+  /// app's.
+  FormAction? get backAction => content?.backAction;
+
   @override
   void dispose() {
     _disposed = true;
