@@ -410,7 +410,15 @@ extension LoginScreen on Screens {
           if (links.isNotEmpty) LinksBlock(links),
         ], const []),
       ],
-      FieldFocus(page.ssoRecoveryOpen ? FieldName.code : FieldName.email),
+      // An address already filled in, by the lookup or a refused password, is
+      // not typed again: focus goes to the button, so whatever the person
+      // types next (often the password they were about to type) lands in no
+      // field, never shown in the plain-text Work email.
+      page.ssoRecoveryOpen
+          ? const FieldFocus(FieldName.code)
+          : fields.email.isEmpty || notFound != null
+          ? const FieldFocus(FieldName.email)
+          : const ButtonFocus(FormCommand.continueWithSso),
     );
   }
 

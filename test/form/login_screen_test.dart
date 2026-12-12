@@ -203,6 +203,36 @@ void main() {
     expect(content.fields[0].error, t(WordingKey.loginSsoNotSetUp));
   });
 
+  test('SSO view focuses Work email only while it is empty or refused', () {
+    const filled = FormFields(email: 'ada@corp.example');
+
+    expect(
+      draw(const LoginPage(LoginView.sso)).focus,
+      const FieldFocus(FieldName.email),
+    );
+    expect(
+      draw(
+        const LoginPage(LoginView.sso, ssoEmail: 'ada@corp.example'),
+        fields: filled,
+      ).focus,
+      const ButtonFocus(FormCommand.continueWithSso),
+    );
+    expect(
+      draw(
+        const LoginPage(LoginView.sso, ssoNotFound: true),
+        fields: filled,
+      ).focus,
+      const FieldFocus(FieldName.email),
+    );
+    expect(
+      draw(
+        const LoginPage(LoginView.sso, ssoRecoveryOpen: true),
+        fields: filled,
+      ).focus,
+      const FieldFocus(FieldName.code),
+    );
+  });
+
   test('providers view offers the buttons and sign-up', () {
     final content = draw(
       const LoginPage(LoginView.providers),
