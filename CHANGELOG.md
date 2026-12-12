@@ -16,6 +16,22 @@ Each released version's section is the body of its GitHub Release, verbatim.
   leaving **Email** finds an organization that signs in with single sign-on
   only. No field takes the keyboard then, so a password typed straight after
   the address is never entered, and shown, in that plain-text field.
+- The embedded forms keep the field being typed in above the keyboard as the
+  native forms do: its label, box and error, and the button that submits it
+  when it is the last field. Where the room above the keyboard cannot hold
+  all of it, as in landscape on a small phone, the box and its error stay in
+  view. Focus moving to the first refused field after a submit no longer
+  leaves its label at the screen's edge, and turning the phone or changing
+  the text size keeps the focused field in view.
+- Turning the phone no longer draws the form anew: what is typed, where it
+  is scrolled and the field that has focus stay as they were.
+- A tap anywhere in a text area's box, such as **What will you use it for?**,
+  focuses it, not only a tap on its first line.
+- A number field, such as **Seats**, opens the number pad on iOS, as the
+  native form's does, rather than the full keyboard. On iOS a drag lowers the
+  keyboard, since a number pad has no key that does.
+- **Save your recovery codes**: the error under the box goes as soon as the
+  box is ticked.
 
 ## [0.3.0] - 2026-12-09
 

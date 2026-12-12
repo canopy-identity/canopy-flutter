@@ -161,6 +161,10 @@ abstract final class SheetField {
   /// `.hp-under{margin-top:8px}`
   static const double underGap = 8;
 
+  /// The room kept between a field brought into view above the keyboard and
+  /// the edge of what is visible, where there is room for it.
+  static const double revealMargin = 16;
+
   /// `.hp-under{font-size:14px}`
   static const double underFontSize = 14;
 
