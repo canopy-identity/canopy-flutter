@@ -280,21 +280,27 @@ class _Page extends StatelessWidget {
         children: [
           // On a phone the card runs from the top edge, as the hosted page's
           // does, so the strip under the status bar wears the card's surface.
-          if (theme.isCompact)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: clear.top,
-              child: ColoredBox(color: theme.colors.surface),
-            ),
+          // It is always drawn, with no height on a wide screen, so turning
+          // the phone keeps the form below it, with what is typed, focused
+          // and scrolled, rather than drawing it anew.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: theme.isCompact ? clear.top : 0,
+            child: ColoredBox(color: theme.colors.surface),
+          ),
           Positioned.fill(
             child: Padding(
               padding: clear,
               child: LayoutBuilder(
                 builder: (context, viewport) => SingleChildScrollView(
+                  // On iOS a drag lowers the keyboard, as the native form's
+                  // does: a number pad has no key that lowers it.
                   keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.manual,
+                      defaultTargetPlatform == TargetPlatform.iOS
+                      ? ScrollViewKeyboardDismissBehavior.onDrag
+                      : ScrollViewKeyboardDismissBehavior.manual,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       minHeight: viewport.maxHeight,

@@ -16,8 +16,10 @@ import 'package:flutter/services.dart';
 
 import 'block_context.dart';
 import 'blocks.dart';
+import 'button_views.dart';
 import 'field_echo.dart';
 import 'fields.dart';
+import 'form_action.dart';
 import 'link_views.dart';
 import 'marks.dart';
 import 'resolved_theme.dart';
@@ -83,8 +85,10 @@ class FieldInput {
       capitalization: TextCapitalization.sentences,
       corrects: true,
     ),
+    // The decimal pad, as the native forms give it: a minus would turn
+    // the iOS pad into the full keyboard.
     FieldRole.number => const FieldInput(
-      TextInputType.numberWithOptions(decimal: true, signed: true),
+      TextInputType.numberWithOptions(decimal: true),
     ),
   };
 
@@ -149,7 +153,9 @@ class _FieldViewState extends State<FieldView> {
   final FieldEcho _echo = FieldEcho();
   bool _revealed = false;
   bool _focused = false;
-  double _keyboard = 0;
+  (double, Size, double)? _room;
+  final GlobalKey _boxKey = GlobalKey();
+  final GlobalKey _errorKey = GlobalKey();
   late FocusNode _node;
 
   @override
@@ -163,11 +169,16 @@ class _FieldViewState extends State<FieldView> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // The keyboard opening, the phone turning or the text size changing
+    // moves the field: keep it in view above the keyboard.
+    final room = (
+      MediaQuery.viewInsetsOf(context).bottom,
+      MediaQuery.sizeOf(context),
+      MediaQuery.textScalerOf(context).scale(1),
+    );
 
-    // The keyboard opening covers the field: keep it in view above it.
-    if (keyboard != _keyboard) {
-      _keyboard = keyboard;
+    if (room != _room) {
+      _room = room;
       _keepInView();
     }
   }
@@ -221,18 +232,150 @@ class _FieldViewState extends State<FieldView> {
     _keepInView();
   }
 
-  /// While the field has focus, all of it, its error and the link under it
-  /// too, is kept in view above the keyboard.
+  /// While the field has focus, it is kept in view above the keyboard, as
+  /// much of it as fits, in this order: the whole field with the button
+  /// that submits it when it is the form's last field, as the native form
+  /// keeps it; the whole field, its label down to the link under it; the box
+  /// and its error; the box alone.
+  ///
+  /// It runs a frame after the text field's own, which shows only the caret
+  /// and would otherwise leave the label or the error out of view.
   void _keepInView() {
     if (!_node.hasFocus) {
       return;
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _node.hasFocus) {
-        context.findRenderObject()?.showOnScreen(duration: Sheet.intoView);
+    final binding = WidgetsBinding.instance;
+
+    binding.addPostFrameCallback((_) {
+      if (!mounted || !_node.hasFocus) {
+        return;
       }
+
+      binding.addPostFrameCallback((_) => _reveal());
+      binding.scheduleFrame();
     });
+  }
+
+  void _reveal() {
+    if (!mounted || !_node.hasFocus) {
+      return;
+    }
+
+    final field = context.findRenderObject();
+    final scrollable = Scrollable.maybeOf(context);
+
+    if (field is! RenderBox || !field.attached || !field.hasSize) {
+      return;
+    }
+
+    if (scrollable == null || !scrollable.position.hasViewportDimension) {
+      field.showOnScreen(duration: Sheet.intoView);
+
+      return;
+    }
+
+    final room = scrollable.position.viewportDimension;
+    final whole = Offset.zero & field.size;
+    final box = _within(field, _boxKey);
+    final error = _within(field, _errorKey);
+    final submit = widget.block.submit;
+    final last = widget.blockContext.next[widget.block] == null;
+    final button = last && submit != null
+        ? _buttonFor(scrollable, field, submit)
+        : null;
+    final choices = [
+      if (button != null) whole.expandToInclude(button),
+      whole,
+      if (box != null && error != null) box.expandToInclude(error),
+      ?box,
+    ];
+    const margin = SheetField.revealMargin;
+    Rect? shown;
+
+    // The first that fits, with room around it where there is room for it.
+    for (final rect in choices) {
+      if (rect.height + 2 * margin <= room) {
+        shown = Rect.fromLTRB(
+          rect.left,
+          rect.top - margin,
+          rect.right,
+          rect.bottom + margin,
+        );
+
+        break;
+      }
+
+      if (rect.height <= room) {
+        shown = rect;
+
+        break;
+      }
+    }
+
+    // Where not even the box fits with its error, the box and as much under
+    // it as there is room for.
+    final top = box ?? whole;
+
+    shown ??= Rect.fromLTWH(top.left, top.top, top.width, room);
+
+    field.showOnScreen(rect: shown, duration: Sheet.intoView);
+  }
+
+  /// Where the part drawn under [key] stands in [field], or `null` while it
+  /// is not drawn.
+  static Rect? _within(RenderBox field, GlobalKey key) {
+    final part = key.currentContext?.findRenderObject();
+
+    if (part is! RenderBox || !part.attached || !part.hasSize) {
+      return null;
+    }
+
+    return (part.localToGlobal(Offset.zero) -
+            field.localToGlobal(Offset.zero)) &
+        part.size;
+  }
+
+  /// Where the button that runs [action] stands in [field], or `null` when
+  /// the screen draws none.
+  static Rect? _buttonFor(
+    ScrollableState scrollable,
+    RenderBox field,
+    FormAction action,
+  ) {
+    RenderBox? found;
+
+    void visit(Element element) {
+      if (found != null) {
+        return;
+      }
+
+      final widget = element.widget;
+
+      if (widget is ButtonView && widget.block.action == action) {
+        final drawn = element.findRenderObject();
+
+        if (drawn is RenderBox && drawn.attached && drawn.hasSize) {
+          found = drawn;
+        }
+
+        return;
+      }
+
+      element.visitChildren(visit);
+    }
+
+    scrollable.context.visitChildElements(visit);
+
+    final button = found;
+
+    if (button == null) {
+      return null;
+    }
+
+    return (button.localToGlobal(Offset.zero) -
+            field.localToGlobal(Offset.zero)) &
+        button.size;
   }
 
   void _changed(String text) {
@@ -405,48 +548,58 @@ class _FieldViewState extends State<FieldView> {
           ),
         Padding(
           padding: EdgeInsets.only(top: fields.labelGap),
-          child: FieldBox(
-            theme,
-            focused: _focused,
-            refused: block.error != null,
-            readOnly: block.readOnly,
-            minHeight: widget.longText
-                ? SheetField.longTextMinHeight
-                : fields.height,
-            child: Row(
-              crossAxisAlignment: widget.longText
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: fields.paddingInline,
-                      vertical: fields.paddingBlock,
+          // A tap anywhere in the box focuses the field, as a native box does:
+          // the text inside is one line high until more is typed. A tap on
+          // the text or a button inside goes to them.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: enabled ? _node.requestFocus : null,
+            child: FieldBox(
+              theme,
+              key: _boxKey,
+              focused: _focused,
+              refused: block.error != null,
+              readOnly: block.readOnly,
+              minHeight: widget.longText
+                  ? SheetField.longTextMinHeight
+                  : fields.height,
+              child: Row(
+                crossAxisAlignment: widget.longText
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: fields.paddingInline,
+                        vertical: fields.paddingBlock,
+                      ),
+                      child: typed,
                     ),
-                    child: typed,
                   ),
-                ),
-                if (countShown)
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      end: fields.paddingInline,
+                  if (countShown)
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        end: fields.paddingInline,
+                      ),
+                      child: CharacterCountView(theme, count, length),
                     ),
-                    child: CharacterCountView(theme, count, length),
-                  ),
-                if (block.reveal case final reveal?)
-                  RevealButton(
-                    theme,
-                    reveal,
-                    revealed: _revealed,
-                    enabled: enabled,
-                    toggle: () => setState(() => _revealed = !_revealed),
-                  ),
-              ],
+                  if (block.reveal case final reveal?)
+                    RevealButton(
+                      theme,
+                      reveal,
+                      revealed: _revealed,
+                      enabled: enabled,
+                      toggle: () => setState(() => _revealed = !_revealed),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
-        if (block.error case final error?) FieldErrorLine(theme, error),
+        if (block.error case final error?)
+          FieldErrorLine(theme, error, key: _errorKey),
         if (widget.longText && count != null)
           Padding(
             padding: const EdgeInsets.only(top: SheetField.countGap),

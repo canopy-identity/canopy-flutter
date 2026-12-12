@@ -389,7 +389,9 @@ extension MfaScreens on Screens {
   ScreenContent recoveryCodes(MfaEnrollmentCodesPage page, FormMessage? alert) {
     final codes = recoveryCodesOf(page.next);
     final text = codes.join('\n');
-    final error = page.ackError
+    // Said once Continue was pressed unticked, and gone as soon as the box is
+    // ticked.
+    final error = page.ackError && !fields.acknowledged
         ? t(WordingKey.recoveryCodesAcknowledgeRequired)
         : null;
     final copy = button(

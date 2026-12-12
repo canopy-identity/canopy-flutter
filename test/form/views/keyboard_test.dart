@@ -1,3 +1,5 @@
+import 'package:canopy_flutter/src/form/button_views.dart';
+import 'package:canopy_flutter/src/form/field_views.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,5 +84,90 @@ void main() {
 
     expect(rect.bottom, lessThanOrEqualTo(640));
     expect(rect.top, greaterThanOrEqualTo(0));
+  });
+
+  testWidgets('a tap anywhere in a text area focuses it', (tester) async {
+    await drawScreen(tester, screens['sign-up/register']!.content(words));
+
+    final area = find.byWidgetPredicate(
+      (it) => it is EditableText && it.maxLines == null,
+    );
+    final box = find.ancestor(of: area, matching: find.byType(FieldBox));
+
+    expect(
+      tester.getRect(box).height,
+      greaterThan(tester.getRect(area).height),
+    );
+
+    await tester.tapAt(tester.getRect(box).bottomCenter - const Offset(0, 8));
+    await tester.pump();
+
+    expect(tester.widget<EditableText>(area).focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('the last field brings the button that submits it into view', (
+    tester,
+  ) async {
+    final content = screens['sign-in/login-password']!.content(words);
+
+    await drawScreen(tester, content);
+
+    final password = find.ancestor(
+      of: find.byType(EditableText).last,
+      matching: find.byType(FieldView),
+    );
+    final button = find.byWidgetPredicate(
+      (it) => it is ButtonView && it.block.isMain,
+    );
+    final room =
+        tester.getRect(button).bottom - tester.getRect(password).top + 40;
+
+    await drawScreen(tester, content, height: room);
+
+    expect(tester.getRect(button).bottom, greaterThan(room));
+
+    await tester.showKeyboard(find.byType(EditableText).last);
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(password).top, greaterThanOrEqualTo(0));
+    expect(tester.getRect(button).bottom, lessThanOrEqualTo(room));
+  });
+
+  testWidgets('where the whole field does not fit, its box and its error '
+      'stay in view', (tester) async {
+    final entry = screens['sign-in/login-sso-not-found']!;
+
+    await drawScreen(tester, entry.content(words), fields: entry.fields);
+
+    final field = find.byType(EditableText).first;
+    final box = find.ancestor(of: field, matching: find.byType(FieldBox));
+    final error = find.byType(FieldErrorLine).first;
+    final room = tester.getRect(error).bottom - tester.getRect(box).top + 4;
+
+    await drawScreen(
+      tester,
+      entry.content(words),
+      fields: entry.fields,
+      height: room,
+    );
+    await tester.showKeyboard(field);
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(box).top, greaterThanOrEqualTo(0));
+    expect(tester.getRect(error).bottom, lessThanOrEqualTo(room));
+  });
+
+  testWidgets('turning the phone keeps the fields and what is typed in them', (
+    tester,
+  ) async {
+    final content = screens['sign-in/login-password']!.content(words);
+
+    await drawScreen(tester, content, height: 800);
+
+    final before = tester.state(find.byType(EditableText).first);
+
+    await drawScreen(tester, content, width: 900, height: 390);
+
+    expect(tester.state(find.byType(EditableText).first), same(before));
   });
 }

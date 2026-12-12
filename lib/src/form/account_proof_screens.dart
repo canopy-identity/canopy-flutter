@@ -492,7 +492,9 @@ extension AccountProofScreens on AccountScreens {
   /// when Continue is pressed. The screen has no way back but Continue.
   ScreenContent codes(CodesPage page, FormMessage? alert) {
     final text = page.codes.join('\n');
-    final error = page.ackError
+    // Said once Continue was pressed unticked, and gone as soon as the box is
+    // ticked.
+    final error = page.ackError && !fields.acknowledged
         ? t(WordingKey.recoveryCodesAcknowledgeRequired)
         : null;
     final copy = button(
