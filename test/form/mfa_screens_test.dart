@@ -84,7 +84,9 @@ void main() {
     SignInState state, {
     SignInFlow? flow,
     FormAction? activity,
+    FormFields fields = const FormFields(),
   }) => FormFixtures.screens(
+    fields: fields,
     flow:
         flow ??
         SignInFlow(
@@ -696,6 +698,15 @@ void main() {
         t(WordingKey.recoveryCodesAcknowledgeRequired),
       );
       expect(content.focus, const FieldFocus(FieldName.acknowledgement));
+    });
+
+    test('ticking the box takes its error away', () {
+      final content = draw(
+        recovery(ackError: true),
+        fields: const FormFields(acknowledged: true),
+      );
+
+      expect(content.checkboxes.single.error, isNull);
     });
   });
 }
