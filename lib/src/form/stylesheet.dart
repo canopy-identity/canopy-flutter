@@ -783,6 +783,14 @@ abstract final class SheetSaveBar {
   /// `.hp-save-bar{font-size:14px}`
   static const double fontSize = 14;
 
+  /// While there are changes to save, the bar is pinned this far above the
+  /// foot of the room the page shows, when its place in the form is below it.
+  static const double pinGap = 8;
+
+  /// The most of the room the pinned bar takes: on less, it stays in its
+  /// place.
+  static const double pinMaxShare = 0.5;
+
   /// `.hp-save-bar__note{gap:8px}`
   static const double noteGap = 8;
 

@@ -17,6 +17,7 @@ import 'list_views.dart';
 import 'marks.dart';
 import 'message_views.dart';
 import 'resolved_theme.dart';
+import 'save_bar_pin.dart';
 import 'screen_content.dart';
 import 'stylesheet.dart';
 
@@ -294,23 +295,25 @@ class _Page extends StatelessWidget {
             child: Padding(
               padding: clear,
               child: LayoutBuilder(
-                builder: (context, viewport) => SingleChildScrollView(
-                  // On iOS a drag lowers the keyboard, as the native form's
-                  // does: a number pad has no key that lowers it.
-                  keyboardDismissBehavior:
-                      defaultTargetPlatform == TargetPlatform.iOS
-                      ? ScrollViewKeyboardDismissBehavior.onDrag
-                      : ScrollViewKeyboardDismissBehavior.manual,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: viewport.maxHeight,
-                      minWidth: viewport.maxWidth,
-                    ),
-                    child: Align(
-                      alignment: theme.isCompact
-                          ? Alignment.topCenter
-                          : Alignment.center,
-                      child: column,
+                builder: (context, viewport) => SaveBarPinScope(
+                  child: SingleChildScrollView(
+                    // On iOS a drag lowers the keyboard, as the native form's
+                    // does: a number pad has no key that lowers it.
+                    keyboardDismissBehavior:
+                        defaultTargetPlatform == TargetPlatform.iOS
+                        ? ScrollViewKeyboardDismissBehavior.onDrag
+                        : ScrollViewKeyboardDismissBehavior.manual,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: viewport.maxHeight,
+                        minWidth: viewport.maxWidth,
+                      ),
+                      child: Align(
+                        alignment: theme.isCompact
+                            ? Alignment.topCenter
+                            : Alignment.center,
+                        child: column,
+                      ),
                     ),
                   ),
                 ),

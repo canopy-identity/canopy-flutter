@@ -23,6 +23,7 @@ import 'form_action.dart';
 import 'link_views.dart';
 import 'marks.dart';
 import 'resolved_theme.dart';
+import 'save_bar_pin.dart';
 import 'screen_content.dart';
 import 'stylesheet.dart';
 
@@ -157,6 +158,8 @@ class _FieldViewState extends State<FieldView> {
   final GlobalKey _boxKey = GlobalKey();
   final GlobalKey _errorKey = GlobalKey();
   late FocusNode _node;
+  SaveBarPin? _pinned;
+  double _kept = 0;
 
   @override
   void initState() {
@@ -168,6 +171,16 @@ class _FieldViewState extends State<FieldView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+
+    // The save bar pinning to the foot of the room, or leaving it, changes
+    // the room the field shows in.
+    final pinned = SaveBarPinScope.of(context);
+
+    if (!identical(pinned, _pinned)) {
+      _pinned?.removeListener(_keptChanged);
+      _pinned = pinned?..addListener(_keptChanged);
+      _kept = pinned?.kept ?? 0;
+    }
 
     // The keyboard opening, the phone turning or the text size changing
     // moves the field: keep it in view above the keyboard.
@@ -213,8 +226,20 @@ class _FieldViewState extends State<FieldView> {
   @override
   void dispose() {
     _node.removeListener(_focus);
+    _pinned?.removeListener(_keptChanged);
     _text.dispose();
     super.dispose();
+  }
+
+  /// The room under the pinned save bar changed: scrolling past its place
+  /// alone does not move the field.
+  void _keptChanged() {
+    final kept = _pinned?.kept ?? 0;
+
+    if (kept != _kept) {
+      _kept = kept;
+      _keepInView();
+    }
   }
 
   static FocusNode _nodeOf(FieldView view) =>
@@ -275,13 +300,16 @@ class _FieldViewState extends State<FieldView> {
       return;
     }
 
-    final room = scrollable.position.viewportDimension;
+    // The pinned save bar keeps the foot of the room, Save in reach there:
+    // the field shows above it.
+    final pinned = _pinned?.kept ?? 0;
+    final room = math.max(0.0, scrollable.position.viewportDimension - pinned);
     final whole = Offset.zero & field.size;
     final box = _within(field, _boxKey);
     final error = _within(field, _errorKey);
     final submit = widget.block.submit;
     final last = widget.blockContext.next[widget.block] == null;
-    final button = last && submit != null
+    final button = last && submit != null && pinned == 0
         ? _buttonFor(scrollable, field, submit)
         : null;
     final choices = [
@@ -319,7 +347,15 @@ class _FieldViewState extends State<FieldView> {
 
     shown ??= Rect.fromLTWH(top.left, top.top, top.width, room);
 
-    field.showOnScreen(rect: shown, duration: Sheet.intoView);
+    field.showOnScreen(
+      rect: Rect.fromLTRB(
+        shown.left,
+        shown.top,
+        shown.right,
+        shown.bottom + pinned,
+      ),
+      duration: Sheet.intoView,
+    );
   }
 
   /// Where the part drawn under [key] stands in [field], or `null` while it
