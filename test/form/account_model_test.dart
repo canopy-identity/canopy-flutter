@@ -9,6 +9,7 @@ import 'package:canopy_flutter/src/form/form_system.dart';
 import 'package:canopy_flutter/src/form/saved_account.dart';
 import 'package:canopy_flutter/src/form/sign_in_flow.dart';
 import 'package:canopy_flutter/src/form/sign_in_model.dart';
+import 'package:canopy_flutter/src/form/wording_key.dart';
 import 'package:canopy_flutter/src/form/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -552,6 +553,39 @@ void main() {
         'copy aaaa-bbbb-cccc-dddd',
         'share aaaa-bbbb-cccc-dddd',
       ]);
+    });
+
+    test('a new method is named as sign-in\'s setup names it; a passkey\'s '
+        'name starts empty', () async {
+      calls.texts = {
+        WordingKey.mfaEnrollTotpDefaultName.key: 'Authenticator app',
+        WordingKey.mfaEnrollWebauthnDefaultName.key: 'Security key',
+      };
+
+      final form = await loaded();
+
+      form.perform(const OpenChange(AddSecondFactorChange()));
+      await settle();
+      form
+        ..edit(FieldName.currentPassword, 'correct horse')
+        ..perform(FormCommand.submitFirstProof);
+      await settle();
+      form.perform(FormCommand.startAuthenticatorSetup);
+      await settle();
+
+      expect(form.fields.factorLabel, 'Authenticator app');
+
+      form
+        ..show(const AccountState(AddMethodAccountPage()))
+        ..perform(FormCommand.openSecurityKeySetup);
+
+      expect(form.fields.factorLabel, 'Security key');
+
+      form
+        ..show(const AccountState(AddMethodAccountPage()))
+        ..go(const AccountState(AddWebAuthnAccountPage(passkey: true)));
+
+      expect(form.fields.factorLabel, isEmpty);
     });
 
     test('the authenticator setup opens the app by its link', () async {
