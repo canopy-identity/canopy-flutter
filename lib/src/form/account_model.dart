@@ -573,9 +573,20 @@ class AccountModel extends ChangeNotifier {
 
   // Moving between screens
 
-  /// Shows [next]. A new screen starts with nothing typed; the profile opens
-  /// on what is saved, unless [keepTyped] keeps what the person had after a
-  /// refused save.
+  /// The name a method set up on [page] starts with, as sign-in's setup
+  /// names it: an authenticator app's and a security key's; a passkey's
+  /// starts empty, for the person to say which device holds it.
+  String _defaultFactorLabel(AccountPage page, Words? words) => switch (page) {
+    AddTotpAccountPage() =>
+      words?.get(WordingKey.mfaEnrollTotpDefaultName) ?? '',
+    AddWebAuthnAccountPage(passkey: false) =>
+      words?.get(WordingKey.mfaEnrollWebauthnDefaultName) ?? '',
+    _ => '',
+  };
+
+  /// Shows [next]. A new screen starts with nothing typed but a new method's
+  /// name; the profile opens on what is saved, unless [keepTyped] keeps what
+  /// the person had after a refused save.
   void go(AccountState next, {bool keepTyped = false}) {
     final previous = state;
     final page = next.page;
@@ -589,7 +600,7 @@ class AccountModel extends ChangeNotifier {
       _fieldsValue = ProfileForm(config, words, page.page.profile).fields;
     } else if ((previous == null || screen(previous) != screen(next)) &&
         !keepTyped) {
-      _fieldsValue = const FormFields();
+      _fieldsValue = FormFields(factorLabel: _defaultFactorLabel(page, words));
     }
 
     _arrived = busy;
