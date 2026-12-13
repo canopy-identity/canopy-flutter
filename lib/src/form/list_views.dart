@@ -9,6 +9,7 @@ import 'form_menu.dart';
 import 'link_views.dart';
 import 'marks.dart';
 import 'resolved_theme.dart';
+import 'save_bar_pin.dart';
 import 'screen_content.dart';
 import 'stylesheet.dart';
 
@@ -1023,7 +1024,13 @@ class EmptyStateView extends StatelessWidget {
 /// is something to save.
 class SaveBarView extends StatelessWidget {
   /// [block] in [theme].
-  const SaveBarView(this.theme, this.block, this.perform, {super.key});
+  const SaveBarView(
+    this.theme,
+    this.block,
+    this.perform, {
+    super.key,
+    this.pinned = false,
+  });
 
   /// The look.
   final ResolvedTheme theme;
@@ -1033,6 +1040,10 @@ class SaveBarView extends StatelessWidget {
 
   /// Runs what each button does.
   final void Function(FormAction action) perform;
+
+  /// The copy the form draws at the foot of the room ([PinnedToRoom]),
+  /// rather than the bar in its place.
+  final bool pinned;
 
   @override
   Widget build(BuildContext context) {
@@ -1061,7 +1072,7 @@ class SaveBarView extends StatelessWidget {
       ],
     );
 
-    return Container(
+    final bar = Container(
       constraints: BoxConstraints(
         minHeight: scaled(context, SheetSaveBar.minHeight),
       ),
@@ -1094,6 +1105,17 @@ class SaveBarView extends StatelessWidget {
                 ],
               ],
             ),
+    );
+
+    if (pinned) {
+      return bar;
+    }
+
+    return PinnedToRoom(
+      pins: buttons.isNotEmpty || block.saving,
+      surface: colors.surface,
+      copy: SaveBarView(theme, block, perform, pinned: true),
+      child: bar,
     );
   }
 }
