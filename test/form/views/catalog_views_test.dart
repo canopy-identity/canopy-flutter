@@ -16,7 +16,7 @@ void main() {
   final entries = CatalogStates(words).build();
 
   test('the catalog holds every state', () {
-    expect(entries, hasLength(117));
+    expect(entries, hasLength(120));
   });
 
   for (final entry in entries) {
@@ -34,7 +34,7 @@ void main() {
 
           await drawScreen(tester, content);
           expectDrawn(content);
-        case CatalogFailed(themed: false):
+        case CatalogFailed(themed: false, :final cancels):
           final failure = entry.failure(words);
           final actions = <FormCommand>[];
 
@@ -46,15 +46,26 @@ void main() {
                 failure: failure.message,
                 retryLabel: failure.retry,
                 retry: () => actions.add(FormCommand.retryLoad),
-                cancelLabel: failure.cancel,
+                cancelLabel: cancels ? failure.cancel : null,
                 cancel: () => actions.add(FormCommand.cancel),
               ),
             ),
           );
           expect(heardWith(failure.message), findsOneWidget);
+          expect(
+            heard(failure.cancel),
+            cancels ? findsOneWidget : findsNothing,
+          );
           await tester.tap(heard(failure.retry));
-          await tester.tap(heard(failure.cancel));
-          expect(actions, [FormCommand.retryLoad, FormCommand.cancel]);
+
+          if (cancels) {
+            await tester.tap(heard(failure.cancel));
+          }
+
+          expect(actions, [
+            FormCommand.retryLoad,
+            if (cancels) FormCommand.cancel,
+          ]);
         case CatalogLoading():
           await tester.pumpWidget(
             const Directionality(

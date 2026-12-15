@@ -247,13 +247,21 @@ final class CatalogLoading extends CatalogEntry {
 }
 
 /// A first load that failed, in the Environment's words or in the form's
-/// own when [themed] is false.
+/// own when [themed] is false, with Cancel where [cancels].
 final class CatalogFailed extends CatalogEntry {
   /// A failed load named [id].
-  const CatalogFailed(super.id, {required this.themed, required this.config});
+  const CatalogFailed(
+    super.id, {
+    required this.themed,
+    required this.cancels,
+    required this.config,
+  });
 
   /// Whether the words and look were read before the failure.
   final bool themed;
+
+  /// Whether the app asked for Cancel.
+  final bool cancels;
 
   /// The configuration whose footer is drawn.
   final CanopyDirectAuthConfig config;
@@ -274,7 +282,7 @@ final class CatalogFailed extends CatalogEntry {
 
   @override
   ScreenContent content(Words words) =>
-      failure(words).content(showsCancel: true);
+      failure(words).content(showsCancel: cancels);
 }
 
 /// The states of the sign-in form, each named by [catalogStateName], with a
@@ -514,8 +522,31 @@ class CatalogStates {
   List<CatalogEntry> build() => [
     ...screens(),
     const CatalogLoading('load/loading'),
-    CatalogFailed('load/failed', themed: true, config: config()),
-    CatalogFailed('load/failed-unthemed', themed: false, config: config()),
+    CatalogFailed('load/failed', themed: true, cancels: true, config: config()),
+    CatalogFailed(
+      'load/failed-no-cancel',
+      themed: true,
+      cancels: false,
+      config: config(),
+    ),
+    CatalogFailed(
+      'load/failed-footer',
+      themed: true,
+      cancels: false,
+      config: _branded(_footerLinks, attribution: true),
+    ),
+    CatalogFailed(
+      'load/failed-unthemed',
+      themed: false,
+      cancels: true,
+      config: config(),
+    ),
+    CatalogFailed(
+      'load/failed-unthemed-no-cancel',
+      themed: false,
+      cancels: false,
+      config: config(),
+    ),
   ];
 
   void _signIn() {

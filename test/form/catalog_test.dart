@@ -75,7 +75,14 @@ void main() {
         for (final entry in entries)
           if (entry.id.startsWith('load/')) entry.id,
       ],
-      ['load/loading', 'load/failed', 'load/failed-unthemed'],
+      [
+        'load/loading',
+        'load/failed',
+        'load/failed-no-cancel',
+        'load/failed-footer',
+        'load/failed-unthemed',
+        'load/failed-unthemed-no-cancel',
+      ],
     );
   });
 
@@ -97,7 +104,7 @@ void main() {
   });
 
   test('every state is listed', () {
-    expect(screens, hasLength(entries.length - 3));
+    expect(screens, hasLength(entries.length - 6));
     expect(entries.length, greaterThan(100));
   });
 }
