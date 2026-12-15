@@ -75,7 +75,8 @@ about uncommitted changes to tracked files, so run it on a clean tree.
   representative states again dark, right to left, with an app's brand, at
   twice the text size, on a narrow phone and with no card; and the menu, the
   actions row, the keyboard, the look's precedence, the three kinds of app,
-  restoration and the hand-offs to the system. They use no golden images.
+  restoration and the hand-offs to the system. They compare no images: the
+  screen snapshots below do, and are run by hand.
 - The native unit tests prove that one message's checks leave the device in
   one evaluate request: Android in `android/src/test/`, run through the
   example's Gradle build; iOS in `example/ios/RunnerTests/`, run by
@@ -114,6 +115,70 @@ about uncommitted changes to tracked files, so run it on a clean tree.
   sign-up carrying its fields, and a sign-in, against a server on the
   device's loopback; and for the sign-in form, the device's formats, a
   link no app opens and a value copied to the clipboard.
+
+## The screen snapshots
+
+The screen snapshots draw every state the catalogs list
+(`test/support/form_catalog.dart`, `test/support/account_catalog.dart`, and
+the loading and failed-load states) with the real widgets, through the same
+host as the form widgets, and compare each with its approved image, pixel by
+pixel. Each state is drawn on a screen 375 wide and 667 tall at twice the
+pixels, or as tall as its content where it scrolls further, five ways
+(`SnapshotVariant` in `test/snapshots/screen_snapshots.dart`):
+
+- `light` and `dark`;
+- `largest-text`: light at the largest text size;
+- `rtl`: light, with both forms' wording set right to left;
+- `brand`: light, in a customized Environment's look, the theme and logo in
+  the snapshots repository's `fixtures` folder.
+
+Each is drawn in two looks:
+
+- `flutter-android`: by the test renderer on this computer, as on an Android
+  phone, at twice the text size for `largest-text`. The renderer has no
+  system fonts, so the form's are drawn in fonts the Flutter SDK ships: the
+  sans serif and the serif in Roboto, the monospace in Roboto Mono
+  (`test/snapshots/flutter_android.dart`).
+- `flutter-ios`: by the engine on an iPhone SE (3rd generation) simulator,
+  in the phone's own fonts, with the simulator set to the largest
+  accessibility text size (`example/integration_test/flutter_ios.dart`). It
+  uses a simulator named `Canopy Snapshots` on the runtime the selected Xcode
+  carries, and creates it when there is none.
+
+`flutter test` runs neither: they live outside its `_test.dart` files and are
+run by hand, and neither is in the published package.
+
+The approved images live in their own repository,
+[canopy-mobile-snapshots](https://github.com/canopy-identity/canopy-mobile-snapshots),
+under `flutter-android/<variant>/<group>/<state>.png` and
+`flutter-ios/<variant>/<group>/<state>.png`, and `test/snapshots/pin` names
+the commit of it this repository is checked against:
+
+```bash
+test/snapshots/snapshots.sh check                  # both looks
+test/snapshots/snapshots.sh check flutter-android  # one
+```
+
+A state that differs, a state with no approved image and an approved image of
+no state each fail the check, named `<look>/<variant>/<group>/<state>` with
+what differed. The drawn image, the approved one and their difference are
+written to `build/snapshots/failures/<look>`, in the same `<variant>/<group>/`
+layout, and each look's full output to `build/snapshots/<look>.log`.
+
+To accept a changed image, or a new state's:
+
+1. Draw every state into a checkout of the snapshots repository:
+   `test/snapshots/snapshots.sh record <path to canopy-mobile-snapshots>`.
+   It replaces the `flutter-android` and `flutter-ios` folders, so a removed
+   state's images go with them, and writes `rendered-with.txt` in each.
+2. Open a pull request there with the changed images.
+3. Set `test/snapshots/pin` to that commit in the same pull request here.
+
+`CANOPY_SNAPSHOTS_REFERENCE=<path> test/snapshots/snapshots.sh check` checks
+against a local checkout instead of the pinned commit. When the approved images
+were drawn with another Flutter or simulator runtime (`rendered-with.txt`),
+`check` says so: text and controls differ between them, so check and record
+with the versions that file names.
 
 ## The conformance cases
 
