@@ -254,12 +254,12 @@ class _CopyBoxViewState extends State<CopyBoxView> {
                 child: Text(
                   block.value,
                   textDirection: TextDirection.ltr,
-                  style: theme
-                      .body(codes.keyFontSize, colors.text, monospace: true)
-                      .copyWith(
-                        letterSpacing:
-                            codes.keyLetterSpacing * codes.keyFontSize,
-                      ),
+                  style: theme.body(
+                    codes.keyFontSize,
+                    colors.text,
+                    monospace: true,
+                    letterSpacing: codes.keyLetterSpacing * codes.keyFontSize,
+                  ),
                 ),
               ),
             ),
@@ -345,11 +345,13 @@ class CodeGridView extends StatelessWidget {
         ? SheetCodes.leastColumns
         : theme.codesColumns;
     final style = theme
-        .body(theme.codesFontSize, theme.colors.text, monospace: true)
-        .copyWith(
+        .body(
+          theme.codesFontSize,
+          theme.colors.text,
+          monospace: true,
           letterSpacing: theme.codesLetterSpacing * theme.codesFontSize,
-          fontFeatures: const [FontFeature(SheetFonts.tabularFigures)],
-        );
+        )
+        .copyWith(fontFeatures: const [FontFeature(SheetFonts.tabularFigures)]);
     final lines = [
       for (var at = 0; at < block.codes.length; at += columns)
         block.codes.sublist(at, (at + columns).clamp(0, block.codes.length)),

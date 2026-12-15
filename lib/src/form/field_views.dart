@@ -456,20 +456,17 @@ class _FieldViewState extends State<FieldView> {
         count != null &&
         !widget.longText &&
         (_focused || length > count.max * SheetField.countShownFrom);
-    final style = theme
-        .body(
-          fields.fontSize,
-          block.readOnly ? colors.textSecondary : colors.text,
-          lineHeight: widget.longText
-              ? SheetField.longTextLineHeight
-              : Sheet.naturalLineHeight,
-          monospace: block.code,
-        )
-        .copyWith(
-          letterSpacing: block.code
-              ? fields.codeLetterSpacing * fields.fontSize
-              : null,
-        );
+    final style = theme.body(
+      fields.fontSize,
+      block.readOnly ? colors.textSecondary : colors.text,
+      lineHeight: widget.longText
+          ? SheetField.longTextLineHeight
+          : Sheet.naturalLineHeight,
+      monospace: block.code,
+      letterSpacing: block.code
+          ? fields.codeLetterSpacing * fields.fontSize
+          : null,
+    );
     // The field is heard by its name, with its refusal or its lines after
     // it; the placeholder is drawn, not heard.
     final field = MergeSemantics(

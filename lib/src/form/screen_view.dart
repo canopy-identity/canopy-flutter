@@ -181,6 +181,7 @@ class _ScreenViewState extends State<ScreenView> {
         width: constraints.maxWidth,
         appearance: widget.appearance,
         platform: defaultTargetPlatform,
+        textScaler: MediaQuery.textScalerOf(context),
         layout: widget.layout,
       );
       final blockContext = BlockContext(
@@ -516,18 +517,14 @@ class _ScreenHead extends StatelessWidget {
               child: Text(
                 title,
                 textAlign: align,
-                style: theme
-                    .body(
-                      theme.headingFontSize,
-                      theme.colors.text,
-                      weight: heading.fontWeight,
-                      lineHeight: heading.lineHeight,
-                      family: theme.headingFont,
-                    )
-                    .copyWith(
-                      letterSpacing:
-                          heading.letterSpacing * theme.headingFontSize,
-                    ),
+                style: theme.body(
+                  theme.headingFontSize,
+                  theme.colors.text,
+                  weight: heading.fontWeight,
+                  lineHeight: heading.lineHeight,
+                  family: theme.headingFont,
+                  letterSpacing: heading.letterSpacing * theme.headingFontSize,
+                ),
               ),
             ),
           ),
@@ -837,17 +834,13 @@ class BrandMark extends StatelessWidget {
       final name? => Text(
         name,
         textAlign: TextAlign.center,
-        style: theme
-            .body(
-              brand.wordmarkFontSize,
-              theme.colors.text,
-              weight: brand.wordmarkFontWeight,
-              family: theme.headingFont,
-            )
-            .copyWith(
-              letterSpacing:
-                  brand.wordmarkLetterSpacing * brand.wordmarkFontSize,
-            ),
+        style: theme.body(
+          brand.wordmarkFontSize,
+          theme.colors.text,
+          weight: brand.wordmarkFontWeight,
+          family: theme.headingFont,
+          letterSpacing: brand.wordmarkLetterSpacing * brand.wordmarkFontSize,
+        ),
       ),
       null => const SizedBox.shrink(),
     };
@@ -991,7 +984,14 @@ class PlainStatusView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
     final ground = dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
-    final style = TextStyle(color: ink);
+    final style = TextStyle(
+      color: ink,
+      fontSize: kDefaultFontSize,
+      letterSpacing: ResolvedTheme.systemTracking(
+        defaultTargetPlatform,
+        MediaQuery.textScalerOf(context).scale(kDefaultFontSize),
+      ),
+    );
     final failure = this.failure;
 
     return ColoredBox(
