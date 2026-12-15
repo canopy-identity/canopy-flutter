@@ -11,6 +11,12 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ### Fixed
 
+- Text in the embedded forms on iPhone is spaced as the system spaces its own
+  font, at the size the reader's text size draws it, so lines are as wide and
+  wrap where they do in a native app. Before, every line in the system font
+  ran slightly wider, and a sentence near the edge took an extra line.
+  Headings and codes keep the theme's spacing on top, and text in a serif or
+  monospaced font, and every text on Android, is drawn as before.
 - The account form names a new authenticator app **Authenticator app** and a
   new security key **Security key** in **Name this method**, in the language
   shown, as setting one up during sign-in does, so the person may keep the
