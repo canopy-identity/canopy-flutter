@@ -67,13 +67,23 @@ class AlertView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (message.title case final title?)
-                    Text(
-                      title,
-                      style: theme.body(
-                        alerts.fontSize,
-                        status.ink,
-                        weight: alerts.titleFontWeight,
-                        lineHeight: alerts.lineHeight,
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: lineSpacing(
+                          context,
+                          above: alerts.fontSize,
+                          below: alerts.fontSize,
+                          lineHeight: alerts.lineHeight,
+                        ),
+                      ),
+                      child: Text(
+                        title,
+                        style: theme.body(
+                          alerts.fontSize,
+                          status.ink,
+                          weight: alerts.titleFontWeight,
+                          lineHeight: alerts.lineHeight,
+                        ),
                       ),
                     ),
                   Text(

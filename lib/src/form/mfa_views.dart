@@ -144,7 +144,16 @@ class _MethodRowViewState extends State<_MethodRowView> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: SheetMethod.detailGap),
+                    SizedBox(
+                      height:
+                          SheetMethod.detailGap +
+                          lineSpacing(
+                            context,
+                            above: rows.titleFontSize,
+                            below: rows.detailFontSize,
+                            lineHeight: theme.metrics.text.lineHeight,
+                          ),
+                    ),
                     WholeWords(
                       child: Text(
                         row.detail,

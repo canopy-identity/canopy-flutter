@@ -8153,7 +8153,8 @@ class CanopyDirectFlutterApi(private val binaryMessenger: BinaryMessenger, priva
   }
   /**
    * The session ended on its own: Canopy refused a refresh, the person ended
-   * every session, or Canopy refused a call because the session is over.
+   * every session in the Environment, or Canopy refused a call because the
+   * session is over.
    */
   suspend fun onSessionEnd(clientArg: Long, errorArg: ErrorMessage)
 {

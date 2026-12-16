@@ -1930,7 +1930,8 @@ abstract class CanopyDirectFlutterApi {
   void onChange(int client, DirectSnapshotMessage snapshot);
 
   /// The session ended on its own: Canopy refused a refresh, the person ended
-  /// every session, or Canopy refused a call because the session is over.
+  /// every session in the Environment, or Canopy refused a call because the
+  /// session is over.
   void onSessionEnd(int client, ErrorMessage error);
 }
 
