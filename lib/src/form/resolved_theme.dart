@@ -441,13 +441,15 @@ class ResolvedLogo {
 @immutable
 class ResolvedTheme {
   /// [theme] drawn [dark] or light in [width] logical pixels, with
-  /// [appearance] over it, on [platform], in [layout].
+  /// [appearance] over it, on [platform] at the reader's [textScaler], in
+  /// [layout].
   factory ResolvedTheme(
     CanopyDirectAuthTheme theme, {
     required bool dark,
     required double width,
     CanopyFormAppearance appearance = const CanopyFormAppearance(),
     TargetPlatform platform = TargetPlatform.android,
+    TextScaler textScaler = TextScaler.noScaling,
     CanopyFormLayout layout = CanopyFormLayout.automatic,
   }) {
     final metrics = theme.metrics;
@@ -469,6 +471,7 @@ class ResolvedTheme {
       width: width,
       isCompact: compact,
       platform: platform,
+      textScaler: textScaler,
       colors: colors,
       radius: ResolvedRadius(
         control: appearance.controlRadius ?? theme.radius.control,
@@ -548,6 +551,7 @@ class ResolvedTheme {
     required this.width,
     required this.isCompact,
     required this.platform,
+    required this.textScaler,
     required this.colors,
     required this.radius,
     required this.card,
@@ -580,6 +584,9 @@ class ResolvedTheme {
 
   /// The platform drawn on, which names the system font families.
   final TargetPlatform platform;
+
+  /// The reader's text scale, which sets the size text is drawn at.
+  final TextScaler textScaler;
 
   /// The colors.
   final ResolvedColors colors;
@@ -637,7 +644,9 @@ class ResolvedTheme {
       : SheetFonts.androidMonospace;
 
   /// Body text at [size] in [color] and [weight], at the theme's line height
-  /// unless another is given, in the body family unless another is given.
+  /// unless another is given, in the body family unless another is given,
+  /// spaced by [letterSpacing] beyond the font's own tracking. With neither
+  /// it is left unset, so a text field keeps the spacing of its own style.
   TextStyle body(
     double size,
     Color color, {
@@ -645,16 +654,35 @@ class ResolvedTheme {
     double? lineHeight,
     String? family,
     bool monospace = false,
-  }) => TextStyle(
-    color: color,
-    fontSize: size,
-    fontWeight: weightOf(weight),
-    fontFamily: monospace ? this.monospace : (family ?? bodyFont),
-    fontFamilyFallback: monospace ? SheetFonts.monospaceFallback : null,
-    height: lineHeight ?? metrics.text.lineHeight,
-    leadingDistribution: TextLeadingDistribution.even,
-    decorationColor: color,
-  );
+    double? letterSpacing,
+  }) {
+    final drawnIn = monospace ? this.monospace : (family ?? bodyFont);
+    final tracking = drawnIn == null
+        ? systemTracking(platform, textScaler.scale(size))
+        : null;
+
+    return TextStyle(
+      color: color,
+      fontSize: size,
+      fontWeight: weightOf(weight),
+      fontFamily: drawnIn,
+      fontFamilyFallback: monospace ? SheetFonts.monospaceFallback : null,
+      letterSpacing: tracking == null
+          ? letterSpacing
+          : tracking + (letterSpacing ?? 0),
+      height: lineHeight ?? metrics.text.lineHeight,
+      leadingDistribution: TextLeadingDistribution.even,
+      decorationColor: color,
+    );
+  }
+
+  /// The tracking the system font is drawn with at [drawnSize] on
+  /// [platform]: iOS's own, which Flutter does not set, and `null` on
+  /// Android, where Flutter draws the font as the system does. Letter
+  /// spacing is not scaled with the text, so it is read at the size the text
+  /// is drawn at.
+  static double? systemTracking(TargetPlatform platform, double drawnSize) =>
+      platform == TargetPlatform.iOS ? SystemTracking.at(drawnSize) : null;
 
   /// Whether [width] is below [theme]'s breakpoint.
   static bool compactAt(double width, CanopyDirectAuthTheme theme) =>

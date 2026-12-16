@@ -9,6 +9,64 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+### Changed
+
+- The Android side now builds on `canopy-android` 0.3.1 and the iOS side on
+  `canopy-ios` 0.4.1. The minimum Android and iOS versions are unchanged, and
+  nothing you write changes.
+
+### Fixed
+
+- An alert's title, its message and the message's wrapped lines are evenly
+  spaced, and so are the title and description of each way to verify a
+  sign-in. Before, the second text sat closer to the title than its own lines
+  did to each other.
+- Text in the embedded forms on iPhone is spaced as the system spaces its own
+  font, at the size the reader's text size draws it, so lines are as wide and
+  wrap where they do in a native app. Before, every line in the system font
+  ran slightly wider, and a sentence near the edge took an extra line.
+  Headings and codes keep the theme's spacing on top, and text in a serif or
+  monospaced font, and every text on Android, is drawn as before.
+- The account form names a new authenticator app **Authenticator app** and a
+  new security key **Security key** in **Name this method**, in the language
+  shown, as setting one up during sign-in does, so the person may keep the
+  name or change it. A passkey's name still starts empty.
+- The account form's **Discard** and **Save** stay in reach while **Profile**
+  has changes to save: where the save bar's place is below the room the
+  screen shows, the bar is drawn at the foot of that room, above the keyboard
+  while it is up, with the focused field above it, and goes back to its place
+  once the changes are saved or discarded. Where the bar would take more than
+  half the room, as in landscape on a small phone, it stays in its place and
+  is reached by scrolling.
+- The sign-in form no longer puts focus in **Work email** when it opens the
+  single sign-on step with the address already filled in, as it does when
+  leaving **Email** finds an organization that signs in with single sign-on
+  only. No field takes the keyboard then, so a password typed straight after
+  the address is never entered, and shown, in that plain-text field.
+- The embedded forms keep the field being typed in above the keyboard as the
+  native forms do: its label, box and error, and the button that submits it
+  when it is the last field. Where the room above the keyboard cannot hold
+  all of it, as in landscape on a small phone, the box and its error stay in
+  view. Focus moving to the first refused field after a submit no longer
+  leaves its label at the screen's edge, and turning the phone or changing
+  the text size keeps the focused field in view.
+- Turning the phone no longer draws the form anew: what is typed, where it
+  is scrolled and the field that has focus stay as they were.
+- A tap anywhere in a text area's box, such as **What will you use it for?**,
+  focuses it, not only a tap on its first line.
+- A number field, such as **Seats**, opens the number pad on iOS, as the
+  native form's does, rather than the full keyboard. On iOS a drag lowers the
+  keyboard, since a number pad has no key that does.
+- **Save your recovery codes**: the error under the box goes as soon as the
+  box is ticked.
+- `CanopyDirectClient`'s `listSessions`, `revokeOtherSessions`,
+  `revokeAllSessions`, `listTrustedDevices` and `revokeAllTrustedDevices` are
+  described as covering the person's sessions and remembered devices in the
+  client's Environment, as Canopy does; their sessions in the Account's other
+  Environments go on.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

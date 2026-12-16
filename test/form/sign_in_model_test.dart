@@ -6,6 +6,7 @@ import 'package:canopy_flutter/src/form/form_phase.dart';
 import 'package:canopy_flutter/src/form/form_state.dart';
 import 'package:canopy_flutter/src/form/input_checks.dart';
 import 'package:canopy_flutter/src/form/saved_sign_in.dart';
+import 'package:canopy_flutter/src/form/screen_content.dart';
 import 'package:canopy_flutter/src/form/sign_in_flow.dart';
 import 'package:canopy_flutter/src/form/sign_in_model.dart';
 import 'package:canopy_flutter/src/form/wording_key.dart';
@@ -427,6 +428,12 @@ void main() {
 
       expect(login(form)?.view, LoginView.sso);
       expect(login(form)?.ssoEmail, 'ada@corp.example');
+      // The password the person goes on to type must not land in the
+      // plain-text Work email.
+      expect(
+        form.content?.focus,
+        const ButtonFocus(FormCommand.continueWithSso),
+      );
     },
   );
 

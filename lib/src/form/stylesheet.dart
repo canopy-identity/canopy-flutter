@@ -96,6 +96,99 @@ abstract final class SheetFonts {
   static const String tabularFigures = 'tnum';
 }
 
+/// The tracking iOS sets the system font (SF Pro) in at each point size, as
+/// Apple publishes it. A native app gets it from the system; Flutter draws
+/// the font with none, so the form sets it as letter spacing.
+abstract final class SystemTracking {
+  /// Each point size Apple lists, with its tracking in thousandths of an em.
+  static const List<(double, int)> table = [
+    (6, 41),
+    (7, 34),
+    (8, 26),
+    (9, 19),
+    (10, 12),
+    (11, 6),
+    (12, 0),
+    (13, -6),
+    (14, -11),
+    (15, -16),
+    (16, -20),
+    (17, -26),
+    (18, -25),
+    (19, -24),
+    (20, -23),
+    (21, -18),
+    (22, -12),
+    (23, -4),
+    (24, 3),
+    (25, 6),
+    (26, 8),
+    (27, 11),
+    (28, 14),
+    (29, 14),
+    (30, 14),
+    (31, 13),
+    (32, 13),
+    (33, 12),
+    (34, 12),
+    (35, 11),
+    (36, 10),
+    (37, 10),
+    (38, 10),
+    (39, 10),
+    (40, 10),
+    (41, 9),
+    (42, 9),
+    (43, 9),
+    (44, 8),
+    (45, 8),
+    (46, 8),
+    (47, 8),
+    (48, 8),
+    (49, 7),
+    (50, 7),
+    (51, 7),
+    (52, 6),
+    (53, 6),
+    (54, 6),
+    (56, 6),
+    (58, 5),
+    (60, 4),
+    (62, 4),
+    (64, 4),
+    (66, 3),
+    (68, 2),
+    (70, 2),
+    (72, 2),
+    (76, 1),
+    (80, 0),
+  ];
+
+  /// The tracking at [size] points, in points. Between two listed sizes the
+  /// tracking in ems runs in a straight line from one to the other; below
+  /// the smallest it is the smallest's, and above the largest it is the
+  /// largest's, none.
+  static double at(double size) {
+    final (least, leastEms) = table.first;
+
+    if (size <= least) {
+      return leastEms / 1000 * size;
+    }
+
+    for (final (index, (upper, upperEms)) in table.indexed.skip(1)) {
+      if (size <= upper) {
+        final (lower, lowerEms) = table[index - 1];
+        final ems =
+            lowerEms + (upperEms - lowerEms) * (size - lower) / (upper - lower);
+
+        return ems / 1000 * size;
+      }
+    }
+
+    return table.last.$2 / 1000 * size;
+  }
+}
+
 /// The line above the heading. `.hp-context{padding:3px 12px}`
 abstract final class SheetContext {
   /// Above and below the words.
@@ -160,6 +253,10 @@ abstract final class SheetField {
 
   /// `.hp-under{margin-top:8px}`
   static const double underGap = 8;
+
+  /// The room kept between a field brought into view above the keyboard and
+  /// the edge of what is visible, where there is room for it.
+  static const double revealMargin = 16;
 
   /// `.hp-under{font-size:14px}`
   static const double underFontSize = 14;
@@ -778,6 +875,14 @@ abstract final class SheetSaveBar {
 
   /// `.hp-save-bar{font-size:14px}`
   static const double fontSize = 14;
+
+  /// While there are changes to save, the bar is pinned this far above the
+  /// foot of the room the page shows, when its place in the form is below it.
+  static const double pinGap = 8;
+
+  /// The most of the room the pinned bar takes: on less, it stays in its
+  /// place.
+  static const double pinMaxShare = 0.5;
 
   /// `.hp-save-bar__note{gap:8px}`
   static const double noteGap = 8;

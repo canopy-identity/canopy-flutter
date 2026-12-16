@@ -17,6 +17,7 @@ import 'list_views.dart';
 import 'marks.dart';
 import 'message_views.dart';
 import 'resolved_theme.dart';
+import 'save_bar_pin.dart';
 import 'screen_content.dart';
 import 'stylesheet.dart';
 
@@ -180,6 +181,7 @@ class _ScreenViewState extends State<ScreenView> {
         width: constraints.maxWidth,
         appearance: widget.appearance,
         platform: defaultTargetPlatform,
+        textScaler: MediaQuery.textScalerOf(context),
         layout: widget.layout,
       );
       final blockContext = BlockContext(
@@ -280,31 +282,39 @@ class _Page extends StatelessWidget {
         children: [
           // On a phone the card runs from the top edge, as the hosted page's
           // does, so the strip under the status bar wears the card's surface.
-          if (theme.isCompact)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: clear.top,
-              child: ColoredBox(color: theme.colors.surface),
-            ),
+          // It is always drawn, with no height on a wide screen, so turning
+          // the phone keeps the form below it, with what is typed, focused
+          // and scrolled, rather than drawing it anew.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: theme.isCompact ? clear.top : 0,
+            child: ColoredBox(color: theme.colors.surface),
+          ),
           Positioned.fill(
             child: Padding(
               padding: clear,
               child: LayoutBuilder(
-                builder: (context, viewport) => SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.manual,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: viewport.maxHeight,
-                      minWidth: viewport.maxWidth,
-                    ),
-                    child: Align(
-                      alignment: theme.isCompact
-                          ? Alignment.topCenter
-                          : Alignment.center,
-                      child: column,
+                builder: (context, viewport) => SaveBarPinScope(
+                  child: SingleChildScrollView(
+                    // On iOS a drag lowers the keyboard, as the native form's
+                    // does: a number pad has no key that lowers it.
+                    keyboardDismissBehavior:
+                        defaultTargetPlatform == TargetPlatform.iOS
+                        ? ScrollViewKeyboardDismissBehavior.onDrag
+                        : ScrollViewKeyboardDismissBehavior.manual,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: viewport.maxHeight,
+                        minWidth: viewport.maxWidth,
+                      ),
+                      child: Align(
+                        alignment: theme.isCompact
+                            ? Alignment.topCenter
+                            : Alignment.center,
+                        child: column,
+                      ),
                     ),
                   ),
                 ),
@@ -507,18 +517,14 @@ class _ScreenHead extends StatelessWidget {
               child: Text(
                 title,
                 textAlign: align,
-                style: theme
-                    .body(
-                      theme.headingFontSize,
-                      theme.colors.text,
-                      weight: heading.fontWeight,
-                      lineHeight: heading.lineHeight,
-                      family: theme.headingFont,
-                    )
-                    .copyWith(
-                      letterSpacing:
-                          heading.letterSpacing * theme.headingFontSize,
-                    ),
+                style: theme.body(
+                  theme.headingFontSize,
+                  theme.colors.text,
+                  weight: heading.fontWeight,
+                  lineHeight: heading.lineHeight,
+                  family: theme.headingFont,
+                  letterSpacing: heading.letterSpacing * theme.headingFontSize,
+                ),
               ),
             ),
           ),
@@ -828,17 +834,13 @@ class BrandMark extends StatelessWidget {
       final name? => Text(
         name,
         textAlign: TextAlign.center,
-        style: theme
-            .body(
-              brand.wordmarkFontSize,
-              theme.colors.text,
-              weight: brand.wordmarkFontWeight,
-              family: theme.headingFont,
-            )
-            .copyWith(
-              letterSpacing:
-                  brand.wordmarkLetterSpacing * brand.wordmarkFontSize,
-            ),
+        style: theme.body(
+          brand.wordmarkFontSize,
+          theme.colors.text,
+          weight: brand.wordmarkFontWeight,
+          family: theme.headingFont,
+          letterSpacing: brand.wordmarkLetterSpacing * brand.wordmarkFontSize,
+        ),
       ),
       null => const SizedBox.shrink(),
     };
@@ -982,7 +984,14 @@ class PlainStatusView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
     final ground = dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
-    final style = TextStyle(color: ink);
+    final style = TextStyle(
+      color: ink,
+      fontSize: kDefaultFontSize,
+      letterSpacing: ResolvedTheme.systemTracking(
+        defaultTargetPlatform,
+        MediaQuery.textScalerOf(context).scale(kDefaultFontSize),
+      ),
+    );
     final failure = this.failure;
 
     return ColoredBox(

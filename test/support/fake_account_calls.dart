@@ -26,6 +26,10 @@ class FakeAccountCalls implements CanopyDirectClient {
   /// The direction the words read in: `ltr` or `rtl`.
   String direction = 'ltr';
 
+  /// Texts served beside the recorded account form's, each replacing the
+  /// recorded one of its key.
+  Map<String, String> texts = {};
+
   /// Each call made, by name and what it sent.
   final List<String> made = [];
 
@@ -82,6 +86,7 @@ class FakeAccountCalls implements CanopyDirectClient {
     final json = FormFixtures.recorded('config-reads-account', 0);
 
     json['direction'] = direction;
+    json['texts'] = {...json['texts']! as Map<String, Object?>, ...texts};
 
     return directAuthTextOf(directAuthTextMessageFromJson(json));
   }

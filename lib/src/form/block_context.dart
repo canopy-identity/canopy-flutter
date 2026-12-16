@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import 'blocks.dart';
@@ -5,6 +7,7 @@ import 'fields.dart';
 import 'form_action.dart';
 import 'form_fields.dart';
 import 'resolved_theme.dart';
+import 'stylesheet.dart';
 
 /// What every block reads: the look, what has been typed, focus, and the
 /// form's actions.
@@ -87,6 +90,19 @@ class FormFocusNodes {
 /// Android's font scale both enlarge, for the controls that hold text.
 double scaled(BuildContext context, double size) =>
     MediaQuery.textScalerOf(context).scale(size);
+
+/// The space between a text of size [above] and the one of size [below] under
+/// it, for the CSS [lineHeight] both have: half of what each one's line height
+/// adds, which a text takes only between its own lines ([Sheet.textHeight]).
+double lineSpacing(
+  BuildContext context, {
+  required double above,
+  required double below,
+  required double lineHeight,
+}) => scaled(
+  context,
+  (above + below) / 2 * math.max(0, lineHeight - Sheet.naturalLineHeight),
+);
 
 /// Each drawn field's next field, which its keyboard's Return moves to: the
 /// next field drawn that submits the same way, as the web form's Enter stays
