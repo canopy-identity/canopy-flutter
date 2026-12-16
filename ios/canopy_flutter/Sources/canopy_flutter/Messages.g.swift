@@ -7663,7 +7663,8 @@ protocol CanopyDirectFlutterApiProtocol {
   /// `snapshot` is the session now.
   @MainActor func onChange(client clientArg: Int64, snapshot snapshotArg: DirectSnapshotMessage) async throws
   /// The session ended on its own: Canopy refused a refresh, the person ended
-  /// every session, or Canopy refused a call because the session is over.
+  /// every session in the Environment, or Canopy refused a call because the
+  /// session is over.
   @MainActor func onSessionEnd(client clientArg: Int64, error errorArg: ErrorMessage) async throws
 }
 class CanopyDirectFlutterApi: CanopyDirectFlutterApiProtocol {
@@ -7699,7 +7700,8 @@ class CanopyDirectFlutterApi: CanopyDirectFlutterApiProtocol {
     }
   }
   /// The session ended on its own: Canopy refused a refresh, the person ended
-  /// every session, or Canopy refused a call because the session is over.
+  /// every session in the Environment, or Canopy refused a call because the
+  /// session is over.
   @MainActor func onSessionEnd(client clientArg: Int64, error errorArg: ErrorMessage) async throws {
     return try await withCheckedThrowingContinuation { continuation in
       let channelName: String = "dev.flutter.pigeon.canopy_flutter.CanopyDirectFlutterApi.onSessionEnd\(messageChannelSuffix)"

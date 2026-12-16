@@ -11,6 +11,10 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ### Fixed
 
+- An alert's title, its message and the message's wrapped lines are evenly
+  spaced, and so are the title and description of each way to verify a
+  sign-in. Before, the second text sat closer to the title than its own lines
+  did to each other.
 - Text in the embedded forms on iPhone is spaced as the system spaces its own
   font, at the size the reader's text size draws it, so lines are as wide and
   wrap where they do in a native app. Before, every line in the system font
@@ -49,6 +53,11 @@ Each released version's section is the body of its GitHub Release, verbatim.
   keyboard, since a number pad has no key that does.
 - **Save your recovery codes**: the error under the box goes as soon as the
   box is ticked.
+- `CanopyDirectClient`'s `listSessions`, `revokeOtherSessions`,
+  `revokeAllSessions`, `listTrustedDevices` and `revokeAllTrustedDevices` are
+  described as covering the person's sessions and remembered devices in the
+  client's Environment, as Canopy does; their sessions in the Account's other
+  Environments go on.
 
 ## [0.3.0] - 2026-12-09
 

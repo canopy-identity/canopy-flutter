@@ -50,12 +50,12 @@ sealed class CanopyException implements Exception {
 /// names no code or is not JSON, or a failure on the device that is not
 /// Canopy's) and `session_changed` (a refresh or sign-in answered after the
 /// session it was asked for ended). A `CanopyDirectClient` adds
-/// `session_revoked` (the person ended every session), `login_required` (a
-/// call that needs a session with nobody signed in, sending nothing),
-/// `captcha_unsupported` (a CAPTCHA challenge the client cannot answer),
-/// `passkey_cancelled` (the person dismissed the passkey or security key
-/// prompt, or no key on the device answers it) and `passkey_failed` (the
-/// device could not run the passkey ceremony). A refusal with the code
+/// `session_revoked` (the person ended every session in the Environment),
+/// `login_required` (a call that needs a session with nobody signed in,
+/// sending nothing), `captcha_unsupported` (a CAPTCHA challenge the client
+/// cannot answer), `passkey_cancelled` (the person dismissed the passkey or
+/// security key prompt, or no key on the device answers it) and
+/// `passkey_failed` (the device could not run the passkey ceremony). A refusal with the code
 /// `version_mismatch` is thrown as [CanopyVersionMismatchException].
 final class CanopyRefusedException extends CanopyException {
   /// A refusal with [code], and what else the answer gave.

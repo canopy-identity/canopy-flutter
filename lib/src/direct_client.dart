@@ -46,8 +46,9 @@ class CanopyDirectClient {
   /// - [baseUrl]: where the Direct API is: `https://auth.canopy-io.com`, or
   ///   your custom auth domain.
   /// - [onSessionEnd]: called once when the session ends on its own: Canopy
-  ///   refused a refresh, the person ended every session (`session_revoked`),
-  ///   or Canopy refused a call because the session is over. A refresh that
+  ///   refused a refresh, the person ended every session in the Environment
+  ///   (`session_revoked`), or Canopy refused a call because the session is
+  ///   over. A refresh that
   ///   could not finish (no answer, a server fault, a rate limit) ends nothing.
   CanopyDirectClient({
     required this.publishableKey,
@@ -645,7 +646,7 @@ class CanopyDirectClient {
   Future<void> confirmEmailChange(String code) =>
       _call((client) => _direct.confirmEmailChange(client, code));
 
-  /// One page of the person's sessions, on every device.
+  /// One page of the person's sessions in this Environment, on every device.
   Future<CanopyAccountSessionPage> listSessions({int? page, int? take}) async =>
       accountSessionPageOf(
         await _call((client) => _direct.listSessions(client, page, take)),
@@ -655,12 +656,14 @@ class CanopyDirectClient {
   Future<void> revokeSession(String id) =>
       _call((client) => _direct.revokeSession(client, id));
 
-  /// End every session of the person but this one. Returns how many ended.
+  /// End every session of the person in this Environment but this one.
+  /// Returns how many ended.
   Future<int> revokeOtherSessions() => _call(_direct.revokeOtherSessions);
 
-  /// End every session of the person, this one with them. Once Canopy accepts
-  /// it the session here ends too, and [onSessionEnd] is called with the code
-  /// `session_revoked`.
+  /// End every session of the person in this Environment, this one with them.
+  /// Their sessions in the Account's other Environments go on. Once Canopy
+  /// accepts it the session here ends too, and [onSessionEnd] is called with
+  /// the code `session_revoked`.
   Future<void> revokeAllSessions() => _call(_direct.revokeAllSessions);
 
   /// The person's second factors and passkeys, the passkeys to sign in with
@@ -730,7 +733,7 @@ class CanopyDirectClient {
     await _call((client) => _direct.regenerateRecoveryCodes(client, language)),
   );
 
-  /// The devices that skip the second factor.
+  /// The devices that skip the second factor in this Environment.
   Future<List<CanopyTrustedDevice>> listTrustedDevices() async => [
     for (final device in await _call(_direct.listTrustedDevices))
       trustedDeviceOf(device),
@@ -742,10 +745,10 @@ class CanopyDirectClient {
   Future<void> revokeTrustedDevice(String id) =>
       _call((client) => _direct.revokeTrustedDevice(client, id));
 
-  /// Stop every device skipping the second factor, this one with them. Once
-  /// Canopy accepts it, the client forgets the remembered device it keeps, so
-  /// its next sign-in asks for the second factor; a refusal forgets nothing.
-  /// The session is not touched.
+  /// Stop every device skipping the second factor in this Environment, this
+  /// one with them. Once Canopy accepts it, the client forgets the remembered
+  /// device it keeps, so its next sign-in asks for the second factor; a
+  /// refusal forgets nothing. The session is not touched.
   Future<void> revokeAllTrustedDevices() =>
       _call(_direct.revokeAllTrustedDevices);
 
