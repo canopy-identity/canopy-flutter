@@ -9,6 +9,14 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+### Changed
+
+- The Android side now builds on `canopy-android` 0.3.1 and the iOS side on
+  `canopy-ios` 0.4.1. The minimum Android and iOS versions are unchanged, and
+  nothing you write changes.
+
 ### Fixed
 
 - An alert's title, its message and the message's wrapped lines are evenly
