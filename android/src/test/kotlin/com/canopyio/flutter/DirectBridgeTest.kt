@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import com.canopyio.CanopyDirectClient
 import com.canopyio.InMemoryTokenStore
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.util.Base64
 import java.util.Collections
@@ -119,6 +120,17 @@ class DirectBridgeTest {
 
         assertEquals("invite.window_ended", message.code)
         assertEquals("2026-11-30T00:00:00.000Z", message.effectiveTo)
+    }
+
+    @Test
+    fun anUnexpectedErrorCrossesByItsTypeAlone() {
+        val error = channelErrorOf(IOException("Could not read made-up-marker.")) as FlutterError
+        val message = error.details as ErrorMessage
+
+        assertEquals(ErrorKind.REFUSED, message.kind)
+        assertEquals("server_error", message.code)
+        assertEquals("Failed with java.io.IOException.", message.detail)
+        assertFalse(error.message.orEmpty().contains("made-up-marker"))
     }
 
     @Test

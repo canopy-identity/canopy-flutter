@@ -1,6 +1,7 @@
 package com.canopyio.flutter
 
 import java.net.URLDecoder
+import java.security.MessageDigest
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -292,6 +293,16 @@ internal class CaseWorld(
                 problems += "$place: $sent does not match $pattern"
             }
 
+            val challenge = matcher["verifies_challenge"] as? String
+
+            if (challenge != null) {
+                if (captured[challenge] == null) {
+                    problems += "$place: verifies $challenge, which the case has not captured"
+                } else if (challengeOf(sent) != captured[challenge]) {
+                    problems += "$place: $sent is not the verifier of the challenge $challenge"
+                }
+            }
+
             val name = matcher["capture"] as? String
 
             if (name != null) {
@@ -390,9 +401,17 @@ internal class CaseWorld(
 
     companion object {
         private val REFERENCES = setOf("jwt", "bearer", "captured", "served_seconds", "served_time")
-        private val RULES = setOf("absent", "capture", "pattern")
+        private val RULES = setOf("absent", "capture", "pattern", "verifies_challenge")
         private val TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
+
+        /** The PKCE S256 challenge of `verifier`: its SHA-256, base64url without padding. */
+        fun challengeOf(verifier: String): String =
+            Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(
+                    MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.UTF_8))
+                )
 
         /** `{ "served_time": n }`: ISO 8601 with milliseconds, in UTC. */
         fun time(seconds: Double): String =

@@ -14,9 +14,19 @@ import kotlin.coroutines.cancellation.CancellationException
 /** The code every error thrown across the channel carries; its details are an [ErrorMessage]. */
 internal const val CANOPY_ERROR_CODE = "canopy"
 
-/** Any failure as the SDK would report it: a [CanopyError] as it is, anything else as a refusal. */
+/**
+ * Any failure as the SDK would report it: a [CanopyError] as it is, anything else as a refusal
+ * named by its type alone, since its message can hold what it was reading and apps log errors.
+ */
 internal fun canopyErrorOf(error: Throwable): CanopyError =
-    error as? CanopyError ?: CanopyError.Refused("server_error", error.toString(), null, null, null)
+    error as? CanopyError
+        ?: CanopyError.Refused(
+            "server_error",
+            "Failed with ${error.javaClass.name}.",
+            null,
+            null,
+            null,
+        )
 
 internal fun CanopyError.toMessage(): ErrorMessage =
     when (this) {

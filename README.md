@@ -15,10 +15,10 @@ Add it from pub.dev at an exact version, in your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  canopy_flutter: 0.3.1
+  canopy_flutter: 0.4.0
 ```
 
-Flutter 3.50.1 or later (Dart 3.14); Android 7.0 (API level 24) or later, with the app compiled against API level 36 or later and built with Kotlin 2.3 or later; and iOS 15 or later, with Swift Package Manager turned on. The plugin pins each native SDK to one exact version, `canopy-android` 0.3.1 and `canopy-ios` 0.4.1, and installing it adds those to your app. On Android that brings in what `canopy-android` depends on, among them AndroidX Credential Manager 1.6.0 (`androidx.credentials:credentials` and `androidx.credentials:credentials-play-services-auth`) for the passkey prompts, which raises `androidx.core` to 1.15.0; [its `runtime-dependencies.txt`](https://github.com/canopy-identity/canopy-android/blob/0.3.1/canopy/runtime-dependencies.txt) lists every module. The Dart package itself depends on nothing beyond the Flutter SDK.
+Flutter 3.50.1 or later (Dart 3.14); Android 7.0 (API level 24) or later, with the app compiled against API level 36 or later and built with Kotlin 2.3 or later; and iOS 15 or later, with Swift Package Manager turned on. The plugin pins each native SDK to one exact version, `canopy-android` 0.4.0 and `canopy-ios` 0.5.0, and installing it adds those to your app. On Android that brings in what `canopy-android` depends on, among them AndroidX Credential Manager 1.6.0 (`androidx.credentials:credentials` and `androidx.credentials:credentials-play-services-auth`) for the passkey prompts, which raises `androidx.core` to 1.15.0; [its `runtime-dependencies.txt`](https://github.com/canopy-identity/canopy-android/blob/0.4.0/canopy/runtime-dependencies.txt) lists every module. The Dart package itself depends on nothing beyond the Flutter SDK.
 
 ### Android
 
@@ -166,7 +166,7 @@ Each `CanopyClient` opens the native client for its configuration, and two Dart 
 
 **Client** (`CanopyClient`)
 
-- `issuer` is the Environment's issuer, or your custom auth domain once one is active. `clientId` is the public client's **Client ID**. `redirectUri` and `postLogoutRedirectUri` are addresses registered on the client; without a `postLogoutRedirectUri`, the person closes Canopy's signed-out page themselves.
+- `issuer` is the Environment's issuer, or your custom auth domain once one is active. It must be the address Canopy answers on: no request follows a redirect (see Errors). `clientId` is the public client's **Client ID**. `redirectUri` and `postLogoutRedirectUri` are addresses registered on the client; without a `postLogoutRedirectUri`, the person closes Canopy's signed-out page themselves.
 - `scopes` is `openid`, `profile` and `email` when left out, and each must be registered on the client. Ask for `permissions` too once the client holds it (it is added to a client's scopes through the API), so the access token can answer permission checks itself.
 - `onSessionEnd` is called once each time the session ends on its own: Canopy refused a refresh (the session's lifetime ran out or it was revoked) or answered one with tokens that fail their checks. A refresh that could not finish (no answer, a server fault, a rate limit) ends nothing.
 - `CanopyScope.of(context)` reads the client anywhere below the scope.
@@ -175,7 +175,8 @@ Each `CanopyClient` opens the native client for its configuration, and two Dart 
 
 - `restoreSession()` reads the session kept from the last run. Until it, or the first call that needs a token, has read the store, the session's status is `loading`.
 - `signIn()` opens the hosted sign-in. On iOS the system first asks the person to allow your app to use the sign-in host to sign in, naming both, and the browser sheet then opens over the app; on Android a Custom Tab opens over the app. Either closes by itself once the person has signed in. A sign-in replaces any session held.
-- `signOut()` forgets the session, revokes its refresh token, then opens Canopy's end-session page in the browser, so the next sign-in asks for the person again. It comes back to the app by itself on `postLogoutRedirectUri`. It reads the discovery document before it forgets the session: if Canopy cannot be reached before then, `signOut()` throws and the session stands. Once the session is forgotten it stays forgotten, even when a later step fails, and a sign-in or a refresh that finishes after a sign-out keeps nothing.
+- `signOut()` forgets the session, revokes its refresh token, then opens Canopy's end-session page in the browser, so the next sign-in asks for the person again. It comes back to the app by itself on `postLogoutRedirectUri`. The session is forgotten first, so the person is signed out of the app even with no network, and it stays forgotten whatever fails after. `signOut()` throws `CanopyUnreachableException` when the discovery document cannot be read, or when the revocation got no answer and the browser was closed before it came back on `postLogoutRedirectUri`: the session may still stand at Canopy. Without a `postLogoutRedirectUri`, closing the browser is how it ends, so the app cannot be told whether Canopy ended the session. A sign-in that finishes after a sign-out keeps nothing, and a refresh still under way keeps nothing and has the refresh token it was issued revoked.
+- When the store cannot delete the session (the Keychain on iOS, the session file on Android), `signOut()` still signs the person out: the next launch starts signed out. It throws `CanopyRefusedException` with the code `server_error` once every other step is done. Its `description` names the store's error by its type, with the Keychain's status on iOS. `CanopyDirectClient.signOut()` does the same.
 - `getAccessToken()` returns a current access token for your own API, or `null` when nobody is signed in. It is refreshed when a call needs one that is about to expire, not on a timer. A refresh that could not finish throws its error and keeps the session, so the next call tries again. Never log the token. `refresh()` trades the refresh token for new tokens now.
 - `snapshot` is the latest session the native SDK reported, and `getSnapshot()` asks for it now: its `status` (`loading`, `signedIn` or `signedOut`), the ID token's `claims` while signed in, and the `error` that ended the last sign-in or the session. The `changes` stream carries the session each time it, a permission answer or the organizations change, so read what you render again when it emits.
 
@@ -412,7 +413,7 @@ try {
 Every failure is a `CanopyException`, carrying the same error codes as Canopy's other SDKs. Branch on `code`, never on a message.
 
 - `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response (a wait longer than a day is read as a day), and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently. `CanopyVersionMismatchException` is the refusal of a save made over a record that changed since it was read (`version_mismatch`).
-- `CanopyUnreachableException`: no answer could be read. `url` names what was asked.
+- `CanopyUnreachableException`: no answer could be read. `url` names what was asked. No request follows a redirect: when the address answers with one, `reason` names the origin it pointed to, never its path or query. Set `issuer` or `baseUrl` to that final address.
 - `CanopyCancelledException`: the person closed the sign-in without finishing. Nothing changed.
 - `CanopyUnsupportedRedirectException`: the redirect or sign-out address cannot receive an answer on this platform, such as an `http` address on Android.
 

@@ -121,6 +121,16 @@ final class DirectBridgeTests: XCTestCase {
     XCTAssertEqual(message.signupFieldProblems?.map(\.code), ["required", "not_asked"])
   }
 
+  func testAnUnexpectedErrorCrossesByItsTypeAlone() throws {
+    let channel = channelError(of: MadeUpFailure())
+    let message = try XCTUnwrap(channel.details as? ErrorMessage)
+
+    XCTAssertEqual(message.kind, .refused)
+    XCTAssertEqual(message.code, "server_error")
+    XCTAssertEqual(message.detail, "Failed with \(String(reflecting: MadeUpFailure.self)).")
+    XCTAssertFalse(channel.message?.contains("made-up-marker") ?? false)
+  }
+
   func testAnEndedInvitationCrossesWithWhenItsAccessEnded() async throws {
     let calls = DirectCalls(client: client(SharedTokenStore()))
     var thrown: (any Error)?
@@ -228,4 +238,9 @@ final class DirectBridgeTests: XCTestCase {
     #"{"error":{"statusCode":400,"code":"invite.window_ended","#
     + #""message":"The invitation's access has ended","#
     + #""data":{"effective_to":"2026-11-30T00:00:00.000Z"}}}"#
+}
+
+/// An error whose text holds a marker that must not reach Dart.
+struct MadeUpFailure: Error, CustomStringConvertible {
+  var description: String { "Could not read made-up-marker." }
 }

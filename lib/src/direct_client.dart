@@ -44,7 +44,9 @@ class CanopyDirectClient {
   /// - [publishableKey]: the Environment's publishable key (`pk_…`) marked
   ///   native. It is not a secret.
   /// - [baseUrl]: where the Direct API is: `https://auth.canopy-io.com`, or
-  ///   your custom auth domain.
+  ///   your custom auth domain. No request follows a redirect, so it must be
+  ///   the final address: one that redirects throws
+  ///   [CanopyUnreachableException] naming the origin it pointed to.
   /// - [onSessionEnd]: called once when the session ends on its own: Canopy
   ///   refused a refresh, the person ended every session in the Environment
   ///   (`session_revoked`), or Canopy refused a call because the session is
@@ -357,7 +359,11 @@ class CanopyDirectClient {
   /// Sign out: forget the session here first, then ask Canopy to end it.
   /// Whatever Canopy answers, the client is signed out; no answer at all
   /// throws [CanopyUnreachableException], since the session may still stand
-  /// at Canopy. The remembered device is kept.
+  /// at Canopy. The remembered device is kept. A refresh still under way keeps
+  /// nothing, and its session is ended at Canopy too. When the store cannot
+  /// delete the session, the next launch still starts signed out, and this
+  /// throws [CanopyRefusedException] with the code `server_error` once Canopy
+  /// has answered.
   Future<void> signOut() => _call(_direct.signOut);
 
   // Email verification and password reset

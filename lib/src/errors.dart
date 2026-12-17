@@ -48,7 +48,8 @@ sealed class CanopyException implements Exception {
 /// (`request.rate_limited`), or the client's own: `state_mismatch`,
 /// `invalid_token`, `invalid_issuer`, `server_error` (a failure whose body
 /// names no code or is not JSON, or a failure on the device that is not
-/// Canopy's) and `session_changed` (a refresh or sign-in answered after the
+/// Canopy's, which [description] names by its type alone) and
+/// `session_changed` (a refresh or sign-in answered after the
 /// session it was asked for ended). A `CanopyDirectClient` adds
 /// `session_revoked` (the person ended every session in the Environment),
 /// `login_required` (a call that needs a session with nobody signed in,

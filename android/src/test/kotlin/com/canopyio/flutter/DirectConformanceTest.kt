@@ -33,8 +33,8 @@ import org.junit.runners.Parameterized
 class DirectConformanceTest {
     /** A replayer refuses a version of the format it does not know. */
     @Test
-    fun bundleIsVersionOne() {
-        assertEquals(1L, DirectCases.bundle["version"])
+    fun bundleIsVersionTwo() {
+        assertEquals(2L, DirectCases.bundle["version"])
     }
 
     /** Every case is replayed or skipped with a reason, never dropped. */

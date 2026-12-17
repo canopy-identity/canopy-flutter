@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Network
 
@@ -337,6 +338,16 @@ final class CaseWorld: @unchecked Sendable {
           problems.append("\(place): \(sent) does not match \(pattern)")
         }
 
+        if let challenge = member(matcher, "verifies_challenge") as? String {
+          if let expected = captured[challenge] {
+            if Self.challenge(of: sent) != expected {
+              problems.append("\(place): \(sent) is not the verifier of the challenge \(challenge)")
+            }
+          } else {
+            problems.append("\(place): verifies \(challenge), which the case has not captured")
+          }
+        }
+
         if let name = member(matcher, "capture") as? String {
           captured[name] = sent
         }
@@ -435,7 +446,15 @@ final class CaseWorld: @unchecked Sendable {
   private static let references: Set<String> = [
     "jwt", "bearer", "captured", "served_seconds", "served_time",
   ]
-  private static let rules: Set<String> = ["absent", "capture", "pattern"]
+  private static let rules: Set<String> = ["absent", "capture", "pattern", "verifies_challenge"]
+
+  /// The PKCE S256 challenge of `verifier`: its SHA-256, base64url without padding.
+  static func challenge(of verifier: String) -> String {
+    Data(SHA256.hash(data: Data(verifier.utf8))).base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+  }
 
   /// `{ "served_time": n }`: ISO 8601 with milliseconds, in UTC.
   static func time(_ seconds: Double) -> String {

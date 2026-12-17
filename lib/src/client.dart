@@ -25,7 +25,9 @@ class CanopyClient {
   ///
   /// - [issuer]: the Environment's issuer
   ///   (`https://<your auth domain>/environments/<id>`) or your custom auth
-  ///   domain. Endpoints are read from its discovery document.
+  ///   domain. Endpoints are read from its discovery document. No request
+  ///   follows a redirect, so it must be the final address: one that redirects
+  ///   throws [CanopyUnreachableException] naming the origin it pointed to.
   /// - [clientId]: the public OAuth client's `client_id`. It has no secret.
   /// - [redirectUri]: registered on the client, exactly: a private-use scheme
   ///   address such as `com.example.app:/callback`, or an `https` address your
@@ -155,8 +157,18 @@ class CanopyClient {
 
   /// Sign out of the app and of Canopy: forget the session, revoke its refresh
   /// token, then open Canopy's end-session page in the browser, so the next
-  /// sign-in asks for the person again. The session is forgotten even when a
-  /// later step fails.
+  /// sign-in asks for the person again.
+  ///
+  /// The session is forgotten first, with no network too, and stays forgotten
+  /// whatever fails after. Throws [CanopyUnreachableException] when the
+  /// discovery document cannot be read, or when the revocation got no answer
+  /// and the browser was closed before it came back on
+  /// [postLogoutRedirectUri]: the session may still stand at Canopy. Without a
+  /// [postLogoutRedirectUri], closing the browser is how it ends, so the app
+  /// cannot be told whether Canopy ended the session. When the store cannot
+  /// delete the session, the next launch still starts signed out, and this
+  /// throws [CanopyRefusedException] with the code `server_error` once every
+  /// other step is done.
   Future<void> signOut() => _call(_platform.signOut);
 
   // The session
