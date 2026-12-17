@@ -34,6 +34,16 @@ class PlatformFormSystem implements FormSystem {
     }
   }
 
+  /// Tells the native side whether a secret is on the screen, so the
+  /// picture the system keeps for its app switcher or Recents holds none.
+  Future<void> showingSecret(bool shown) async {
+    try {
+      await platform.form.showingSecret(shown);
+    } on Exception catch (error) {
+      debugPrint('Canopy: the secret on the screen was not reported: $error');
+    }
+  }
+
   @override
   Future<void> share(String text) async {
     try {

@@ -36,8 +36,8 @@ final class DirectConformanceTests: XCTestCase {
 
   private static var cases: [Any] { member(bundle, "cases") as? [Any] ?? [] }
 
-  func testBundleIsVersionOne() {
-    XCTAssertEqual(member(Self.bundle, "version") as? Int, 1)
+  func testBundleIsVersionTwo() {
+    XCTAssertEqual(member(Self.bundle, "version") as? Int, 2)
   }
 
   func testEveryCaseIsReplayedOrSkipped() async throws {

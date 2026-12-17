@@ -8865,7 +8865,8 @@ class CanopyFormHostApi {
   }
 
   /// Puts `text` on the clipboard as the Canopy SDK's own form does: on
-  /// Android marked sensitive, so the system keeps it out of its preview.
+  /// Android marked sensitive, so the system keeps it out of its preview,
+  /// and on iOS on this device only, for ten minutes.
   Future<void> copy(String text) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.copy$pigeonVar_messageChannelSuffix';
@@ -8896,6 +8897,30 @@ class CanopyFormHostApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
       <Object?>[text],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Whether a secret (recovery codes, an authenticator app's key) is on the
+  /// screen. While one is, the picture the system keeps of the app for its
+  /// app switcher or Recents holds none: on iOS the app is covered from
+  /// when it enters the background until it returns, and on Android 13 and
+  /// later Recents takes no picture of it.
+  Future<void> showingSecret(bool shown) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.showingSecret$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[shown],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(

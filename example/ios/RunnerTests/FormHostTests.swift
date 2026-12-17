@@ -1,13 +1,15 @@
 import Flutter
 import Foundation
 import UIKit
+import UniformTypeIdentifiers
 import XCTest
 
 @testable import canopy_flutter
 
-/// The sign-in form's side of the channel: a value it copies is on the pasteboard, and a
-/// language's lists, numbers and days are written as that language writes them, whatever the
-/// device's own.
+/// The sign-in form's side of the channel: a value it copies is on the pasteboard, on this
+/// device only and for ten minutes, a secret on the screen is covered while the app is in the
+/// background, and a language's lists, numbers and days are written as that language writes
+/// them, whatever the device's own.
 final class FormHostTests: XCTestCase {
   /// 3 November 2026 at midnight in UTC, which is still 2 November west of it.
   private let day: Int64 = 1_793_664_000_000
@@ -19,6 +21,47 @@ final class FormHostTests: XCTestCase {
     try host.copy(text: "JBSWY3DPEHPK3PXP")
 
     XCTAssertEqual(UIPasteboard.general.string, "JBSWY3DPEHPK3PXP")
+  }
+
+  func testACopiedValueStaysOnThisDeviceForTenMinutes() {
+    let now = Date(timeIntervalSince1970: 1_793_664_000)
+    let (items, options) = FormHost.pasteboardEntry("JBSWY3DPEHPK3PXP", now: now)
+
+    XCTAssertEqual(items.count, 1)
+    XCTAssertEqual(items[0][UTType.utf8PlainText.identifier] as? String, "JBSWY3DPEHPK3PXP")
+    XCTAssertEqual(options[.localOnly] as? Bool, true)
+    XCTAssertEqual(options[.expirationDate] as? Date, now.addingTimeInterval(600))
+  }
+
+  @MainActor
+  func testASecretOnTheScreenIsCoveredWhileTheAppIsInTheBackground() {
+    let center = NotificationCenter()
+    let view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+    let cover = SecretCover(center: center) { view }
+
+    cover.shown = true
+    center.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+
+    XCTAssertTrue(cover.covered)
+    XCTAssertEqual(view.subviews.count, 1)
+    XCTAssertEqual(view.subviews.first?.frame, view.bounds)
+
+    center.post(name: UIApplication.willEnterForegroundNotification, object: nil)
+
+    XCTAssertFalse(cover.covered)
+    XCTAssertTrue(view.subviews.isEmpty)
+  }
+
+  @MainActor
+  func testWithNoSecretOnTheScreenNothingIsCovered() {
+    let center = NotificationCenter()
+    let view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+    let cover = SecretCover(center: center) { view }
+
+    center.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+
+    XCTAssertFalse(cover.covered)
+    XCTAssertTrue(view.subviews.isEmpty)
   }
 
   func testNumbersAreWrittenInTheFormsLanguage() {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:canopy_flutter/canopy_flutter.dart';
 import 'package:canopy_flutter/src/messages.g.dart';
 import 'package:canopy_flutter/src/platform.dart';
@@ -740,6 +742,65 @@ void main() {
       );
 
       expect(ended.single.code, 'session_revoked');
+    });
+
+    test('a session that ends while the client opens is reported once it '
+        'has, in order, and only its own', () async {
+      final ended = <CanopyException>[];
+      final opening = Completer<void>();
+      final changes = <CanopySessionStatus>[];
+
+      host.openGate = opening;
+
+      final client = makeClient(onSessionEnd: ended.add);
+
+      client.changes.listen((snapshot) => changes.add(snapshot.status));
+      await pumpEventQueue();
+      platform
+        ..sendDirectChange(
+          DirectSnapshotMessage(status: StatusMessage.signedIn),
+        )
+        ..sendDirectSessionEnd(
+          ErrorMessage(kind: ErrorKind.refused, code: 'invalid_grant'),
+          client: host.handle + 1,
+        )
+        ..sendDirectSessionEnd(
+          ErrorMessage(kind: ErrorKind.refused, code: 'session_revoked'),
+        )
+        ..sendDirectChange(
+          DirectSnapshotMessage(status: StatusMessage.signedOut),
+        );
+      await pumpEventQueue();
+
+      expect(ended, isEmpty);
+
+      opening.complete();
+      await pumpEventQueue();
+
+      expect(ended.single.code, 'session_revoked');
+      expect(changes, [
+        CanopySessionStatus.signedIn,
+        CanopySessionStatus.signedOut,
+      ]);
+      expect(client.snapshot.status, CanopySessionStatus.signedOut);
+    });
+
+    test('nothing is held when opening fails', () async {
+      final ended = <CanopyException>[];
+      final opening = Completer<void>();
+
+      host
+        ..openGate = opening
+        ..openFailure = PlatformException(code: 'open_failed');
+      makeClient(onSessionEnd: ended.add);
+      await pumpEventQueue();
+      platform.sendDirectSessionEnd(
+        ErrorMessage(kind: ErrorKind.refused, code: 'session_revoked'),
+      );
+      opening.complete();
+      await pumpEventQueue();
+
+      expect(ended, isEmpty);
     });
 
     test('stops listening when disposed', () async {

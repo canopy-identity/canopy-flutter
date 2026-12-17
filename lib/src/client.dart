@@ -25,7 +25,9 @@ class CanopyClient {
   ///
   /// - [issuer]: the Environment's issuer
   ///   (`https://<your auth domain>/environments/<id>`) or your custom auth
-  ///   domain. Endpoints are read from its discovery document.
+  ///   domain. Endpoints are read from its discovery document. No request
+  ///   follows a redirect, so it must be the final address: one that redirects
+  ///   throws [CanopyUnreachableException] naming the origin it pointed to.
   /// - [clientId]: the public OAuth client's `client_id`. It has no secret.
   /// - [redirectUri]: registered on the client, exactly: a private-use scheme
   ///   address such as `com.example.app:/callback`, or an `https` address your
@@ -92,6 +94,10 @@ class CanopyClient {
       StreamController<CanopySessionSnapshot>.broadcast();
 
   int? _id;
+
+  /// What the native side reported before it answered which client this is,
+  /// kept until it has; `null` from then on, and once opening failed.
+  List<PlatformEvent>? _early = [];
   bool _changed = false;
   CanopySessionSnapshot _snapshot = CanopySessionSnapshot.loading;
 
@@ -151,8 +157,18 @@ class CanopyClient {
 
   /// Sign out of the app and of Canopy: forget the session, revoke its refresh
   /// token, then open Canopy's end-session page in the browser, so the next
-  /// sign-in asks for the person again. The session is forgotten even when a
-  /// later step fails.
+  /// sign-in asks for the person again.
+  ///
+  /// The session is forgotten first, with no network too, and stays forgotten
+  /// whatever fails after. Throws [CanopyUnreachableException] when the
+  /// discovery document cannot be read, or when the revocation got no answer
+  /// and the browser was closed before it came back on
+  /// [postLogoutRedirectUri]: the session may still stand at Canopy. Without a
+  /// [postLogoutRedirectUri], closing the browser is how it ends, so the app
+  /// cannot be told whether Canopy ended the session. When the store cannot
+  /// delete the session, the next launch still starts signed out, and this
+  /// throws [CanopyRefusedException] with the code `server_error` once every
+  /// other step is done.
   Future<void> signOut() => _call(_platform.signOut);
 
   // The session
@@ -283,25 +299,47 @@ class CanopyClient {
   }
 
   /// Read the session once the native client is open, unless the native side
-  /// has already reported one.
+  /// has already reported one, after delivering what it reported before
+  /// then.
   Future<void> _seed() async {
+    final int handle;
+
     try {
-      final handle = await _handle;
+      handle = await _handle;
+    } catch (_) {
+      // Opening failed: every call reports the failure, and nothing reported
+      // before it is anyone's to hear.
+      _early = null;
 
-      _id = handle;
+      return;
+    }
 
+    _id = handle;
+
+    // What arrived before the handle was known, this client's in order.
+    final early = _early ?? const [];
+
+    _early = null;
+    early.forEach(_receive);
+
+    try {
       final message = await _platform.getSnapshot(handle);
 
       if (!_changed) {
         _update(snapshotOf(message));
       }
     } catch (_) {
-      // Opening failed, or the session could not be read yet: every call
-      // reports the failure, and the next change reports the session.
+      // The session could not be read yet: the next change reports it.
     }
   }
 
   void _receive(PlatformEvent event) {
+    if (_id == null) {
+      _early?.add(event);
+
+      return;
+    }
+
     if (event.client != _id) {
       return;
     }

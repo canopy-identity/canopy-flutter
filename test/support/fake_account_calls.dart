@@ -48,6 +48,9 @@ class FakeAccountCalls implements CanopyDirectClient {
   /// Holds a request to change the address until it completes.
   Completer<void>? emailChangeGate;
 
+  /// Holds each call named in it until its completer completes.
+  final Map<String, Completer<void>> gates = {};
+
   /// The session's changes.
   final StreamController<CanopyDirectSessionSnapshot> sessionChanges =
       StreamController.broadcast();
@@ -220,8 +223,10 @@ class FakeAccountCalls implements CanopyDirectClient {
   }
 
   @override
-  Future<void> revokeTrustedDevice(String id) async =>
-      _note('revokeTrustedDevice', id);
+  Future<void> revokeTrustedDevice(String id) async {
+    await gates['revokeTrustedDevice']?.future;
+    _note('revokeTrustedDevice', id);
+  }
 
   @override
   Future<void> revokeAllTrustedDevices() async =>
@@ -235,6 +240,7 @@ class FakeAccountCalls implements CanopyDirectClient {
   Future<CanopyRecoveryCodes> regenerateRecoveryCodes({
     String? language,
   }) async {
+    await gates['regenerateRecoveryCodes']?.future;
     _note('regenerateRecoveryCodes');
 
     return const CanopyRecoveryCodes(

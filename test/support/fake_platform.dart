@@ -59,6 +59,15 @@ class FakePlatform extends CanopyPlatform {
   /// Thrown by every call but `open` when set.
   Object? failure;
 
+  /// Holds every `checkPermissions` answer until it completes, when set.
+  Completer<void>? checkGate;
+
+  /// Holds `open`'s answer until it completes, when set.
+  Completer<void>? openGate;
+
+  /// Thrown by `open` when set.
+  Object? openFailure;
+
   /// Answers the calls that return something, when a test sets them.
   String? accessToken;
   Map<String, Object?>? claims;
@@ -111,10 +120,17 @@ class FakePlatform extends CanopyPlatform {
   Stream<PlatformEvent> get events => _events.stream;
 
   @override
-  Future<int> open(ConfigurationMessage configuration) {
+  Future<int> open(ConfigurationMessage configuration) async {
     calls.add(Call('open', [configuration]));
+    await openGate?.future;
 
-    return Future.value(handle);
+    final failure = openFailure;
+
+    if (failure != null) {
+      throw failure;
+    }
+
+    return handle;
   }
 
   @override
@@ -156,14 +172,21 @@ class FakePlatform extends CanopyPlatform {
   Future<List<CheckResultMessage>> checkPermissions(
     int client,
     List<CheckMessage> checks,
-  ) => _answer(
-    'checkPermissions',
-    [client, checks],
-    [
+  ) async {
+    calls.add(Call('checkPermissions', [client, checks]));
+    await checkGate?.future;
+
+    final failure = this.failure;
+
+    if (failure != null) {
+      throw failure;
+    }
+
+    return [
       for (final check in checks)
         answers[key(check)] ?? CheckResultMessage(allowed: false),
-    ],
-  );
+    ];
+  }
 
   @override
   Future<PermissionStateMessage> getPermissionState(
