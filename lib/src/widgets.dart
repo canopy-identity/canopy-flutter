@@ -167,6 +167,7 @@ class CanopyCan extends StatefulWidget {
 class _CanopyCanState extends State<CanopyCan> {
   CanopyClient? _client;
   StreamSubscription<CanopySessionSnapshot>? _changes;
+  _Holder? _holder;
   bool _allowed = false;
   int _asked = 0;
 
@@ -182,8 +183,35 @@ class _CanopyCanState extends State<CanopyCan> {
 
     unawaited(_changes?.cancel());
     _client = client;
-    _changes = client.changes.listen((_) => _ask());
+    _holder = _holderOf(client.snapshot);
+    _changes = client.changes.listen(_changed);
+    // A build follows, which shows the fallback until the new client answers.
+    _allowed = false;
     _ask();
+  }
+
+  /// Asks again on every change. A change of whose session it is (signed
+  /// in or out, another person, another organization) hides the child until
+  /// the new answer; a refresh or an answer arriving for the same person in
+  /// the same organization keeps it, and its state, while the answer is
+  /// asked for again.
+  void _changed(CanopySessionSnapshot snapshot) {
+    final holder = _holderOf(snapshot);
+
+    if (holder != _holder) {
+      _holder = holder;
+      _forget();
+    }
+
+    _ask();
+  }
+
+  /// Shows the fallback until the next answer: the last one was for
+  /// someone else.
+  void _forget() {
+    if (_allowed && mounted) {
+      setState(() => _allowed = false);
+    }
   }
 
   @override
@@ -192,6 +220,8 @@ class _CanopyCanState extends State<CanopyCan> {
 
     if (widget.permission != oldWidget.permission ||
         widget.nodeId != oldWidget.nodeId) {
+      // didUpdateWidget is followed by a build, which shows the fallback.
+      _allowed = false;
       _ask();
     }
   }
@@ -237,3 +267,13 @@ class _CanopyCanState extends State<CanopyCan> {
   Widget build(BuildContext context) =>
       _allowed ? widget.child : widget.fallback;
 }
+
+/// Whose session an answer is for: its status, the person and the
+/// organization. A refresh that keeps all three changes none of it.
+typedef _Holder = (CanopySessionStatus, String?, String?);
+
+_Holder _holderOf(CanopySessionSnapshot snapshot) => (
+  snapshot.status,
+  snapshot.claims?.subject,
+  snapshot.claims?.organizationId,
+);

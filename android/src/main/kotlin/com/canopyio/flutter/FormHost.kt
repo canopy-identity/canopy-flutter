@@ -18,11 +18,15 @@ import java.util.TimeZone
 
 /**
  * What the sign-in form hands to the system, a value to the clipboard, a link to the app that opens
- * it and text to the share sheet, and the device's own formats for the form's language. Both
+ * it and text to the share sheet, the device's own formats for the form's language, and whether
+ * Recents may take a picture of the app while a secret is on the screen. Both
  * activity hand-offs start from the application context in a task of its own, as the Canopy SDK's
  * own form does.
  */
-internal class FormHost(private val context: Context) : CanopyFormHostApi {
+internal class FormHost(
+    private val context: Context,
+    private val recents: RecentsScreenshot = RecentsScreenshot(),
+) : CanopyFormHostApi {
     /**
      * Puts `text` on the clipboard marked sensitive, as the Canopy SDK's own form does, so the
      * system does not show it in its preview: it is a secret key or recovery codes.
@@ -40,6 +44,15 @@ internal class FormHost(private val context: Context) : CanopyFormHostApi {
         val send = Intent(Intent.ACTION_SEND).setType(PLAIN_TEXT).putExtra(Intent.EXTRA_TEXT, text)
 
         start(Intent.createChooser(send, null))
+    }
+
+    /**
+     * Whether a secret is on the screen: while one is, Recents takes no picture of the app, from
+     * Android 13. Screenshots and recording are left alone: a person may keep a picture of their
+     * own codes.
+     */
+    override fun showingSecret(shown: Boolean) {
+        recents.showingSecret(shown)
     }
 
     override fun format(request: FormFormatsMessage): FormFormattedMessage =
@@ -71,6 +84,53 @@ internal class FormHost(private val context: Context) : CanopyFormHostApi {
             clip.description.extras = PersistableBundle().apply { putBoolean(SENSITIVE, true) }
 
             return clip
+        }
+    }
+}
+
+/**
+ * Whether Recents may take a picture of the activity the engine is attached to: not while a secret
+ * (recovery codes, an authenticator app's key) is on the screen. The switch,
+ * `Activity.setRecentsScreenshotEnabled`, is Android 13's; before it, Recents is left alone and the
+ * form only fades the secret out when the app stops being active. The choice is applied to each
+ * activity the engine is attached to, and an activity let go while a secret shows is put back as
+ * it was.
+ */
+internal class RecentsScreenshot(private val sdk: Int = Build.VERSION.SDK_INT) {
+    private var shown = false
+    private var apply: ((Boolean) -> Unit)? = null
+
+    /** The activity is now [apply]'s, which sets whether Recents may take its picture. */
+    fun attach(apply: (Boolean) -> Unit) {
+        this.apply = apply
+
+        if (shown) {
+            set(false)
+        }
+    }
+
+    /** The activity is let go. */
+    fun detach() {
+        if (shown) {
+            set(true)
+        }
+
+        apply = null
+    }
+
+    /** Whether a secret is on the screen. */
+    fun showingSecret(shown: Boolean) {
+        if (shown == this.shown) {
+            return
+        }
+
+        this.shown = shown
+        set(!shown)
+    }
+
+    private fun set(enabled: Boolean) {
+        if (sdk >= Build.VERSION_CODES.TIRAMISU) {
+            apply?.invoke(enabled)
         }
     }
 }

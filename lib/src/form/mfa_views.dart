@@ -11,6 +11,7 @@ import 'link_views.dart';
 import 'marks.dart';
 import 'resolved_theme.dart';
 import 'screen_content.dart';
+import 'secret_value.dart';
 import 'stylesheet.dart';
 
 /// The ways to answer a challenge or set up a factor, one row each, as
@@ -260,14 +261,16 @@ class _CopyBoxViewState extends State<CopyBoxView> {
                     bottomStart: radius,
                   ),
                 ),
-                child: Text(
-                  block.value,
-                  textDirection: TextDirection.ltr,
-                  style: theme.body(
-                    codes.keyFontSize,
-                    colors.text,
-                    monospace: true,
-                    letterSpacing: codes.keyLetterSpacing * codes.keyFontSize,
+                child: SecretValue(
+                  child: Text(
+                    block.value,
+                    textDirection: TextDirection.ltr,
+                    style: theme.body(
+                      codes.keyFontSize,
+                      colors.text,
+                      monospace: true,
+                      letterSpacing: codes.keyLetterSpacing * codes.keyFontSize,
+                    ),
                   ),
                 ),
               ),
@@ -382,26 +385,30 @@ class CodeGridView extends StatelessWidget {
             borderRadius: BorderRadius.circular(theme.radius.panel),
             border: Border.all(color: theme.colors.line, width: Sheet.hairline),
           ),
-          child: Column(
-            children: [
-              for (final (index, line) in lines.indexed)
-                Padding(
-                  padding: EdgeInsets.only(top: index == 0 ? 0 : codes.rowGap),
-                  child: Row(
-                    children: [
-                      for (var column = 0; column < columns; column += 1) ...[
-                        if (column > 0) SizedBox(width: codes.columnGap),
-                        // A short last line keeps its codes in their columns.
-                        Expanded(
-                          child: column < line.length
-                              ? _Code(line[column], style)
-                              : const SizedBox.shrink(),
-                        ),
+          child: SecretValue(
+            child: Column(
+              children: [
+                for (final (index, line) in lines.indexed)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: index == 0 ? 0 : codes.rowGap,
+                    ),
+                    child: Row(
+                      children: [
+                        for (var column = 0; column < columns; column += 1) ...[
+                          if (column > 0) SizedBox(width: codes.columnGap),
+                          // A short last line keeps its codes in their columns.
+                          Expanded(
+                            child: column < line.length
+                                ? _Code(line[column], style)
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

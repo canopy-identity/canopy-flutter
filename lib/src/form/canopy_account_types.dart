@@ -30,7 +30,9 @@ class CanopyAccountOptions {
 
   /// Where linking a social account comes back: one of the Environment's SSO
   /// return URLs, such as `com.example.app:/sso`. The providers to link are
-  /// absent without it.
+  /// absent without it. An `https` address on a domain verified for your app
+  /// (an Android App Link, an iOS universal link) is the stronger return:
+  /// another app can claim a custom scheme.
   final String? returnUrl;
 
   /// Called each time the form moves to another screen.

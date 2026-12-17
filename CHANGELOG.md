@@ -9,6 +9,81 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+### Changed
+
+- The Android side now builds on `canopy-android` 0.4.0 and the iOS side on
+  `canopy-ios` 0.5.0. The minimum Android and iOS versions are unchanged.
+- No request follows a redirect. When Canopy's address answers with one, the
+  call throws `CanopyUnreachableException`, whose `reason` names the origin
+  the redirect pointed to (never its path or query). Before, a redirect was
+  followed, and a request's body and headers, such as a refresh token, went
+  to the address it named. A refresh that meets a redirect keeps the
+  session. If your `issuer` or `baseUrl` is an address that redirects, set it
+  to the final address.
+- `CanopyClient.signOut()` forgets the session first. With no network the
+  person is now signed out of the app; before, `signOut()` threw before
+  forgetting anything and the person stayed signed in. It throws
+  `CanopyUnreachableException` when the discovery document cannot be read,
+  or when the revocation got no answer and the browser was closed before it
+  came back on `postLogoutRedirectUri`, as the session may still stand at
+  Canopy. Without a `postLogoutRedirectUri`, closing the browser is how it
+  ends, so the app cannot be told whether Canopy ended the session. A
+  refresh still under way when the person signs out has the refresh token
+  it was issued revoked, and on `CanopyDirectClient` its session ended.
+- `signOut()` on either client signs the person out even when the store
+  cannot delete the session (the Keychain on iOS, the session file on
+  Android): the next launch starts signed out. `signOut()` then throws
+  `CanopyRefusedException` with the code `server_error` once every other
+  step is done; its `description` names the store's error by its type, with
+  the Keychain's status on iOS. Before, the failure was silent and the next
+  launch restored the session.
+- `CanopyCan` shows its `fallback` from the moment the client, the
+  permission, the node, or whose session it is changes (signed in or out,
+  another person, another organization) until the new answer arrives.
+  Before, the child the last answer allowed stayed until then. A token
+  refresh of the same person in the same organization still keeps the
+  child, and its state. Nothing you write changes.
+
+### Fixed
+
+- A failure on the device that is not Canopy's reaches Dart as
+  `server_error` named by its type alone, such as
+  `Failed with java.io.IOException.`, and no longer carries its message,
+  which can hold what it was reading. On iOS a Keychain failure keeps its
+  status.
+- `CanopyDirectClient`'s single sign-on and social sign-in are bound to the
+  app that started them. Each start carries a PKCE challenge, and only the
+  verifier the native client keeps with it can finish the sign-in, so
+  another app that claims the same custom URL scheme and receives the
+  return cannot sign in with it. Nothing you write changes. A sign-in
+  started by an earlier version and still waiting for its return when the
+  app updates is answered with `state_mismatch`; the person starts it
+  again. The README no longer says a scheme of your own keeps the answer
+  from other apps, and recommends an `https` App Link or universal link as
+  the stronger return address, with the setup for each platform.
+- A session that ends while a client is still opening calls `onSessionEnd`,
+  and the session changes reported in that time reach `changes`, in order,
+  once the client is open. Before, they were dropped.
+- A `Retry-After` of more than a day is read as one day, and one that is no
+  number as none. A huge value, such as `1e300`, no longer stops the app
+  when the sign-in form says how many minutes to wait.
+- In `CanopySignIn` and `CanopyAccount`, recovery codes and an
+  authenticator app's key are hidden while the app is not active, so the
+  picture the system keeps for the app switcher no longer shows them. The
+  screen does not move when they are hidden, and screenshots still show
+  them. On iOS the form is covered as the app enters the background, and on
+  Android 13 and later Recents takes no picture of the app while one shows.
+- In `CanopySignIn` and `CanopyAccount` on iOS, **Copy** puts recovery codes
+  and an authenticator app's key on this device's pasteboard only, so they
+  no longer reach the person's other devices through Universal Clipboard,
+  and the pasteboard forgets them after ten minutes.
+- `CanopyAccount` stays on the screen saying the session ended. Before, a
+  request still out when it ended, such as new recovery codes, could show
+  the signed-out person's account again when it answered, and keep it for
+  state restoration.
+
 ## [0.3.1] - 2026-12-16
 
 ### Changed

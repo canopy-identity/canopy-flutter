@@ -8,7 +8,8 @@ import org.junit.Test
 
 /**
  * The sign-in form's formats: a language's numbers and days are written as that language writes
- * them, whatever the device's own. Copying, opening a link and the share sheet need a device, and
+ * them, whatever the device's own; and Recents takes no picture of the app while a secret is on
+ * the screen. Copying, opening a link and the share sheet need a device, and
  * are proved by the integration tests.
  */
 class FormHostTest {
@@ -17,6 +18,49 @@ class FormHostTest {
         // The platform's own name for the key, from Android 13, which the plugin writes out so
         // earlier versions build and ignore it.
         assertEquals(ClipDescription.EXTRA_IS_SENSITIVE, FormHost.SENSITIVE)
+    }
+
+    @Test
+    fun recentsTakesNoPictureWhileASecretIsShownOnAndroid13AndLater() {
+        val applied = mutableListOf<Boolean>()
+        val recents = RecentsScreenshot(sdk = 33)
+
+        recents.attach { applied.add(it) }
+        recents.showingSecret(true)
+        recents.showingSecret(false)
+
+        assertEquals(listOf(false, true), applied)
+    }
+
+    @Test
+    fun anActivityAttachedWhileASecretIsShownTakesNoPictureUntilLetGo() {
+        val first = mutableListOf<Boolean>()
+        val second = mutableListOf<Boolean>()
+        val recents = RecentsScreenshot(sdk = 34)
+
+        recents.showingSecret(true)
+        recents.attach { first.add(it) }
+        // The activity is made again, as when the device turns.
+        recents.detach()
+        recents.attach { second.add(it) }
+        recents.detach()
+        recents.showingSecret(false)
+
+        // An activity let go is put back as it was.
+        assertEquals(listOf(false, true), first)
+        assertEquals(listOf(false, true), second)
+    }
+
+    @Test
+    fun beforeAndroid13RecentsIsLeftAlone() {
+        val applied = mutableListOf<Boolean>()
+        val recents = RecentsScreenshot(sdk = 32)
+
+        recents.attach { applied.add(it) }
+        recents.showingSecret(true)
+        recents.showingSecret(false)
+
+        assertEquals(emptyList<Boolean>(), applied)
     }
 
     @Test

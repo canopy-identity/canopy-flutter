@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:canopy_flutter/canopy_flutter.dart';
 import 'package:canopy_flutter/src/form/account_model.dart';
 import 'package:canopy_flutter/src/form/account_state.dart';
@@ -434,6 +436,88 @@ void main() {
       expect(form.state?.page, isA<EndedAccountPage>());
       form.stopFollowingSession();
     });
+
+    test('new recovery codes answered after the session ended change '
+        'nothing', () async {
+      calls.overview = AccountSamples.full();
+
+      final form = await loaded();
+      final held = Completer<void>();
+
+      form.followSession();
+      await settle();
+      form.perform(const OpenChange(RegenerateCodesChange()));
+      await settle();
+      calls.gates['regenerateRecoveryCodes'] = held;
+      form
+        ..perform(const ChooseStepUpProof(SecondProof.totp))
+        ..edit(FieldName.code, '123456')
+        ..perform(FormCommand.proveStepUp);
+      await settle();
+      calls.endSession();
+      await settle();
+
+      expect(form.state?.page, isA<EndedAccountPage>());
+
+      final focus = form.focusRequest;
+      final saved = saves.length;
+      var redrawn = 0;
+
+      form.addListener(() => redrawn += 1);
+      held.complete();
+      await settle();
+
+      expect(calls.made, contains('regenerateRecoveryCodes'));
+      expect(form.state?.page, isA<EndedAccountPage>());
+      expect(form.state?.alert, isNull);
+      expect(form.data, isNull);
+      expect(form.focusRequest, focus);
+      expect(redrawn, 0);
+      expect(saves.length, saved);
+      expect(saves.last, isNull);
+      expect(screens.last, CanopyAccountScreen.sessionEnded);
+      expect(outcomes, [CanopyAccountOutcome.sessionEnded]);
+      expect(form.busy, isFalse);
+      form.stopFollowingSession();
+    });
+
+    test(
+      'a refusal arriving after the session ended changes nothing',
+      () async {
+        calls.overview = AccountSamples.full();
+
+        final form = await loaded();
+        final held = Completer<void>();
+
+        form.followSession();
+        await settle();
+        calls
+          ..gates['revokeTrustedDevice'] = held
+          ..refusals['revokeTrustedDevice'] = const CanopyRefusedException(
+            code: 'server_error',
+          );
+        form.perform(const StopTrustingDevice('d1'));
+        await settle();
+        calls.endSession();
+        await settle();
+
+        final focus = form.focusRequest;
+        final saved = saves.length;
+        var redrawn = 0;
+
+        form.addListener(() => redrawn += 1);
+        held.complete();
+        await settle();
+
+        expect(form.state?.page, isA<EndedAccountPage>());
+        expect(form.state?.alert, isNull);
+        expect(form.focusRequest, focus);
+        expect(redrawn, 0);
+        expect(saves.length, saved);
+        expect(outcomes, [CanopyAccountOutcome.sessionEnded]);
+        form.stopFollowingSession();
+      },
+    );
 
     test('a refusal keeps the screen and says why', () async {
       calls.overview = AccountSamples.full();

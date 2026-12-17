@@ -43,6 +43,10 @@ class FakeFormHost extends CanopyFormHostApi {
   Future<void> share(String text) => _answer('share', [text], null);
 
   @override
+  Future<void> showingSecret(bool shown) =>
+      _answer('showingSecret', [shown], null);
+
+  @override
   Future<FormFormattedMessage> format(FormFormatsMessage request) {
     final language = request.language;
 

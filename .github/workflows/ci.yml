@@ -32,7 +32,7 @@ jobs:
     outputs:
       devices: ${{ steps.changed.outputs.devices }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The whole history, so the pull request's base commit is there to
           # compare against.
@@ -65,12 +65,12 @@ jobs:
     # for GitHub's default of six hours.
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Flutter, and the Dart it ships, pinned to one release so a new Flutter
       # never changes the checks under a pull request. The same version in
       # every job here and in CONTRIBUTING.md.
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: 3.50.1
@@ -122,18 +122,18 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The JDK Gradle runs on, the release canopy-android's CI uses. The
       # Android Gradle plugin needs 17 or later; the code compiles to Java 17
       # bytecode whatever JDK runs the build. The image carries the Android
       # platform (android-36) the build compiles against.
-      - uses: actions/setup-java@v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21.0.13+9"
 
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: 3.50.1
@@ -169,7 +169,7 @@ jobs:
     # One build of the example app, then its tests.
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The image carries several Xcode releases; this pins the one the
       # build uses rather than the image's default of the day.
@@ -189,7 +189,7 @@ jobs:
           xcrun simctl boot "$simulator"
           echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
 
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: 3.50.1

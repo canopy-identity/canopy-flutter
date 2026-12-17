@@ -16,7 +16,7 @@ func errorMessage(of error: any Error) -> ErrorMessage {
   }
 
   guard let error = error as? CanopyError else {
-    return ErrorMessage(kind: .refused, code: "server_error", detail: String(describing: error))
+    return ErrorMessage(kind: .refused, code: "server_error", detail: failureDescription(of: error))
   }
 
   switch error {
@@ -40,8 +40,19 @@ func errorMessage(of error: any Error) -> ErrorMessage {
 /// The error to throw across the channel for `error`.
 func channelError(of error: any Error) -> PigeonError {
   let message = errorMessage(of: error)
+  let text = error is CanopyError ? String(describing: error) : failureDescription(of: error)
 
-  return PigeonError(code: canopyErrorCode, message: String(describing: error), details: message)
+  return PigeonError(code: canopyErrorCode, message: text, details: message)
+}
+
+/// A failure that is not Canopy's, named by its type alone: its text can hold what it was
+/// reading, and apps log errors. A Keychain failure keeps its status, which holds nothing private.
+func failureDescription(of error: any Error) -> String {
+  if let failure = error as? KeychainTokenStore.Failure {
+    return "Failed with \(String(reflecting: type(of: failure))) (status \(failure.status))."
+  }
+
+  return "Failed with \(String(reflecting: type(of: error)))."
 }
 
 /// A claim's value as the channel carries it: a string, a boolean, a whole or other number, a

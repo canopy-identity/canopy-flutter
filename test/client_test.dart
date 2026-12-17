@@ -577,6 +577,61 @@ void main() {
       expect(ended.single.status, 400);
     });
 
+    test('a session that ends while the client opens is reported once it '
+        'has, in order, and only its own', () async {
+      final ended = <CanopyException>[];
+      final opening = Completer<void>();
+      final changes = <CanopySessionStatus>[];
+
+      platform.openGate = opening;
+
+      final client = makeClient(onSessionEnd: ended.add);
+
+      client.changes.listen((snapshot) => changes.add(snapshot.status));
+      await pumpEventQueue();
+      platform
+        ..sendChange(SnapshotMessage(status: StatusMessage.signedIn))
+        ..sendSessionEnd(
+          ErrorMessage(kind: ErrorKind.refused, code: 'login_required'),
+          client: platform.handle + 1,
+        )
+        ..sendSessionEnd(
+          ErrorMessage(kind: ErrorKind.refused, code: 'invalid_grant'),
+        )
+        ..sendChange(SnapshotMessage(status: StatusMessage.signedOut));
+      await pumpEventQueue();
+
+      expect(ended, isEmpty);
+
+      opening.complete();
+      await pumpEventQueue();
+
+      expect(ended.single.code, 'invalid_grant');
+      expect(changes, [
+        CanopySessionStatus.signedIn,
+        CanopySessionStatus.signedOut,
+      ]);
+      expect(client.snapshot.status, CanopySessionStatus.signedOut);
+    });
+
+    test('nothing is held when opening fails', () async {
+      final ended = <CanopyException>[];
+      final opening = Completer<void>();
+
+      platform
+        ..openGate = opening
+        ..openFailure = PlatformException(code: 'open_failed');
+      makeClient(onSessionEnd: ended.add);
+      await pumpEventQueue();
+      platform.sendSessionEnd(
+        ErrorMessage(kind: ErrorKind.refused, code: 'invalid_grant'),
+      );
+      opening.complete();
+      await pumpEventQueue();
+
+      expect(ended, isEmpty);
+    });
+
     test('dispose stops delivery', () async {
       final client = makeClient();
 

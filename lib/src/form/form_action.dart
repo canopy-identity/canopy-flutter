@@ -289,7 +289,7 @@ final class OpenAuthenticator extends FormValue implements FormAction {
   List<Object?> get props => [url];
 
   @override
-  String toString() => 'OpenAuthenticator($url)';
+  String toString() => 'OpenAuthenticator(…)';
 }
 
 /// Put [text] on the clipboard.

@@ -48,7 +48,8 @@ sealed class CanopyException implements Exception {
 /// (`request.rate_limited`), or the client's own: `state_mismatch`,
 /// `invalid_token`, `invalid_issuer`, `server_error` (a failure whose body
 /// names no code or is not JSON, or a failure on the device that is not
-/// Canopy's) and `session_changed` (a refresh or sign-in answered after the
+/// Canopy's, which [description] names by its type alone) and
+/// `session_changed` (a refresh or sign-in answered after the
 /// session it was asked for ended). A `CanopyDirectClient` adds
 /// `session_revoked` (the person ended every session in the Environment),
 /// `login_required` (a call that needs a session with nobody signed in,
@@ -164,6 +165,20 @@ final class CanopyUnsupportedRedirectException extends CanopyException {
       'the browser.';
 }
 
+/// The longest wait a `Retry-After` is read as: a day.
+const double longestRetryAfter = 86400;
+
+/// A wait the native side read from `Retry-After`, in seconds, held between
+/// none and a day: a huge or endless value is a day, and one that is no
+/// number is none at all (`null`), so nothing that reads it fails on it.
+double? retryAfterOf(double? seconds) {
+  if (seconds == null || seconds.isNaN) {
+    return null;
+  }
+
+  return seconds.clamp(0, longestRetryAfter);
+}
+
 /// The exception a native error message describes.
 CanopyException exceptionOf(ErrorMessage message) {
   switch (message.kind) {
@@ -172,14 +187,14 @@ CanopyException exceptionOf(ErrorMessage message) {
       return CanopyVersionMismatchException(
         description: message.detail,
         status: message.status,
-        retryAfterSeconds: message.retryAfterSeconds,
+        retryAfterSeconds: retryAfterOf(message.retryAfterSeconds),
       );
     case ErrorKind.refused:
       return CanopyRefusedException(
         code: message.code ?? 'server_error',
         description: message.detail,
         status: message.status,
-        retryAfterSeconds: message.retryAfterSeconds,
+        retryAfterSeconds: retryAfterOf(message.retryAfterSeconds),
         signupFieldProblems: [
           for (final problem
               in message.signupFieldProblems ??

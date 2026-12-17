@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history, so the tag can be proven to be on main.
           fetch-depth: 0
@@ -139,7 +139,11 @@ jobs:
   # with a short-lived OIDC token, so no pub.dev credential is stored anywhere.
   # The Dart team's reusable workflow, as https://dart.dev/tools/pub/automated-publishing
   # recommends, pinned to a release rather than its moving `v1` tag. It
-  # installs the Flutter SDK to check the package again before it uploads.
+  # stays on the tag, not a commit like the actions above: pub.dev's
+  # documentation shows it referenced by tag only and says nothing of a
+  # commit, so a commit is not relied on for the one step that cannot be
+  # undone. It installs the Flutter SDK to check the package again before it
+  # uploads.
   publish:
     name: Publish to pub.dev
     needs: existing
@@ -166,7 +170,7 @@ jobs:
     permissions:
       contents: write # create the release
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The notes are the changelog section itself, so the release can never
       # describe a version differently from what the repository says.

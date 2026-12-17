@@ -84,7 +84,10 @@ class CanopySignInOptions {
 
   /// Where a social or single sign-on sign-in comes back: one of the
   /// Environment's SSO return URLs, such as `com.example.app:/sso`. Social
-  /// and single sign-on buttons are absent without it.
+  /// and single sign-on buttons are absent without it. An `https` address on
+  /// a domain verified for your app (an Android App Link, an iOS universal
+  /// link) is the stronger return: another app can claim a custom scheme,
+  /// though not sign in with what it receives.
   final String? returnUrl;
 
   /// Draw a Cancel control that reports [CanopySignInOutcomeCancelled], for

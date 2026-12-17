@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../direct_api_types.dart';
+import '../platform.dart';
 import 'appearance.dart';
 import 'form_action.dart';
 import 'form_menu.dart';
@@ -11,6 +12,7 @@ import 'platform_hand_offs.dart';
 import 'resolved_theme.dart';
 import 'screen_content.dart';
 import 'screen_view.dart';
+import 'secret_value.dart';
 import 'words.dart';
 
 /// The device's languages, in its order of preference.
@@ -23,10 +25,16 @@ List<String> deviceLanguages() => [
 /// for the sign-in form and the account form: an overlay where the app has
 /// none, its own text style, the appearance over the nearest scope's, light
 /// or dark, the words' direction, and a screen whose values the device
-/// writes held back until it has written them, and the system's back.
+/// writes held back until it has written them, the system's back, and the
+/// native side told while a secret is on the screen.
 mixin FormHostState<T extends StatefulWidget> on State<T> {
   late final OverlayEntry _ownOverlay = OverlayEntry(builder: _styled);
   final OpenMenus _menus = OpenMenus();
+  late final SecretsShown _secrets = SecretsShown(
+    (shown) => unawaited(
+      PlatformFormSystem(CanopyPlatform.instance).showingSecret(shown),
+    ),
+  );
   ScreenContent? _shown;
   bool _reading = false;
 
@@ -135,7 +143,10 @@ mixin FormHostState<T extends StatefulWidget> on State<T> {
     void Function(FormAction action) perform,
     Widget drawn,
   ) {
-    final scoped = OpenMenusScope(menus: _menus, child: drawn);
+    final scoped = OpenMenusScope(
+      menus: _menus,
+      child: SecretsScope(secrets: _secrets, child: drawn),
+    );
 
     if (defaultTargetPlatform != TargetPlatform.android) {
       return scoped;

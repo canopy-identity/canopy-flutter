@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:canopy_flutter/src/messages.g.dart';
 
 import 'fake_platform.dart';
@@ -25,6 +27,9 @@ class FakeDirectHost extends CanopyDirectHostApi {
   /// Thrown by `open` when set.
   Object? openFailure;
 
+  /// Holds `open`'s answer until it completes, when set.
+  Completer<void>? openGate;
+
   /// The arguments of the last call named [method].
   List<Object?> last(String method) =>
       calls.lastWhere((call) => call.method == method).arguments;
@@ -50,16 +55,17 @@ class FakeDirectHost extends CanopyDirectHostApi {
   }
 
   @override
-  Future<int> open(DirectConfigurationMessage configuration) {
+  Future<int> open(DirectConfigurationMessage configuration) async {
     calls.add(Call('open', [configuration]));
+    await openGate?.future;
 
     final failure = openFailure;
 
     if (failure != null) {
-      return Future<int>.error(failure);
+      throw failure;
     }
 
-    return Future.value(handle);
+    return handle;
   }
 
   /// What `deviceSupportsPasskeys` answers.

@@ -119,7 +119,7 @@ export 'src/direct_types.dart'
         CanopySignupText,
         CanopySsoType,
         CanopyVerifyEmailStep;
-export 'src/errors.dart' hide exceptionOf;
+export 'src/errors.dart' hide exceptionOf, longestRetryAfter, retryAfterOf;
 export 'src/form/appearance.dart'
     show CanopyColorPair, CanopyFormAppearance, CanopyFormAppearanceScope;
 export 'src/form/canopy_account.dart' show CanopyAccount;

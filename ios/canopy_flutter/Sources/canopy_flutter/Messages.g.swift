@@ -7731,10 +7731,17 @@ protocol CanopyFormHostApi {
   /// Opens `url` in the app that handles it; `false` when none does.
   func openUrl(url: String) async throws -> Bool
   /// Puts `text` on the clipboard as the Canopy SDK's own form does: on
-  /// Android marked sensitive, so the system keeps it out of its preview.
+  /// Android marked sensitive, so the system keeps it out of its preview,
+  /// and on iOS on this device only, for ten minutes.
   func copy(text: String) throws
   /// Offers `text` to the system's share sheet.
   func share(text: String) async throws
+  /// Whether a secret (recovery codes, an authenticator app's key) is on the
+  /// screen. While one is, the picture the system keeps of the app for its
+  /// app switcher or Recents holds none: on iOS the app is covered from
+  /// when it enters the background until it returns, and on Android 13 and
+  /// later Recents takes no picture of it.
+  func showingSecret(shown: Bool) throws
   /// Lists, numbers and days as the device writes them in a language:
   /// Android's ICU formats and iOS's Foundation formatters.
   func format(request: FormFormatsMessage) throws -> FormFormattedMessage
@@ -7765,7 +7772,8 @@ class CanopyFormHostApiSetup {
       openUrlChannel.setMessageHandler(nil)
     }
     /// Puts `text` on the clipboard as the Canopy SDK's own form does: on
-    /// Android marked sensitive, so the system keeps it out of its preview.
+    /// Android marked sensitive, so the system keeps it out of its preview,
+    /// and on iOS on this device only, for ten minutes.
     let copyChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.copy\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       copyChannel.setMessageHandler { message, reply in
@@ -7798,6 +7806,26 @@ class CanopyFormHostApiSetup {
       }
     } else {
       shareChannel.setMessageHandler(nil)
+    }
+    /// Whether a secret (recovery codes, an authenticator app's key) is on the
+    /// screen. While one is, the picture the system keeps of the app for its
+    /// app switcher or Recents holds none: on iOS the app is covered from
+    /// when it enters the background until it returns, and on Android 13 and
+    /// later Recents takes no picture of it.
+    let showingSecretChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.showingSecret\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      showingSecretChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let shownArg = args[0] as! Bool
+        do {
+          try api.showingSecret(shown: shownArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      showingSecretChannel.setMessageHandler(nil)
     }
     /// Lists, numbers and days as the device writes them in a language:
     /// Android's ICU formats and iOS's Foundation formatters.
