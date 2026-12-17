@@ -203,6 +203,171 @@ void main() {
       expect(find.text('shown 2'), findsOneWidget);
     });
 
+    SnapshotMessage signedIn(String subject, {String? organization}) =>
+        SnapshotMessage(
+          status: StatusMessage.signedIn,
+          claims: {
+            'sub': subject,
+            'org_id': ?organization,
+            'exp': DateTime.now().millisecondsSinceEpoch,
+          },
+        );
+
+    /// Shows the child for [subject] in [organization], allowed at node 0.
+    Future<void> allowed(
+      WidgetTester tester,
+      String subject, {
+      String? organization,
+    }) async {
+      platform.answers['deals.write@node-0'] = CheckResultMessage(
+        allowed: true,
+      );
+      await tester.pumpWidget(screen(1));
+      platform.sendChange(signedIn(subject, organization: organization));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('shown 0'), findsOneWidget);
+    }
+
+    for (final (name, next) in [
+      ('another person', signedIn('person-2', organization: 'org-1')),
+      ('another organization', signedIn('person-1', organization: 'org-2')),
+      ('signed out', SnapshotMessage(status: StatusMessage.signedOut)),
+    ]) {
+      testWithClient('$name shows the fallback until the new answer', (
+        tester,
+      ) async {
+        await allowed(tester, 'person-1', organization: 'org-1');
+
+        final held = Completer<void>();
+
+        platform.checkGate = held;
+        platform.sendChange(next);
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('hidden 0'), findsOneWidget);
+
+        held.complete();
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('shown 0'), findsOneWidget);
+      });
+    }
+
+    testWithClient('a refresh of the same person in the same organization '
+        'keeps the child, and its state', (tester) async {
+      await allowed(tester, 'person-1', organization: 'org-1');
+
+      final child = tester.element(find.text('shown 0'));
+      final held = Completer<void>();
+
+      platform.checkGate = held;
+      platform.sendChange(signedIn('person-1', organization: 'org-1'));
+
+      for (var frame = 0; frame < 3; frame += 1) {
+        await tester.pump();
+        expect(find.text('shown 0'), findsOneWidget);
+      }
+
+      held.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.element(find.text('shown 0')), same(child));
+      // Asked when built, on the sign-in, and on the refresh.
+      expect(platform.checkMessages, hasLength(3));
+    });
+
+    testWithClient('a new permission or node shows the fallback until the '
+        'new answer', (tester) async {
+      Widget gate(String permission, String node) => app(
+        CanopyCan(
+          permission: permission,
+          nodeId: node,
+          fallback: const Text('hidden'),
+          child: const Text('shown'),
+        ),
+      );
+
+      platform.answers
+        ..['deals.write@node-1'] = CheckResultMessage(allowed: true)
+        ..['deals.read@node-1'] = CheckResultMessage(allowed: true)
+        ..['deals.read@node-2'] = CheckResultMessage(allowed: true);
+      await tester.pumpWidget(gate('deals.write', 'node-1'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('shown'), findsOneWidget);
+
+      for (final (permission, node) in [
+        ('deals.read', 'node-1'),
+        ('deals.read', 'node-2'),
+      ]) {
+        final held = Completer<void>();
+
+        platform.checkGate = held;
+        await tester.pumpWidget(gate(permission, node));
+        await tester.pump();
+
+        expect(
+          find.text('hidden'),
+          findsOneWidget,
+          reason: '$permission@$node',
+        );
+
+        held.complete();
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('shown'), findsOneWidget);
+      }
+    });
+
+    testWithClient('a new client shows the fallback until its answer', (
+      tester,
+    ) async {
+      await allowed(tester, 'person-1');
+
+      final other = CanopyClient(
+        issuer: 'https://auth.example.com/environments/env-2',
+        clientId: 'client-2',
+        redirectUri: 'com.example.app:/callback',
+      );
+      final held = Completer<void>();
+
+      addTearDown(other.dispose);
+      platform.checkGate = held;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: CanopyScope(
+            client: other,
+            child: Column(
+              children: [
+                const Text('label '),
+                const CanopyCan(
+                  permission: 'deals.write',
+                  nodeId: 'node-0',
+                  fallback: Text('hidden 0'),
+                  child: Text('shown 0'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('hidden 0'), findsOneWidget);
+
+      held.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('shown 0'), findsOneWidget);
+    });
+
     testWithClient('nothing is asked on a timer', (tester) async {
       await tester.pumpWidget(screen(4));
       await tester.pump();

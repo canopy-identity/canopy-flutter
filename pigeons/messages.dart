@@ -1996,12 +1996,20 @@ abstract class CanopyFormHostApi {
   bool openUrl(String url);
 
   /// Puts `text` on the clipboard as the Canopy SDK's own form does: on
-  /// Android marked sensitive, so the system keeps it out of its preview.
+  /// Android marked sensitive, so the system keeps it out of its preview,
+  /// and on iOS on this device only, for ten minutes.
   void copy(String text);
 
   /// Offers `text` to the system's share sheet.
   @async
   void share(String text);
+
+  /// Whether a secret (recovery codes, an authenticator app's key) is on the
+  /// screen. While one is, the picture the system keeps of the app for its
+  /// app switcher or Recents holds none: on iOS the app is covered from
+  /// when it enters the background until it returns, and on Android 13 and
+  /// later Recents takes no picture of it.
+  void showingSecret(bool shown);
 
   /// Lists, numbers and days as the device writes them in a language:
   /// Android's ICU formats and iOS's Foundation formatters.

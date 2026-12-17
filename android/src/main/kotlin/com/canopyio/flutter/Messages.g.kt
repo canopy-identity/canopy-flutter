@@ -8187,11 +8187,20 @@ interface CanopyFormHostApi {
   suspend fun openUrl(url: String): Boolean
   /**
    * Puts `text` on the clipboard as the Canopy SDK's own form does: on
-   * Android marked sensitive, so the system keeps it out of its preview.
+   * Android marked sensitive, so the system keeps it out of its preview,
+   * and on iOS on this device only, for ten minutes.
    */
   fun copy(text: String)
   /** Offers `text` to the system's share sheet. */
   suspend fun share(text: String)
+  /**
+   * Whether a secret (recovery codes, an authenticator app's key) is on the
+   * screen. While one is, the picture the system keeps of the app for its
+   * app switcher or Recents holds none: on iOS the app is covered from
+   * when it enters the background until it returns, and on Android 13 and
+   * later Recents takes no picture of it.
+   */
+  fun showingSecret(shown: Boolean)
   /**
    * Lists, numbers and days as the device writes them in a language:
    * Android's ICU formats and iOS's Foundation formatters.
@@ -8259,6 +8268,24 @@ interface CanopyFormHostApi {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.canopy_flutter.CanopyFormHostApi.showingSecret$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val shownArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.showingSecret(shownArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

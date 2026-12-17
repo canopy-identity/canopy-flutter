@@ -131,6 +131,10 @@ class AccountModel extends ChangeNotifier {
   AccountState? get state => _stateValue;
 
   set _state(AccountState? value) {
+    if (_ending) {
+      return;
+    }
+
     _stateValue = value;
     _notify();
   }
@@ -169,6 +173,10 @@ class AccountModel extends ChangeNotifier {
   FormPlatform get platform => _platformValue;
 
   set _platform(FormPlatform value) {
+    if (_ending) {
+      return;
+    }
+
     _platformValue = value;
     _notify();
   }
@@ -178,6 +186,10 @@ class AccountModel extends ChangeNotifier {
   AccountOverview? get data => _dataValue;
 
   set _data(AccountOverview? value) {
+    if (_ending) {
+      return;
+    }
+
     _dataValue = value;
     _notify();
   }
@@ -550,13 +562,15 @@ class AccountModel extends ChangeNotifier {
     _was = null;
   }
 
-  /// Shows that the session has ended, and tells the app, once.
+  /// Shows that the session has ended, and tells the app, once. From then on
+  /// nothing changes the screen, the data or what is saved: a request still
+  /// out when the session ended may answer, but `go`, the setters, `_save`
+  /// and the end of `act` drop what it brings.
   void end(CanopyAccountOutcome outcome) {
     if (_ending) {
       return;
     }
 
-    _ending = true;
     _dataValue = null;
     go(
       AccountState(
@@ -565,6 +579,7 @@ class AccountModel extends ChangeNotifier {
             : const SignedOutAccountPage(),
       ),
     );
+    _ending = true;
 
     if (!_disposed) {
       onOutcome?.call(outcome);
@@ -588,6 +603,10 @@ class AccountModel extends ChangeNotifier {
   /// name; the profile opens on what is saved, unless [keepTyped] keeps what
   /// the person had after a refused save.
   void go(AccountState next, {bool keepTyped = false}) {
+    if (_ending) {
+      return;
+    }
+
     final previous = state;
     final page = next.page;
     final config = this.config;
@@ -622,7 +641,7 @@ class AccountModel extends ChangeNotifier {
   void _save() {
     final save = onSave;
 
-    if (save == null || _disposed) {
+    if (save == null || _disposed || _ending) {
       return;
     }
 
@@ -792,23 +811,29 @@ class AccountModel extends ChangeNotifier {
     _arrived = false;
     _activity = Activity(action);
 
+    Exception? failed;
+
     try {
       await task();
     } on Exception catch (error) {
-      if (SessionOver.ends(error)) {
-        _activityValue = null;
-        _arrived = false;
-        end(CanopyAccountOutcome.sessionEnded);
+      failed = error;
+    }
 
-        return;
-      }
+    if (_ending || (failed != null && SessionOver.ends(failed))) {
+      _activityValue = null;
+      _arrived = false;
+      end(CanopyAccountOutcome.sessionEnded);
 
-      withdrawPasskeysIfUnavailable(error);
+      return;
+    }
+
+    if (failed != null) {
+      withdrawPasskeysIfUnavailable(failed);
 
       final state = this.state;
 
       if (state != null) {
-        _stateValue = state.copyWith(alert: words.refusal(error));
+        _stateValue = state.copyWith(alert: words.refusal(failed));
       }
     }
 

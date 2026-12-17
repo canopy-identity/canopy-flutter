@@ -84,6 +84,10 @@ class CanopyDirectClient {
       StreamController<CanopyDirectSessionSnapshot>.broadcast();
 
   int? _id;
+
+  /// What the native side reported before it answered which client this is,
+  /// kept until it has; `null` from then on, and once opening failed.
+  List<DirectPlatformEvent>? _early = [];
   bool _changed = false;
   CanopyDirectSessionSnapshot _snapshot = CanopyDirectSessionSnapshot.loading;
 
@@ -801,13 +805,23 @@ class CanopyDirectClient {
 
   /// The address that starts a single sign-on through the connection
   /// [resolveSso] named. A fresh `state` is kept for its return, with
-  /// [organization] (its id, to start the session inside it). Open the address
-  /// in the system browser yourself, then pass the address it comes back to to
-  /// [start]; or call [signInWithSso], which does both.
+  /// [organization] (its id, to start the session inside it), and the start
+  /// is bound to this app with PKCE: the address carries a `code_challenge`,
+  /// and only the verifier the native client keeps with the `state` redeems
+  /// the return, so another app that receives it cannot sign in with it.
+  /// Open the address in the system browser yourself, then pass the address
+  /// it comes back to to [start]. Prefer [signInWithSso], which does both and
+  /// keeps the return inside the browser sheet or Custom Tab.
+  ///
+  /// The address the person comes back to carries a single-use token: pass it
+  /// to [start] and never log it.
   ///
   /// - [returnUrl]: where Canopy sends the person back: one of the
   ///   Environment's SSO return URLs, exactly, such as
-  ///   `com.example.app:/sso`.
+  ///   `com.example.app:/sso`. An `https` address on a domain verified for
+  ///   your app (an Android App Link, an iOS universal link) is the stronger
+  ///   return: no other app can claim it, as another app can claim a custom
+  ///   scheme.
   /// - [language]: the language Canopy's pages are shown in; a person the
   ///   sign-in creates keeps it.
   Future<String> ssoSignInUrl({
@@ -828,8 +842,10 @@ class CanopyDirectClient {
   );
 
   /// The address that starts a sign-in with a social [provider], by its `slug`
-  /// from the configuration's `socialProviders`, kept and finished as
-  /// [ssoSignInUrl]'s is.
+  /// from the configuration's `socialProviders`, kept, bound to this app and
+  /// finished as [ssoSignInUrl]'s is. Prefer [signInWithSocial]. The address
+  /// the person comes back to carries a single-use token: pass it to [start]
+  /// and never log it.
   Future<String> socialSignInUrl({
     required String provider,
     required String returnUrl,
@@ -913,7 +929,11 @@ class CanopyDirectClient {
   /// and return the address to open. A person with a password sends it as
   /// [currentPassword]; one without gives a step-up first. The address comes
   /// back to [returnUrl] (one of the Environment's SSO return URLs), which
-  /// [start] finishes as [CanopyDirectLinked].
+  /// [start] finishes as [CanopyDirectLinked]. Prefer [linkSocialAccount],
+  /// which does both. The address the person comes back to carries a
+  /// single-use token: pass it to [start] and never log it. Its code is
+  /// claimed only with the signed-in person's own session, so it needs no
+  /// PKCE challenge.
   Future<String> socialLinkUrl({
     required String provider,
     required String returnUrl,
@@ -981,25 +1001,47 @@ class CanopyDirectClient {
   ) async => stepUpHeldOf(await _call(call));
 
   /// Read the session once the native client is open, unless the native side
-  /// has already reported one.
+  /// has already reported one, after delivering what it reported before
+  /// then.
   Future<void> _seed() async {
+    final int handle;
+
     try {
-      final handle = await _handle;
+      handle = await _handle;
+    } catch (_) {
+      // Opening failed: every call reports the failure, and nothing reported
+      // before it is anyone's to hear.
+      _early = null;
 
-      _id = handle;
+      return;
+    }
 
+    _id = handle;
+
+    // What arrived before the handle was known, this client's in order.
+    final early = _early ?? const [];
+
+    _early = null;
+    early.forEach(_receive);
+
+    try {
       final message = await _direct.getSnapshot(handle);
 
       if (!_changed) {
         _update(directSnapshotOf(message));
       }
     } catch (_) {
-      // Opening failed, or the session could not be read yet: every call
-      // reports the failure, and the next change reports the session.
+      // The session could not be read yet: the next change reports it.
     }
   }
 
   void _receive(DirectPlatformEvent event) {
+    if (_id == null) {
+      _early?.add(event);
+
+      return;
+    }
+
     if (event.client != _id) {
       return;
     }

@@ -1,8 +1,10 @@
 import 'package:canopy_flutter/canopy_flutter.dart';
+import 'package:canopy_flutter/src/errors.dart';
 import 'package:canopy_flutter/src/form/footer.dart';
 import 'package:canopy_flutter/src/form/formats.dart';
 import 'package:canopy_flutter/src/form/wording_key.dart';
 import 'package:canopy_flutter/src/form/words.dart';
+import 'package:canopy_flutter/src/messages.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/form_fixtures.dart';
@@ -89,6 +91,41 @@ void main() {
       words.refusal(FormFixtures.refused('rate_limited', status: 429)).text,
       'Wait 1.',
     );
+  });
+
+  test('a wait the native side reports is held to a day, and one that is '
+      'no number is not read', () {
+    final words = Words(
+      FormFixtures.textWith(
+        changes: {
+          WordingKey.errorsTooManyAttemptsBody.key: 'Wait {{minutes}}.',
+        },
+      ),
+    );
+
+    CanopyException refused(double seconds) => exceptionOf(
+      ErrorMessage(
+        kind: ErrorKind.refused,
+        code: 'request.rate_limited',
+        status: 429,
+        retryAfterSeconds: seconds,
+      ),
+    );
+
+    for (final (seconds, held, said) in [
+      (double.infinity, 86400.0, 'Wait 1440.'),
+      (1e300, 86400.0, 'Wait 1440.'),
+      (86401.0, 86400.0, 'Wait 1440.'),
+      (120.0, 120.0, 'Wait 2.'),
+      (-5.0, 0.0, 'Wait 1.'),
+      (double.nan, null, 'Wait 1.'),
+      (double.negativeInfinity, 0.0, 'Wait 1.'),
+    ]) {
+      final error = refused(seconds);
+
+      expect(error.retryAfterSeconds, held, reason: '$seconds');
+      expect(words.refusal(error).text, said, reason: '$seconds');
+    }
   });
 
   test('an unanswered request says the device is offline', () {

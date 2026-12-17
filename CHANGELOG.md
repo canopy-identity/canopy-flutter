@@ -9,6 +9,48 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+### Changed
+
+- `CanopyCan` shows its `fallback` from the moment the client, the
+  permission, the node, or whose session it is changes (signed in or out,
+  another person, another organization) until the new answer arrives.
+  Before, the child the last answer allowed stayed until then. A token
+  refresh of the same person in the same organization still keeps the
+  child, and its state. Nothing you write changes.
+
+### Fixed
+
+- `CanopyDirectClient`'s single sign-on and social sign-in are bound to the
+  app that started them. Each start carries a PKCE challenge, and only the
+  verifier the native client keeps with it can finish the sign-in, so
+  another app that claims the same custom URL scheme and receives the
+  return cannot sign in with it. Nothing you write changes. A sign-in
+  started by an earlier version and still waiting for its return when the
+  app updates is answered with `state_mismatch`; the person starts it
+  again. The README no longer says a scheme of your own keeps the answer
+  from other apps, and recommends an `https` App Link or universal link as
+  the stronger return address, with the setup for each platform.
+- A session that ends while a client is still opening calls `onSessionEnd`,
+  and the session changes reported in that time reach `changes`, in order,
+  once the client is open. Before, they were dropped.
+- A `Retry-After` of more than a day is read as one day, and one that is no
+  number as none. A huge value, such as `1e300`, no longer stops the app
+  when the sign-in form says how many minutes to wait.
+- In `CanopySignIn` and `CanopyAccount`, recovery codes and an
+  authenticator app's key are hidden while the app is not active, so the
+  picture the system keeps for the app switcher no longer shows them. The
+  screen does not move when they are hidden, and screenshots still show
+  them. On iOS the form is covered as the app enters the background, and on
+  Android 13 and later Recents takes no picture of the app while one shows.
+- In `CanopySignIn` and `CanopyAccount` on iOS, **Copy** puts recovery codes
+  and an authenticator app's key on this device's pasteboard only, so they
+  no longer reach the person's other devices through Universal Clipboard,
+  and the pasteboard forgets them after ten minutes.
+- `CanopyAccount` stays on the screen saying the session ended. Before, a
+  request still out when it ended, such as new recovery codes, could show
+  the signed-out person's account again when it answered, and keep it for
+  state restoration.
+
 ## [0.3.1] - 2026-12-16
 
 ### Changed

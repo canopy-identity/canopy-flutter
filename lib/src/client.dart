@@ -92,6 +92,10 @@ class CanopyClient {
       StreamController<CanopySessionSnapshot>.broadcast();
 
   int? _id;
+
+  /// What the native side reported before it answered which client this is,
+  /// kept until it has; `null` from then on, and once opening failed.
+  List<PlatformEvent>? _early = [];
   bool _changed = false;
   CanopySessionSnapshot _snapshot = CanopySessionSnapshot.loading;
 
@@ -283,25 +287,47 @@ class CanopyClient {
   }
 
   /// Read the session once the native client is open, unless the native side
-  /// has already reported one.
+  /// has already reported one, after delivering what it reported before
+  /// then.
   Future<void> _seed() async {
+    final int handle;
+
     try {
-      final handle = await _handle;
+      handle = await _handle;
+    } catch (_) {
+      // Opening failed: every call reports the failure, and nothing reported
+      // before it is anyone's to hear.
+      _early = null;
 
-      _id = handle;
+      return;
+    }
 
+    _id = handle;
+
+    // What arrived before the handle was known, this client's in order.
+    final early = _early ?? const [];
+
+    _early = null;
+    early.forEach(_receive);
+
+    try {
       final message = await _platform.getSnapshot(handle);
 
       if (!_changed) {
         _update(snapshotOf(message));
       }
     } catch (_) {
-      // Opening failed, or the session could not be read yet: every call
-      // reports the failure, and the next change reports the session.
+      // The session could not be read yet: the next change reports it.
     }
   }
 
   void _receive(PlatformEvent event) {
+    if (_id == null) {
+      _early?.add(event);
+
+      return;
+    }
+
     if (event.client != _id) {
       return;
     }

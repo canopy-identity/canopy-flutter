@@ -164,6 +164,20 @@ final class CanopyUnsupportedRedirectException extends CanopyException {
       'the browser.';
 }
 
+/// The longest wait a `Retry-After` is read as: a day.
+const double longestRetryAfter = 86400;
+
+/// A wait the native side read from `Retry-After`, in seconds, held between
+/// none and a day: a huge or endless value is a day, and one that is no
+/// number is none at all (`null`), so nothing that reads it fails on it.
+double? retryAfterOf(double? seconds) {
+  if (seconds == null || seconds.isNaN) {
+    return null;
+  }
+
+  return seconds.clamp(0, longestRetryAfter);
+}
+
 /// The exception a native error message describes.
 CanopyException exceptionOf(ErrorMessage message) {
   switch (message.kind) {
@@ -172,14 +186,14 @@ CanopyException exceptionOf(ErrorMessage message) {
       return CanopyVersionMismatchException(
         description: message.detail,
         status: message.status,
-        retryAfterSeconds: message.retryAfterSeconds,
+        retryAfterSeconds: retryAfterOf(message.retryAfterSeconds),
       );
     case ErrorKind.refused:
       return CanopyRefusedException(
         code: message.code ?? 'server_error',
         description: message.detail,
         status: message.status,
-        retryAfterSeconds: message.retryAfterSeconds,
+        retryAfterSeconds: retryAfterOf(message.retryAfterSeconds),
         signupFieldProblems: [
           for (final problem
               in message.signupFieldProblems ??

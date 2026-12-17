@@ -36,7 +36,7 @@ android {
 }
 ```
 
-The Android SDK's manifest, merged into your app's, declares the activity that receives every address on that scheme, and your build fails at manifest merging if the placeholder is not set. Choose a scheme that is yours alone, such as your application id, so no other app receives the answer. To redirect through an `https` App Link instead, follow [the Android SDK's README](https://github.com/canopy-identity/canopy-android#redirecting-through-an-app-link).
+The Android SDK's manifest, merged into your app's, declares the activity that receives every address on that scheme, and your build fails at manifest merging if the placeholder is not set. Use a scheme in your own reverse-domain form, such as your application id. It does not keep the answer from other apps: another app can declare the same scheme ([Return addresses](#return-addresses) says what that means and what is stronger).
 
 ### iOS
 
@@ -45,7 +45,64 @@ The plugin is built through Swift Package Manager only: the iOS SDK is a Swift p
 - Swift Package Manager is on unless you turned it off. If you did, turn it on again with `flutter config --enable-swift-package-manager`, and remove any `enable-swift-package-manager: false` under `flutter: config:` in your `pubspec.yaml`.
 - Your app's minimum deployment target must be iOS 15.0 or later (**Minimum Deployments** on the Runner target in Xcode).
 
-A private-use scheme needs no registration on iOS: the browser sheet receives the answer itself. An `https` address on a domain associated with your app works too, on iOS 17.4 and later. The first build fetches `canopy-ios` from GitHub.
+A private-use scheme needs no registration on iOS: the browser sheet receives the answer itself. An `https` address on a domain associated with your app works too, on iOS 17.4 and later ([Return addresses](#return-addresses)). The first build fetches `canopy-ios` from GitHub.
+
+### Return addresses
+
+The address the browser comes back to, Hosted Login's `redirectUri` and the Direct API's `returnUrl` (single sign-on, social sign-in and linking a social account, in `CanopySignIn`, `CanopyAccount` and `CanopyDirectClient`), is either a private-use scheme or an `https` address.
+
+- **A private-use scheme**, such as `com.example.app:/sso`, needs only the setup above. Neither Android nor iOS reserves a scheme for one app: another app on the device can declare the same scheme and receive the answer. Each sign-in is bound to the app that started it with PKCE, Hosted Login's and the Direct API's single sign-on and social sign-in alike: the address the browser opens carries a `code_challenge`, and only the verifier the native SDK keeps with the sign-in's `state` redeems the return. Another app that receives the return cannot sign in with it, though it can keep it from reaching your app. Linking a social account needs no challenge: its code is claimed only with the signed-in person's own session.
+- **An `https` address on a domain verified for your app**, an App Link on Android and a universal link on iOS, cannot be claimed by another app, so it is the stronger return address. Register it as you would the scheme (the client's **Redirect URIs**, or the Environment's SSO return URLs), then verify it on each platform.
+
+The address the person comes back to carries a single-use token. `signInWithSso`, `signInWithSocial` and `linkSocialAccount`, and the forms, receive it inside the browser sheet or Custom Tab and finish the sign-in themselves; an app that opens `ssoSignInUrl`, `socialSignInUrl` or `socialLinkUrl` itself passes the address it is opened with to `start(url:)` and never logs it.
+
+**Android.** Verify your app for the host with [Digital Asset Links](https://developer.android.com/training/app-links/verify-android-applinks) (`https://app.example.com/.well-known/assetlinks.json`), and add the address to the Android SDK's redirect activity in `android/app/src/main/AndroidManifest.xml`; keep `canopyRedirectScheme` set to your application id:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity
+            android:name="com.canopyio.CanopyRedirectActivity"
+            tools:node="merge">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="app.example.com"
+                    android:path="/sso" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+```
+
+[The Android SDK's README](https://github.com/canopy-identity/canopy-android#redirecting-through-an-app-link) has the same for Hosted Login's redirect.
+
+**iOS.** The browser sheet ends on an `https` address on iOS 17.4 and later only. Before 17.4 a sign-in with an `https` return throws `CanopyUnsupportedRedirectException` without opening the sheet, so an app that runs on earlier versions keeps a private-use scheme for them. Add the domain to the Runner target's **Associated Domains** (**Signing & Capabilities** in Xcode), which writes `ios/Runner/Runner.entitlements`:
+
+```xml
+<key>com.apple.developer.associated-domains</key>
+<array>
+    <string>webcredentials:app.example.com</string>
+    <string>applinks:app.example.com</string>
+</array>
+```
+
+and serve `https://app.example.com/.well-known/apple-app-site-association` naming the app by its Team ID and bundle identifier:
+
+```json
+{
+  "webcredentials": { "apps": ["ABCDE12345.com.example.app"] },
+  "applinks": {
+    "details": [
+      { "appIDs": ["ABCDE12345.com.example.app"], "components": [{ "/": "/sso" }] }
+    ]
+  }
+}
+```
 
 ## Hosted Login
 
@@ -206,7 +263,7 @@ CanopySignedIn(
 ```
 
 - `CanopySignedIn` and `CanopySignedOut` show their `child` while the session has that status, and their `fallback` (nothing, unless you give one) otherwise, including while the session is still being read. They ask the native side nothing.
-- `CanopyCan` shows its `child` once the person is known to hold the permission, and its `fallback` before that, when they do not, and when the check failed. It asks when it is first built, when its permission or node changes, and each time the client's `changes` stream emits, and those asks are answered from what the native SDK holds. A rebuild asks nothing, and every gate built in the same frame crosses to the native SDK in one message.
+- `CanopyCan` shows its `child` once the person is known to hold the permission, and its `fallback` before that, when they do not, and when the check failed. It asks when it is first built, when its permission or node changes, and each time the client's `changes` stream emits, and those asks are answered from what the native SDK holds. When the client, the permission, the node, or whose session it is (signed in or out, the person, the organization) changes, it shows the `fallback` until the new answer; a token refresh of the same person in the same organization keeps the `child`, and its state, while it asks again. A rebuild asks nothing, and every gate built in the same frame crosses to the native SDK in one message.
 
 ## Sign-in form
 
@@ -228,7 +285,8 @@ class SignInScreen extends StatelessWidget {
     restorationId: 'sign-in',
     options: const CanopySignInOptions(
       // One of the Environment's SSO return URLs. Without it the social and
-      // single sign-on buttons are absent.
+      // single sign-on buttons are absent. An https App Link or universal
+      // link is the stronger return (see Return addresses).
       returnUrl: 'com.example.app:/sso',
     ),
     onOutcome: (outcome) {
@@ -283,7 +341,9 @@ MaterialApp(
 
 The form is drawn dark or light by the appearance's `colorScheme` (`system` follows the device even where the Environment fixes a scheme), else the Environment's fixed scheme, else the device's setting.
 
-**What it hands to the system.** **Copy** puts a value on the clipboard (on Android marked sensitive, so the system does not show it in its preview), **Open authenticator app** opens the authenticator that takes the set-up link, and **Save or share** opens the share sheet. Lists, numbers and dates are written as the form's language writes them, by the device's own formatters.
+**What it hands to the system.** **Copy** puts a value on the clipboard: on Android marked sensitive, so the system does not show it in its preview, and on iOS on this device's pasteboard only, never on the person's other devices through Universal Clipboard, and the pasteboard forgets it after ten minutes: time to paste the codes into a password manager, or to switch to the authenticator app and type the key. On Android the system decides how long it stays: an app cannot read or reliably clear the clipboard once the person has left it. **Open authenticator app** opens the authenticator that takes the set-up link, and **Save or share** opens the share sheet. Lists, numbers and dates are written as the form's language writes them, by the device's own formatters.
+
+**Secrets on the screen.** Recovery codes and an authenticator app's key fade out, in the same place, while the app is not active, and come back when the person returns, so the picture the system keeps for its app switcher does not show them. On iOS the form is also covered as the app enters the background, before iOS takes that picture, since the faded frame may not have reached the screen by then. On Android 13 and later Recents takes no picture of the app while one shows (`Activity.setRecentsScreenshotEnabled`), and takes them again once it is gone; on Android 12 and earlier the fade is all there is, and Recents may keep a picture taken before it was drawn. A screenshot or a screen recording the person makes still shows them.
 
 **Accessibility.** Every control is named and announced as its kind, refusals are announced as they appear, the form follows the device's text size and mirrors in a right-to-left language, the fields carry autofill hints (addresses, new and current passwords, one-time codes from SMS or email), and Return moves to the next field or sends the screen.
 
@@ -307,7 +367,8 @@ class AccountScreen extends StatelessWidget {
     restorationId: 'account',
     options: const CanopyAccountOptions(
       // One of the Environment's SSO return URLs. Without it, linking a
-      // social account is absent.
+      // social account is absent. An https App Link or universal link is the
+      // stronger return (see Return addresses).
       returnUrl: 'com.example.app:/sso',
     ),
     onOutcome: (outcome) => onSignedOut(),
@@ -319,7 +380,8 @@ class AccountScreen extends StatelessWidget {
 - `onOutcome` is told, once, `CanopyAccountOutcome.sessionEnded` when there is no session, or it ends while the form is open, and `CanopyAccountOutcome.signedOutEverywhere` after **Sign out everywhere else** with **Sign out this device too** ticked. The form then shows that the person is signed out; the app moves on.
 - A profile save sends the `version` it read. When someone else saved first, the form shows the current values with a notice saying so, and nothing is overwritten.
 - Adding a passkey or a security key runs the system's own prompt. Both are absent where the device cannot run a passkey (`deviceSupportsPasskeys()`) or the Environment has native passkeys off.
-- On a phone, a new address is confirmed by a code emailed to it; an authenticator is set up with **Open authenticator app** and a key to copy, with no QR code; new recovery codes offer **Copy** and **Save or share**.
+- On a phone, a new address is confirmed by a code emailed to it; an authenticator is set up with **Open authenticator app** and a key to copy, with no QR code; new recovery codes offer **Copy** and **Save or share**. The codes and the key are kept out of the app switcher and copied as on the sign-in form.
+- Once the session has ended, the form stays on the screen that says so: an answer to a request still out, such as new recovery codes or a refusal, changes nothing shown and nothing saved for restoration.
 - `appearance`, `CanopyFormAppearanceScope`, `layout` and `avoidsInsets` work as they do for `CanopySignIn`.
 - The form keeps its screen, and what was typed, as the app rebuilds it, as the device turns and while the app is in the background. With a `restorationId`, under an app that restores its state, it also opens on the same tab, with the profile's unsaved edits, after the system ended the app's process. A change screen reopens on the **Security** tab, as the proof it was opened behind is not kept, and a password or a code is never kept. Taken out of the tree for good, the form drops the proof the client holds.
 - It works in a `MaterialApp`, a `CupertinoApp` or a bare `WidgetsApp`, and supplies what its text fields need where the app does not.
@@ -349,7 +411,7 @@ try {
 
 Every failure is a `CanopyException`, carrying the same error codes as Canopy's other SDKs. Branch on `code`, never on a message.
 
-- `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response, and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently. `CanopyVersionMismatchException` is the refusal of a save made over a record that changed since it was read (`version_mismatch`).
+- `CanopyRefusedException`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response (a wait longer than a day is read as a day), and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently. `CanopyVersionMismatchException` is the refusal of a save made over a record that changed since it was read (`version_mismatch`).
 - `CanopyUnreachableException`: no answer could be read. `url` names what was asked.
 - `CanopyCancelledException`: the person closed the sign-in without finishing. Nothing changed.
 - `CanopyUnsupportedRedirectException`: the redirect or sign-out address cannot receive an answer on this platform, such as an `http` address on Android.
@@ -379,7 +441,7 @@ flutter run \
   --dart-define=CANOPY_PERMISSION=<a permission key>
 ```
 
-Register `com.canopyio.flutter.example:/callback` as a redirect address and `com.canopyio.flutter.example:/signed-out` as a post-logout redirect address on the client, or pass your own with `CANOPY_REDIRECT_URI` and `CANOPY_POST_LOGOUT_REDIRECT_URI` (on Android, the scheme must match `canopyRedirectScheme` in `example/android/app/build.gradle.kts`).
+Register `com.canopyio.flutter.example:/callback` as a redirect address and `com.canopyio.flutter.example:/signed-out` as a post-logout redirect address on the client, or pass your own with `CANOPY_REDIRECT_URI` and `CANOPY_POST_LOGOUT_REDIRECT_URI` (on Android, the scheme must match `canopyRedirectScheme` in `example/android/app/build.gradle.kts`). The example's application id on Android is `com.canopyio.flutter.example`, and its bundle identifier on iOS is `com.canopy-io.flutter.example`: an `https` return address's `assetlinks.json` and `apple-app-site-association` name it by those.
 
 ## License
 

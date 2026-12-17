@@ -394,4 +394,18 @@ void main() {
       },
     );
   });
+
+  test('an action carrying a secret never prints it', () {
+    const secret = 'JBSWY3DPEHPK3PXP';
+    const otpauth = 'otpauth://totp/Canopy:ada?secret=$secret&issuer=Canopy';
+
+    for (final action in const [
+      OpenAuthenticator(otpauth),
+      CopyText(secret),
+      ShareText(secret),
+    ]) {
+      expect('$action', isNot(contains(secret)));
+      expect('$action', isNot(contains('otpauth')));
+    }
+  });
 }
