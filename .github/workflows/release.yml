@@ -150,7 +150,7 @@ jobs:
     if: needs.existing.outputs.published == 'false'
     permissions:
       id-token: write # Required for authentication using OIDC
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1.8.2
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1.9.0
     with:
       environment: pub.dev
       # The Dart that ships with Flutter 3.50.1, the version CI checks with.
